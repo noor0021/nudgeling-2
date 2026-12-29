@@ -200,12 +200,12 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       fly.style.setProperty('--fly', `${clamp(17, 23 * a.k, 44)}px`)
       fly.dataset.on = ''
       if (lands && a.nose) {
-        const above = { x: a.nose.x + (fromLeft ? -34 : 34) * a.k, y: a.nose.y - 40 * a.k }
+        const above = { x: a.nose.x + (fromLeft ? -34 : 34) * a.k, y: Math.max(a.top, a.nose.y - 40 * a.k) }
         if (await go([out(a.wide ? false : fromLeft), some(a), above], speed, 'linear')) {
           const n = now.current.air()?.nose
           // He may have moved on, or somebody pets him. Then it only passes by.
           if (n && now.current.rest && Math.hypot(n.x - a.nose.x, n.y - a.nose.y) < 2) {
-            if (await go([here(), { x: n.x + (fromLeft ? 8 : -8) * a.k, y: n.y - 17 * a.k }, n], speed * 0.5, 'cubic-bezier(.4, .3, .4, 1)')) {
+            if (await go([here(), { x: n.x + (fromLeft ? 8 : -8) * a.k, y: Math.max(Math.min(a.top, n.y), n.y - 17 * a.k) }, n], speed * 0.5, 'cubic-bezier(.4, .3, .4, 1)')) {
               now.current.watch(null)
               if (now.current.rest) {
                 fly.dataset.sits = ''
@@ -223,7 +223,7 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       if (!alive) return
       const b = now.current.air() ?? a
       const at = here()
-      await go([at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: at.y - 46 * b.k }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
+      await go([at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: Math.max(Math.min(b.top, at.y), at.y - 46 * b.k) }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
       now.current.watch(null)
       delete fly.dataset.on
     }

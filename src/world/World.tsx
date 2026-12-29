@@ -23,7 +23,7 @@ const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-
 const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V120H0Z'
 
 type Spot = { x: number; y: number }
-type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** which way of standing here this is */ way: string }
+type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
 
 const DRAWN = 160
 
@@ -67,6 +67,7 @@ function measure(): Plan {
       size,
       mouth: mouthOf(at, size, beside ? 'left' : 'above', true, left + 20),
       way: 'wide',
+      sky: H * 0.2,
     }
   }
   const scroll = window.scrollY
@@ -113,6 +114,8 @@ function measure(): Plan {
     size,
     mouth: dog && mouthOf(dog, size, roomy?.says ?? scene.says ?? 'above', false),
     way: `${roomy ? 'middle' : 'corner'}${aside}`,
+    // Below the last words. What flies stays under this line.
+    sky: Math.max(50, all.top + scroll + 16),
   }
 }
 
@@ -569,12 +572,14 @@ export function World() {
     if (!p || !root.current) return null
     const k = p.size / DRAWN
     const ground = p.dog?.y ?? p.anchor.y
+    // No room between the words and the grass: then it comes another time.
+    if (ground - 40 * k - p.sky < 24) return null
     return {
       wide: p.wide,
       k,
       left: p.mouth?.from ?? 0,
       right: root.current.clientWidth,
-      top: p.wide ? innerHeight * 0.2 : Math.max(50, ground - 210 * Math.max(k, 0.9)),
+      top: p.wide ? p.sky : Math.max(p.sky, ground - 210 * Math.max(k, 0.9)),
       low: ground - 40 * k,
       nose: p.dog && !getLook().away ? { x: p.dog.x, y: p.dog.y - 102 * k } : null,
     }

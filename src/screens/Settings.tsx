@@ -39,7 +39,7 @@ export function Settings() {
     }
   }
   return (
-    <Page scene="plain" cards home="tools" title="Settings" sub="Everything stays on this device.">
+    <Page scene="plain" cards home="tools" title="Settings" sub={ai === 'on' ? 'Kept on this device. The AI sees only what you ask it.' : 'Everything stays on this device.'}>
       <ul className="settings card">
         <li>
           <Switch

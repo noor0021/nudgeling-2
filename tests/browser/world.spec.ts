@@ -142,6 +142,45 @@ test('nothing in the picture lies over a button', async ({ page }) => {
   }
 })
 
+test('@chrome the butterfly comes to his nose, and never crosses words', async ({ page }) => {
+  test.setTimeout(45_000)
+  const context = page.context()
+  const seen = await Promise.all(
+    ['sorted', 'today', 'bones', 'habits'].map(async (where, i) => {
+      const p = i ? await context.newPage() : page
+      await demo(p, where === 'sorted' ? 'empty' : where, (s) => ({ ...s, ai: 'off' }))
+      if (where === 'sorted') {
+        await p.getByLabel('What’s in there?').fill('history essay, call mum, the room is a mess, am I even good at this')
+        await button(p, 'Sort it for me').click()
+        await expect(title(p)).toHaveText('Look, it’s smaller now')
+      }
+      return p.evaluate(async (name) => {
+        const fly = document.querySelector<HTMLElement>('.w-fly')!
+        let high = 1e6
+        let sat = false
+        const until = performance.now() + 26_000
+        while (performance.now() < until) {
+          await new Promise(requestAnimationFrame)
+          if (fly.dataset.sits !== undefined) sat = true
+          if (fly.dataset.on === undefined) {
+            if (high < 1e6) break
+            continue
+          }
+          const stage = document.querySelector('.screen:not(.ghost) [data-stage]')!.getBoundingClientRect().top
+          for (const w of fly.querySelectorAll('.w-wing')) high = Math.min(high, w.getBoundingClientRect().top - stage)
+        }
+        return { name, came: high < 1e6, clear: high > -4, sat }
+      }, where)
+    }),
+  )
+  expect(seen).toEqual(['sorted', 'today', 'bones', 'habits'].map((name) => ({ name, came: true, clear: true, sat: true })))
+  // Where someone starts, writes or listens, nothing flies around.
+  for (const where of ['safe', 'music', 'focus']) {
+    await page.evaluate((h) => (location.hash = `#/${h}`), where)
+    await expect(page.locator('.w-fly'), where).toHaveCSS('opacity', '0')
+  }
+})
+
 test('with less motion the hint is simply there, and nothing flies', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await demo(page, 'today', (s) => ({ ...s, tips: [] }))
