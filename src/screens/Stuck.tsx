@@ -9,7 +9,7 @@ import { Button, Grow, Page, Stage } from '../ui/kit.tsx'
 import { go } from '../ui/route.ts'
 import { EASE, still } from '../ui/motion.ts'
 import { play } from '../ui/music.ts'
-import { pling, unlock } from '../ui/sounds.ts'
+import { unlock } from '../ui/sounds.ts'
 import { say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
 import { allowed, useAi } from './Ai.tsx'
@@ -57,8 +57,7 @@ export function Stuck({ arg }: { arg: string | null }) {
     if (heard?.then.length) set((s) => r.setSteps(s, x.id, [...heard.then, base]))
     then?.()
     go('start', x.id, { replace: true, way: 1 })
-    if (first && get().sounds) setTimeout(() => void pling(), 900)
-    setTimeout(() => void biscuit(first ? 'fetch' : 'hop'), 320)
+    void biscuit(first ? 'fetch' : 'hop')
   }
   const tell = async (meant: boolean) => {
     const yes = !meant && (await allowed())

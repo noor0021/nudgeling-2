@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { get, useApp } from '../app/store.ts'
 import { clamp, EASE, still, wait } from '../ui/motion.ts'
-import { bark } from '../ui/sounds.ts'
+import { bark, pling } from '../ui/sounds.ts'
 import { beforeLeaving } from '../ui/route.ts'
 import { Biscuit, type Mood, type Pose } from './Biscuit.tsx'
 import { Props } from './Props.tsx'
@@ -339,13 +339,14 @@ export function World() {
       }
       // fetch: off to the bone, nose down, and proudly back
       const p = plan.current
-      if (!p?.dog || still()) {
+      const treat = () => {
         setExtra({ bone: true, took: true, mood: 'joy' })
-        return
+        if (get().sounds) void pling()
       }
+      if (!p?.dog || still()) return treat()
       const home = p.dog.x
       const there = p.anchor.x + 67 * p.scale - 37 * (p.size / DRAWN)
-      setExtra({ mood: 'joy' })
+      setExtra({ mood: 'joy', bone: false })
       await wait(120)
       if (gone()) return
       await walkTo(there, 480)
@@ -353,7 +354,7 @@ export function World() {
       setGait({ pose: 'sniff', right: true })
       await wait(300)
       if (gone()) return
-      setExtra({ bone: true, took: true, mood: 'joy' })
+      treat()
       await wait(130)
       if (gone()) return
       await walkTo(home, 560)

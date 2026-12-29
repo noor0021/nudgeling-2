@@ -76,7 +76,12 @@
 /* ---------- just two minutes (3) ---------- */
 .start { --top: 56; --end: 62 }
 .back { margin-top: 0; margin-bottom: 12px }
-.step { flex: none; min-height: 156px; margin-top: 26px; padding: 30px 24px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; justify-content: center }
+/* the three moments of it: only the words change, the page stands still */
+.start-on { --top: 112 }
+.start-over { --top: 77 }
+.start .head-row h1, .step h2, .step p { animation: words .34s var(--out) both }
+@keyframes words { from { opacity: 0; transform: translateY(8px) } }
+.step { position: relative; flex: none; min-height: 156px; margin-top: 26px; padding: 30px 24px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; justify-content: center }
 .step h2 { font-size: 1.5rem; line-height: 31px; max-width: 13em; align-self: center }
 .step p { margin-top: 12px; line-height: 22px }
 .start-later { margin-top: 14px }
@@ -84,8 +89,8 @@
 .left .fraunces { font-size: 1.375rem }
 .bar { height: 8px; border-radius: 4px; background: #e8f0e6; overflow: hidden }
 .bar i { display: block; height: 100%; border-radius: 4px; background: var(--green); transform-origin: 0 0; transition: transform .5s linear }
-.step .bar { margin: 14px auto 0; width: min(240px, 100%) }
-.after { margin-top: 12px }
+.step .bar { position: absolute; left: 30px; right: 30px; bottom: 15px }
+.after { margin-top: 10px }
 .earned { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; margin-top: 14px; font-weight: 700; font-size: .9375rem; animation: earned .6s var(--spring) .9s both }
 @keyframes earned { from { opacity: 0; transform: translateY(10px) } }
 .by-claude { margin-bottom: 10px }

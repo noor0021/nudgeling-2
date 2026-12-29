@@ -30,13 +30,13 @@ const depth = () => (typeof history.state?.depth === 'number' ? (history.state.d
 let at = depth()
 
 const listeners = new Set<() => void>()
-const before = new Set<() => void>()
+const before = new Set<(way: number) => void>()
 const tell = () => {
   for (const f of listeners) f()
 }
 
 /** Runs just before the screen changes, while the old one can still be measured. */
-export const beforeLeaving = (f: () => void) => {
+export const beforeLeaving = (f: (way: number) => void) => {
   before.add(f)
   return () => void before.delete(f)
 }
@@ -48,14 +48,13 @@ export const href = (name: Route, arg?: string | null) => (name === 'door' ? '#/
 
 /** One address can show something else in time: Today asks for the energy first. */
 export function turn(to: number) {
-  for (const f of before) f()
   way = to
+  for (const f of before) f(way)
 }
 
 export function go(name: Route, arg: string | null = null, how: { replace?: boolean; way?: number } = {}) {
   if (place.name === name && place.arg === arg) return
-  for (const f of before) f()
-  way = how.way ?? (how.replace ? 0 : 1)
+  turn(how.way ?? (how.replace ? 0 : 1))
   if (!how.replace) at = depth() + 1
   history[how.replace ? 'replaceState' : 'pushState']({ depth: at }, '', location.pathname + location.search + href(name, arg))
   place = { name, arg }
@@ -71,8 +70,7 @@ export function back(home: Route = 'today') {
 addEventListener('popstate', () => {
   const next = read()
   if (next.name === place.name && next.arg === place.arg) return
-  for (const f of before) f()
-  way = depth() < at ? -1 : 1
+  turn(depth() < at ? -1 : 1)
   at = depth()
   place = next
   tell()

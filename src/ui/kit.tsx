@@ -72,7 +72,9 @@ export function Header({ title, sub, home, action }: HeaderProps) {
         </button>
       )}
       <div className="head-row">
-        <h1 tabIndex={-1}>{title}</h1>
+        <h1 key={typeof title === 'string' ? title : undefined} tabIndex={-1}>
+          {title}
+        </h1>
         {action}
       </div>
       {sub && <p className="sub">{sub}</p>}

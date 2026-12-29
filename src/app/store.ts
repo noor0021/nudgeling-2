@@ -37,6 +37,8 @@ function write(s: State) {
 
 let state = read()
 write(state)
+/** The time as the screens show it: moved on by the beat below, and by every change. */
+let clock = now()
 
 const listeners = new Set<() => void>()
 const subscribe = (f: () => void) => {
@@ -50,6 +52,7 @@ export function set(change: (s: State) => State) {
   const next = change(state)
   if (next === state) return
   state = next
+  clock = now()
   write(state)
   for (const f of listeners) f()
 }
@@ -71,7 +74,6 @@ addEventListener('storage', (e) => {
 /* ---------- the clock ---------- */
 
 const ticks = new Set<() => void>()
-let beat = Math.floor(now() / 250)
 const ended = new Set<(t: Timer) => void>()
 
 /** Called when a timer has just run out, on any screen. */
@@ -87,7 +89,7 @@ function look() {
     set(() => next)
     for (const f of ended) f(timer)
   }
-  beat = Math.floor(now() / 250)
+  clock = now()
   for (const f of ticks) f()
 }
 setInterval(look, 250)
@@ -101,9 +103,9 @@ export function useNow(moving = true): number {
       ticks.add(f)
       return () => ticks.delete(f)
     },
-    () => (moving ? beat : 0),
+    () => (moving ? clock : 0),
   )
-  return at === 0 ? now() : at * 250
+  return at === 0 ? now() : at
 }
 
 /* ---------- a new day, and the demo ---------- */

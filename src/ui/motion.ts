@@ -43,7 +43,7 @@ export function growFrom(key: string, el: HTMLElement | null, radius = 0) {
 }
 
 /** The old screen stays for a moment as a picture, fading, while the new one is already in use. */
-export function leaveGhost(el: HTMLElement | null) {
+export function leaveGhost(el: HTMLElement | null, way = 0) {
   if (!el || still()) return
   document.querySelectorAll('.ghost').forEach((g) => g.remove())
   const box = el.getBoundingClientRect()
@@ -58,9 +58,9 @@ export function leaveGhost(el: HTMLElement | null) {
   const gone = ghost.animate(
     [
       { opacity: 1, transform: 'none' },
-      { opacity: 0, transform: 'none' },
+      { opacity: 0, transform: `translateX(${way * -14}px)` },
     ],
-    { duration: 170, easing: 'ease-out', fill: 'forwards' },
+    { duration: 130, easing: 'cubic-bezier(.3, .2, .6, 1)', fill: 'forwards' },
   )
   gone.finished.finally(() => ghost.remove()).catch(() => {})
 }

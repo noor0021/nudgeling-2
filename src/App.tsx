@@ -72,7 +72,7 @@ export function App() {
     }
   }, [])
 
-  useEffect(() => beforeLeaving(() => leaveGhost(document.querySelector<HTMLElement>('.screen:not(.ghost)'))), [])
+  useEffect(() => beforeLeaving((way) => leaveGhost(document.querySelector<HTMLElement>('.screen:not(.ghost)'), way)), [])
 
   // A new screen starts at its top, and screen readers start at its title.
   useLayoutEffect(() => {

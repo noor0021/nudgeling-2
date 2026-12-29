@@ -42,10 +42,10 @@
 .grass { height: 56px }
 
 .ghost { position: fixed !important; margin: 0 !important; min-height: 0 !important; z-index: 2; pointer-events: none }
-.ghost * { animation: none !important; transition: none !important }
+.ghost, .ghost * { animation: none !important; transition: none !important }
 
 /* the new screen comes in as one piece, a touch from where it lies */
-.screen { animation: come .34s var(--out) both }
+.screen { animation: come .36s var(--out) .04s both }
 .screen[data-way='0'] { --from: 0 }
 .screen[data-way='1'] { --from: 18px }
 .screen[data-way='-1'] { --from: -18px }

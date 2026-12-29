@@ -6,7 +6,7 @@ import { clockFace, now } from '../app/time.ts'
 import { Button, Page, Stage, To } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
 import { EASE, growFrom, still } from '../ui/motion.ts'
-import { pling, unlock } from '../ui/sounds.ts'
+import { unlock } from '../ui/sounds.ts'
 import { offerUndo, say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
 import { Bone } from '../world/Biscuit.tsx'
@@ -21,6 +21,7 @@ export function Start({ arg }: { arg: string | null }) {
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
+  const begun = useRef(-1000)
 
   useLayoutEffect(() => growFrom('step', card.current), [])
   useEffect(() => {
@@ -46,11 +47,11 @@ export function Start({ arg }: { arg: string | null }) {
     unlock()
     const first = !r.hasBone(get(), now(), x.id)
     set((y) => r.begin(y, now(), x.id, step))
-    if (first) {
-      if (get().sounds) setTimeout(() => void pling(), 620)
-      void biscuit('fetch')
-    } else void biscuit('hop')
+    begun.current = performance.now()
+    void biscuit(first ? 'fetch' : 'hop')
   }
+  // "Did it" comes up right under the finger that just tapped "Start".
+  const did = () => performance.now() - begun.current > 600 && set(r.stepDone)
   const finish = () => {
     set((y) => r.tick(y, now(), x.id))
     offerUndo('Finished. Well done, you.', (y) => r.untick(y, now(), x.id))
@@ -66,7 +67,7 @@ export function Start({ arg }: { arg: string | null }) {
   if (mine?.over) {
     const next = mine.why ? base : r.nextStep(s, x.id)
     return (
-      <Page scene="start" nav={false} title="You started" name="You started" sub="That was the hard part." biscuit={{ mood: 'joy', bone: true }} className="start">
+      <Page scene="start" nav={false} title="You started" name="You started" sub="That was the hard part." biscuit={{ mood: 'joy', bone: true }} className="start start-over">
         <div ref={card} className="step card">
           <h2 ref={words}>{next ?? 'That was the last step'}</h2>
           <p>{next ? 'Want two more minutes?' : 'Is it finished, or good enough?'}</p>
@@ -92,7 +93,7 @@ export function Start({ arg }: { arg: string | null }) {
   if (running) {
     const left = r.leftOf(s.timer, t)
     return (
-      <Page scene="start" nav={false} title="You’re doing it" name={clockFace(left)} biscuit={{ mood: 'happy', bone: true }} className="start">
+      <Page scene="start" nav={false} title="You’re doing it" name={clockFace(left)} biscuit={{ mood: 'happy', bone: true }} className="start start-on">
         <div ref={card} className="step card">
           <h2 ref={words}>{step}</h2>
           <p className="left" role="timer" aria-label={`${clockFace(left)} left`}>
@@ -109,7 +110,7 @@ export function Start({ arg }: { arg: string | null }) {
             </p>
           )}
         </Stage>
-        <Button className="btn-big" onClick={() => set(r.stepDone)}>
+        <Button className="btn-big" onClick={did}>
           Did it
         </Button>
         <Button look="text" className="start-later" onClick={stop}>
