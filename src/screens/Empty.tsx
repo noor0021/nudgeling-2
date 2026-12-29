@@ -30,6 +30,9 @@ export function Empty() {
   const [left, setLeft] = useState<Set<number>>(new Set())
   const field = useRef<HTMLTextAreaElement>(null)
   const alive = useRef(true)
+  /** ends the wait for Claude, when it takes long */
+  const enough = useRef<() => void>(() => {})
+  const [slow, setSlow] = useState(false)
   const ai = useAi()
   const today = dayOf(now())
   useEffect(() => {
@@ -38,6 +41,11 @@ export function Empty() {
       alive.current = false
     }
   }, [])
+  useEffect(() => {
+    if (!busy) return setSlow(false)
+    const t = setTimeout(() => setSlow(true), 5000)
+    return () => clearTimeout(t)
+  }, [busy])
   const write = (v: string) => {
     kept = v
     setText(v)
@@ -49,7 +57,8 @@ export function Empty() {
     setBusy(true)
     let answer: Found | null = null
     if (withClaude) {
-      const a = await askSort(text, photo ? { type: photo.type, data: photo.data } : undefined)
+      const waited = new Promise<{ ok: false; why: 'away' }>((done) => (enough.current = () => done({ ok: false, why: 'away' })))
+      const a = await Promise.race([askSort(text, photo ? { type: photo.type, data: photo.data } : undefined), waited])
       if (!alive.current) return
       if (a.ok) answer = { ...a.value, by: 'claude' }
       else if (a.why === 'care') {
@@ -170,6 +179,11 @@ export function Empty() {
       <Button className="gap-12" onClick={go1} disabled={busy}>
         {busy ? 'Biscuit is sniffing through it…' : 'Sort it for me'}
       </Button>
+      {slow && text.trim() && (
+        <Button look="text" onClick={() => enough.current()}>
+          Don’t wait, sort it here
+        </Button>
+      )}
       <p className="note center gap-s" role="status">
         {ai === 'on' ? 'Claude helps with this. You choose what stays.' : ai === 'new' ? 'Nothing is sent before you say so.' : 'This happens on your phone.'}
       </p>

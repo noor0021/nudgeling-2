@@ -1,4 +1,4 @@
-// Draws the icons and the picture for shared links: node tools/pictures.mjs
+// Draws the icons, the picture for shared links and the one in the README: node tools/pictures.mjs
 // Needs the dev server (npm run dev). URL and CHROME can point somewhere else.
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -33,4 +33,46 @@ await page.evaluate(() => {
 })
 await page.waitForTimeout(700)
 await page.screenshot({ path: 'public/share.png' })
+await page.close()
+
+// Four moments for the README, side by side.
+const PILE = 'History essay for Friday, call mum, the room is a mess, I never answered Sam, am I even good at this'
+const press = (p, name) => p.locator('.screen:not(.ghost), dialog[open]').getByRole('button', { name, exact: true }).click()
+const shots = []
+for (const [light, act] of [
+  ['day', async (p) => {
+    await p.evaluate(() => (location.hash = '#/empty'))
+    await p.getByLabel('What’s in there?').fill(PILE)
+    await press(p, 'Sort it for me')
+    await press(p, 'Keep it on my phone').catch(() => {})
+  }],
+  ['day', (p) => p.locator('.task-main').first().click()],
+  ['evening', async (p) => {
+    await p.locator('.task-main').first().click()
+    await press(p, 'Start and fetch a bone')
+  }],
+  ['night', async (p) => {
+    await p.evaluate(() => (location.hash = '#/buddy'))
+    await press(p, 'Invite')
+    await press(p, 'Start 25 minutes')
+    await press(p, 'Close')
+  }],
+]) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+  p.setDefaultTimeout(4000)
+  await p.goto(`${URL}?demo&light=${light}#/energy`)
+  await p.getByRole('button', { name: /^Low/ }).click()
+  await p.waitForTimeout(700)
+  await act(p)
+  await p.waitForTimeout(3000)
+  shots.push((await p.screenshot()).toString('base64'))
+  await p.close()
+}
+const wall = await browser.newPage({ viewport: { width: 1480, height: 800 }, deviceScaleFactor: 1.5 })
+await wall.setContent(`<style>
+  body { margin: 0; height: 800px; display: flex; align-items: center; justify-content: center; gap: 34px; background: #dcebd9 }
+  img { width: 318px; border-radius: 30px; display: block }
+</style>${shots.map((x) => `<img src="data:image/png;base64,${x}">`).join('')}`)
+await wall.waitForTimeout(300)
+await wall.screenshot({ path: 'docs/nudgeling.png' })
 await browser.close()

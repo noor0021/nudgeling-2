@@ -25,6 +25,8 @@ export function Stuck({ arg }: { arg: string | null }) {
   const [heard, setHeard] = useState<WayIn | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const alive = useRef(true)
+  /** counts the choices: an answer that comes after another choice is not needed any more */
+  const turn = useRef(0)
   const ai = useAi()
   useEffect(() => {
     alive.current = true
@@ -45,6 +47,8 @@ export function Stuck({ arg }: { arg: string | null }) {
   if (!x) return null
 
   const choose = (w: Why) => {
+    turn.current++
+    setBusy(false)
     setWhy(w)
     setHeard(null)
     setAsked(0)
@@ -63,9 +67,10 @@ export function Stuck({ arg }: { arg: string | null }) {
     const yes = !meant && (await allowed())
     if (!alive.current) return
     if (!yes) return choose('where')
+    const mine = ++turn.current
     setBusy(true)
     const a = await askStuck(x.title, base, words)
-    if (!alive.current) return
+    if (!alive.current || mine !== turn.current) return
     setBusy(false)
     if (a.ok) {
       setWhy(a.value.why)
@@ -84,7 +89,7 @@ export function Stuck({ arg }: { arg: string | null }) {
       <Page scene="empty" nav={false} cards home="today" title="What’s in the way?" sub="No wrong answers. It helps to name it." biscuit={busy ? { pose: 'sniff', mood: 'think' } : { mood: 'listen' }} className="stuck">
         <div className="tiles whys">
           {WHYS.map((w) => (
-            <button key={w.id} type="button" className={`tile pressable tile-${w.tile}`} disabled={busy} onClick={() => choose(w.id)}>
+            <button key={w.id} type="button" className={`tile pressable tile-${w.tile}`} onClick={() => choose(w.id)}>
               <b className="fraunces">{w.name}</b>
               <span className="note">{w.hint}</span>
             </button>

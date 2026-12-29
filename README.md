@@ -1,0 +1,92 @@
+# Nudgeling
+
+**The planner for the moment you can’t start.**
+
+![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
+
+Most planners help you plan. For many students the hard part comes after that: beginning. Nudgeling turns “I can’t” into
+one tiny step, sits with you for two minutes, and gives you a bone for **starting**, not for finishing. The one who sits
+with you is a puppy called Biscuit.
+
+## In one minute
+
+1. **Empty your head.** Type everything in one messy go, or take a photo of the worksheet. Biscuit makes a short list of it. Worries stay thoughts, they don’t become tasks.
+2. **Just 2 minutes.** Every task shows only its first tiny step, something your hands can do. Too much? “Smaller, please.”
+3. **Start, and Biscuit fetches a bone.** You keep it, even if you stop early. Bones never reset.
+
+Can’t begin at all? **“I’m stuck”** asks what is in the way: too big, scared it will be bad, boring, too tired. Each answer has its own way in.
+
+There is also a toolbox: focus timer, study buddy, music, a place to park thoughts, tiny habits, and a private corner to write things out.
+
+## What makes it different
+
+- **It starts with the feeling, not the plan.** Putting something off often has more to do with how it feels than with planning.
+- **No guilt, by design.** No “overdue”, no red, no streaks to break. Missed days change nothing. After some days away it says “Good to see you”.
+- **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one.
+- **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
+- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, and day, evening and night follow your clock.
+- **Yours.** No account, no tracking, works offline, can be installed. What you write stays in your browser, unless you ask Claude.
+
+## Where AI helps, and where it doesn’t
+
+Claude (`claude-opus-5-6`) helps in three places. Each one also works without it. Only reading a photo needs Claude.
+
+| | With Claude | Without |
+|---|---|---|
+| Empty your head | Understands a messy pile or a photo, finds dates, tells tasks from worries | Rules on the phone cut the pile into pieces |
+| Smaller, please | Four steps for exactly this task | A smaller step that fits any task |
+| I’m stuck, in your own words | Understands what is in the way, and answers to that | Eight reasons to tap |
+
+- It is **off** until someone who is 18 or older turns it on, after reading what is sent. Safe Corner, habits and the rest of the list are never sent.
+- It helps to begin. It is told never to do the homework.
+- Every answer is checked before it is shown, and labelled “From Claude, an AI. It can be wrong.” You choose what stays.
+- No key, no internet, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
+- The only server code is [`api/biscuit.ts`](api/biscuit.ts). It stores nothing and never logs what anyone wrote.
+
+## Why we chose it this way
+
+- Naming the reason, finding one easy subtask and adding a small reward made people a bit more likely to say they would do the task within a day ([Garg et al., 2025](https://doi.org/10.1186/s40359-025-03388-3), 1,035 adults). The effect is small, and it is about intention.
+- In a later study a tiny “You did it!” made people want to go on ([Garg, thesis](https://escholarship.org/uc/item/1bq1w68p), 238 adults). They did not finish more often, so we don’t promise that.
+- Broken streaks put people off ([Silverman and Barasch, 2023](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)). So there are none.
+- Research on working side by side is [still thin](https://arxiv.org/abs/2509.12153). Many people like it, so it is here, without big words.
+
+Nudgeling is not a medical product.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5180
+```
+
+- [`/?demo`](http://localhost:5180/?demo) opens a sample day with its own storage. On wide windows it has buttons for “Next morning” and “Come back after 5 days”.
+- Claude is optional: copy `.env.example` to `.env.local` and add a key. On Vercel it is the environment variable `ANTHROPIC_API_KEY`.
+- To put it online, import the repository on Vercel. Nothing else has to be set.
+
+```bash
+npm run unit         # every rule of the app, and the server function
+npx playwright install chromium webkit
+npm test             # the same, plus real browsers: Chrome and the engine of Safari
+npm run test:built   # the finished site: offline, installing, security policy
+```
+
+The browser tests use a stand-in for Claude, so they need no key and cost nothing. They also look at every screen on 17 window sizes, and measure each word against the pixels behind it, by day and by night.
+
+## How it is built
+
+React 19, TypeScript, Vite and plain CSS. No UI library and no animation library. The pictures are drawn in code, and so are all sounds: the bark, the bells and the three pieces of music.
+
+| Folder | What is in it |
+|---|---|
+| `src/app/` | The rules, without any screen: days, bones, steps, reasons, care, the friend’s code |
+| `src/world/` | Sky, hills, light and Biscuit: one drawing that moves from place to place |
+| `src/screens/` | One file for each screen |
+| `src/ui/` | Buttons, motion, sounds, music, addresses |
+| `api/` | The one server function |
+| `tests/` | Unit tests and browser tests |
+
+## How it was made
+
+The look comes from a 13-page design, and there was a first prototype, both from 26 and 27 December 2026. All code in this repository was written on 29 December 2026.
+
+Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [Nunito Sans](https://github.com/googlefonts/NunitoSans), both under the SIL Open Font License.

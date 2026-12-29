@@ -374,7 +374,7 @@
   .s-today .stage { min-height: 132px }
   .s-music .stage { flex: 0 0 auto; height: min(202px, 25dvh); min-height: 150px }
   .s-plain .room { min-height: clamp(76px, 100dvh - 594px, 150px) }
-  .start .room { min-height: clamp(136px, 100dvh - 436px, 184px) }
+  .start .room { min-height: clamp(136px, 100dvh - 510px, 184px) }
   .slots { grid-template-columns: repeat(4, min((100% - 30px) / 4, max(56px, (100dvh - 604px) / 3))); justify-content: space-between }
   .s-safe .room { min-height: 130px }
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 580px, 220px) }
@@ -386,6 +386,7 @@
 }
 /* a phone with the bars of its browser: a little less of everything, so that all of it stays in view */
 @media (max-height: 750px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
+  .start { --end: 30 }
   .s-today { --top: 44 }
   .task, .tick, .task-main { min-height: 64px }
   .task-main { padding-block: 10px }

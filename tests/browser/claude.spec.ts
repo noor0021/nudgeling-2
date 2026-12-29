@@ -1,6 +1,7 @@
 import { button, expect, real, saved, test, title } from './app.ts'
 
 const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const })
+const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
 
 test('Claude is asked for only after a clear yes', async ({ page }) => {
   let sent = 0
@@ -64,6 +65,32 @@ test('a slow answer shows that Biscuit is busy, and leaving is fine', async ({ p
   await expect(title(page)).toHaveText('Safe Corner')
 })
 
+test('when it takes long, nobody has to wait', async ({ page }) => {
+  await page.route('**/api/biscuit', async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { ready: true } })
+    await new Promise((done) => setTimeout(done, 12_000))
+    await r.abort().catch(() => {})
+  })
+  await real(page, 'empty', on)
+  await page.getByLabel('What’s in there?').fill('call mum, buy milk')
+  await button(page, 'Sort it for me').click()
+  await button(page, 'Don’t wait, sort it here').click({ timeout: 8000 })
+  await expect(page.getByText('Sorted on your phone.')).toBeVisible()
+  await expect(page.locator('.found-one')).toHaveCount(2)
+})
+
+test('a reason can still be tapped while Claude thinks, and a late answer changes nothing', async ({ page }) => {
+  await real(page, 'stuck/a', (s) => on({ ...s, tasks: [ONE] }))
+  await page.getByLabel('Or in your own words').fill('test-slow')
+  await button(page, 'Tell Biscuit').click()
+  await expect(button(page, 'Biscuit is thinking…')).toBeDisabled()
+  await page.getByText('It’s so boring').click()
+  await expect(title(page)).toHaveText('Boring is allowed')
+  await page.waitForTimeout(2900)
+  await expect(title(page)).toHaveText('Boring is allowed')
+  await expect(page.getByText('From Claude')).toHaveCount(0)
+})
+
 test('a photo of a worksheet goes along, made small first', async ({ page }) => {
   let body: { photo?: { type: string; data: string } } = {}
   page.on('request', (r) => r.method() === 'POST' && (body = r.postDataJSON()))
@@ -101,7 +128,6 @@ test('in your own words: Claude understands what is in the way', async ({ page }
   expect((await saved(page)).tasks[0].steps).toEqual(['Write a second one', 'Circle a word you like', 'Open the file'])
 })
 
-const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
 
 test('smaller steps that fit this very task, and the old ones wait behind them', async ({ page }) => {
   let body: Record<string, string> = {}
