@@ -2,7 +2,8 @@ import Anthropic from '@anthropic-ai/sdk'
 
 /**
  * The only server code of Nudgeling. It passes one question from the app to Claude and one small,
- * checked answer back. It keeps nothing and writes no words of anyone into a log.
+ * checked answer back. It saves nothing and writes no words of anyone into a log. Only when a
+ * visitor asked stays in memory, for up to an hour, so that nobody can ask without end.
  *
  * The key is an environment variable of the server: ANTHROPIC_API_KEY. Without it the app uses
  * the list on the phone.

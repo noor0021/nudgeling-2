@@ -54,6 +54,18 @@ for (const trouble of ['declined', 'cut', 'shape', 'nonsense', 'busy', 'broken']
     await expect(page.locator('.found-one').first()).toContainText('Call mum')
   })
 
+test('at one in the morning it is still tonight, for Claude too', async ({ page }) => {
+  let body: Record<string, string> = {}
+  page.on('request', (r) => r.method() === 'POST' && (body = r.postDataJSON()))
+  await page.clock.setFixedTime(new Date('2027-01-01T01:00:00'))
+  await real(page, 'empty', on)
+  await page.getByLabel('What’s in there?').fill('history essay for tomorrow')
+  await button(page, 'Sort it for me').click()
+  await expect(title(page)).toHaveText('Look, it’s smaller now')
+  expect(body.today).toBe('2026-12-31')
+  expect(body.weekday).toBe('Thursday')
+})
+
 test('a slow answer shows that Biscuit is busy, and leaving is fine', async ({ page }) => {
   await real(page, 'empty', on)
   await page.getByLabel('What’s in there?').fill('call mum, test-slow')
@@ -171,6 +183,7 @@ test('nobody has to wait: starting while Claude still thinks keeps the step on t
   await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: 'Read test-slow' }] }))
   await button(page, 'Smaller, please').click()
   await expect(button(page, 'Thinking…')).toBeDisabled()
+  await expect(button(page, 'Thinking…')).toBeFocused()
   await button(page, 'Start and fetch a bone').click()
   await expect(title(page)).toHaveText('You’re doing it')
   await page.waitForTimeout(2900)

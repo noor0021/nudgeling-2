@@ -33,6 +33,25 @@ for (const [where, field, press] of [
     expect(s.thoughts).toHaveLength(0)
   })
 
+const ONE = { id: 'a', title: 'Kill them with my presentation', note: '', steps: ['Open the slides', 'Read one'], at: 0, done: null, by: null, rests: null, moment: null, fine: true }
+
+test('a task that only sounds heavy is helped by the phone, and still never sent', async ({ page }) => {
+  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', tasks: [ONE] }))
+  await button(page, 'Smaller, please').click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sit down where you would do it')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await button(page, 'I’m stuck').click()
+  await page.getByLabel('Or in your own words').fill('My head goes blank')
+  await button(page, 'Tell Biscuit').click()
+  await expect(page.getByRole('dialog', { name: 'That sounds really heavy' })).toBeVisible()
+})
+
+test('heavy words in a first step stay on the phone too', async ({ page }) => {
+  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', tasks: [{ ...ONE, title: 'Essay', steps: [HEAVY], fine: false }] }))
+  await button(page, 'Smaller, please').click()
+  await expect(page.getByRole('dialog', { name: 'That sounds really heavy' })).toBeVisible()
+})
+
 test('it can be wrong: then the words mean what they mean', async ({ page }) => {
   await real(page, 'task/new', (s) => ({ ...s, ai: 'on' }))
   await page.getByLabel('What is it?').fill('Kill them with my presentation')

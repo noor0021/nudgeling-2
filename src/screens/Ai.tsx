@@ -41,7 +41,7 @@ export function AskFirst() {
     <Sheet title="Shall Claude help?" onClose={() => answer(null)}>
       <p>Claude is an AI made by Anthropic. It can sort a messy pile, find smaller steps, and understand what is in the way.</p>
       <ul className="facts">
-        <li>What you type for it, or the one task you ask about, is sent to Anthropic. They keep it for 30 days and don’t train on it.</li>
+        <li>What you type for it, or the one task you ask about, is sent to Anthropic. They don’t train on it and delete it within 30 days, unless a safety rule or the law needs it longer.</li>
         <li>Your Safe Corner, your habits and the rest of your list are never sent.</li>
         <li>It can be wrong. You always have the last word.</li>
         <li>Please leave out full names, addresses and secrets.</li>

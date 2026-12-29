@@ -1,11 +1,12 @@
 import { get } from './store.ts'
 import { heavy } from './care.ts'
+import { dayOf, now, weekday } from './time.ts'
 import type { Why } from './stuck.ts'
 
 /**
  * Asking Claude, through the one small server function in api/biscuit.ts. Only after the person
- * turned it on, never with heavy words, and never for long: whatever goes wrong, the answer is
- * `null` and the phone's own list takes over.
+ * turned it on, never with heavy words, and never for long: whatever goes wrong, the phone's own
+ * list takes over.
  */
 export type Sorted = { tasks: { title: string; step: string; note: string; due: string | null }[]; thoughts: string[]; say: string }
 export type Steps = { steps: string[] }
@@ -44,9 +45,9 @@ async function ask<T>(body: Record<string, unknown>, words: string, wait: number
   }
 }
 
-const today = () => new Date().toLocaleDateString('en-CA')
-const weekday = () => new Date().toLocaleDateString('en', { weekday: 'long' })
+/** At 1 am it is still tonight here, for Claude too. Otherwise "tomorrow" would be a day off. */
+const when = () => ({ today: dayOf(now()), weekday: weekday(dayOf(now())) })
 
-export const askSort = (text: string, photo?: { type: string; data: string }) => ask<Sorted>({ ask: 'sort', text, photo, today: today(), weekday: weekday() }, text, 25_000)
-export const askSteps = (title: string, note: string, tried: string) => ask<Steps>({ ask: 'steps', text: title, note, tried }, `${title}\n${note}`, 15_000)
-export const askStuck = (title: string, step: string, words: string) => ask<WayIn>({ ask: 'stuck', text: words, title, step }, `${words}\n${title}`, 15_000)
+export const askSort = (text: string, photo?: { type: string; data: string }) => ask<Sorted>({ ask: 'sort', text, photo, ...when() }, text, 25_000)
+export const askSteps = (title: string, note: string, tried: string) => ask<Steps>({ ask: 'steps', text: title, note, tried }, `${title}\n${note}\n${tried}`, 15_000)
+export const askStuck = (title: string, step: string, words: string) => ask<WayIn>({ ask: 'stuck', text: words, title, step }, `${words}\n${title}\n${step}`, 15_000)

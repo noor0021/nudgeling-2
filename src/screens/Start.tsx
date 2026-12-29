@@ -66,6 +66,7 @@ export function Start({ arg }: { arg: string | null }) {
     void biscuit(first ? 'fetch' : 'hop')
   }
   const less = async () => {
+    if (busy) return
     if (ai === 'on') {
       setBusy(true)
       const a = await askSteps(x.title, x.note, step)
@@ -153,13 +154,13 @@ export function Start({ arg }: { arg: string | null }) {
 
   return (
     <Page scene="start" nav={false} home="today" title="Just 2 minutes" name={x.title} biscuit={{ mood: busy ? 'think' : 'happy' }} className="start" action={<To name="task" arg={x.id} className="head-action">Edit</To>}>
-      <div ref={card} className="step card">
+      <div ref={card} className="step card" aria-live="polite">
         <h2 ref={words}>{step}</h2>
         <p>{has ? 'You have its bone. This one is extra.' : 'Starting earns the bone.'}</p>
       </div>
       <Stage>
         <div className="chips chips-top">
-          <Button look="chip" disabled={busy} onClick={() => void less()}>
+          <Button look="chip" aria-disabled={busy} onClick={() => void less()}>
             {busy ? 'Thinking…' : 'Smaller, please'}
           </Button>
           <Button look="chip" onClick={() => go('stuck', x.id)}>

@@ -85,12 +85,13 @@
 .btn-chip { width: auto; min-height: 44px; border-radius: 22px; padding: 10px 14px; font-size: .875rem; background: var(--mint) }
 .btn:active, .card:active, .pressable:active { transform: scale(.97) }
 .btn:disabled { opacity: .55; cursor: default; transform: none }
+.btn[aria-disabled='true'] { opacity: .8; cursor: progress; transform: none }
 .pair { display: flex; gap: 10px }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover:not(:disabled) { background: #456350 }
   .btn-paper:hover:not(:disabled), .btn-line:hover:not(:disabled) { background: #fff }
-  .btn-chip:hover:not(:disabled, [aria-checked='true'], [aria-pressed='true']) { background: #cfe3cb }
+  .btn-chip:hover:not(:disabled, [aria-disabled='true'], [aria-checked='true'], [aria-pressed='true']) { background: #cfe3cb }
   .back:hover, .head-action:hover, .btn-text:hover { background: rgb(61 64 91 / .07) }
 }
 
