@@ -3,7 +3,8 @@ import { set, useApp } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import type { State, Task } from '../app/state.ts'
 import { dayOf, daysBetween, now, plusDays, weekday } from '../app/time.ts'
-import { Button, Page, Sheet, Stage, Tip, To } from '../ui/kit.tsx'
+import { Button, Page, Sheet, Stage, To } from '../ui/kit.tsx'
+import { Tip } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { leaveFrom, still } from '../ui/motion.ts'
 import { offerUndo } from '../ui/toast.ts'
@@ -53,7 +54,7 @@ export function Today() {
   }
 
   return (
-    <Page scene="today" cards title={title} name="Today" sub={sub} biscuit={{ mood: allDone ? 'joy' : r.energyToday(s, t) === 'low' ? 'calm' : 'happy' }}>
+    <Page scene={allDone ? 'done' : 'today'} cards title={title} name="Today" sub={sub} biscuit={{ mood: allDone ? 'joy' : r.energyToday(s, t) === 'low' ? 'calm' : 'happy' }}>
       {list.length > 0 && (
         <ul className="tasks">
           {list.map((x) => (
@@ -75,20 +76,22 @@ export function Today() {
           {list.length ? 'See your bones' : 'Empty your head'}
         </Button>
       )}
-      <Tip id="today">Tap a task and start with just two minutes. Tap the circle when it’s done.</Tip>
       <Stage at="beside">
+        {open.length > 0 && <Tip id="today">Tap a task and we start with just two minutes. Tap its circle when it’s done.</Tip>}
         <div className="chips">
           <Button look="chip" onClick={() => go('task', 'new')}>
             Add a task
           </Button>
-          {(open.length > 0 || list.length > 0) && (
+          {list.length > 0 && (
             <Button look="chip" onClick={() => go('empty')}>
               Empty your head
             </Button>
           )}
-          <Button look="chip" onClick={() => go('energy')}>
-            Change energy
-          </Button>
+          {!allDone && (
+            <Button look="chip" onClick={() => go('energy')}>
+              Change energy
+            </Button>
+          )}
         </div>
       </Stage>
       {showing && (

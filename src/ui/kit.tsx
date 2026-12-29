@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { back, go, href, type Route } from './route.ts'
 import { leaveFrom } from './motion.ts'
-import { set, useApp } from '../app/store.ts'
 import { useWorld, type Look } from '../world/stage.ts'
 import type { SceneId } from '../world/scenes.ts'
 
@@ -93,20 +92,6 @@ export const Stage = ({ children, at = 'over' }: { children?: ReactNode; at?: 'o
     {at !== 'over' && children}
   </div>
 )
-
-/** One small explanation, shown once, in Biscuit's bubble. */
-export function Tip({ id, children }: { id: string; children: ReactNode }) {
-  const seen = useApp((s) => s.tips.includes(id))
-  if (seen) return null
-  return (
-    <div className="tip" role="note">
-      <p>{children}</p>
-      <button type="button" className="tip-ok" onClick={() => set((s) => ({ ...s, tips: [...s.tips, id] }))}>
-        Got it
-      </button>
-    </div>
-  )
-}
 
 /** A text field that grows with its words. */
 export function Grow({ value, onText, onEnter, label, hideLabel, max, field, ...rest }: {

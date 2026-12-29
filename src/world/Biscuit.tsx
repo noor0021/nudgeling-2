@@ -12,6 +12,10 @@ type Props = {
   bone?: boolean
   wears?: string | null
   barking?: boolean
+  /** his mouth moves, for as long as he explains something */
+  talking?: boolean
+  /** a small thing he does by himself while nothing happens */
+  idle?: string | null
   className?: string
   style?: CSSProperties
 }
@@ -31,10 +35,13 @@ export function Bone({ size = 61, turn = 0, dashed = false, className }: { size?
   )
 }
 
+/** The leg reaches from the hip to wherever the paw is, so the two can never come apart. */
 const Leg = ({ name }: { name: string }) => (
   <g className={`b-leg b-${name}`}>
-    <g className="b-swing">
-      <path className="b-shin" d="M0 0V22" />
+    <g className="b-shin">
+      <path className="b-step" d={name.endsWith('back') ? 'M-12-1A12 12 0 0 1 12-1C12 9 6.8 13 6.6 22A6.6 6.6 0 0 1-6.6 22C-6.8 14-12 9-12-1Z' : 'M-8.6 0A8.6 8.6 0 0 1 8.6 0C8.6 9 6.8 14 6.6 22A6.6 6.6 0 0 1-6.6 22C-6.8 14-8.6 9-8.6 0Z'} />
+    </g>
+    <g className="b-foot">
       <ellipse className="b-paw" cy="26" rx="13" ry="8" />
     </g>
   </g>
@@ -44,7 +51,7 @@ const Leg = ({ name }: { name: string }) => (
  * Biscuit. One drawing with joints: every part has a place for each pose, and CSS moves it there.
  * Sitting is exactly the drawing of the design. He walks to the left; to walk right he is mirrored.
  */
-export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false, wears = null, barking = false, className = '', style }: Props) {
+export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false, wears = null, barking = false, talking = false, idle = null, className = '', style }: Props) {
   return (
     <svg
       className={`biscuit ${className}`}
@@ -54,6 +61,8 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
       data-pose={pose}
       data-mood={mood}
       data-bark={barking || undefined}
+      data-talk={talking || undefined}
+      data-idle={idle ?? undefined}
       data-bone={bone || undefined}
       style={style}
       aria-hidden="true"
@@ -61,27 +70,48 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
       <g className="b-all">
         <Leg name="far-front" />
         <Leg name="far-back" />
-        <g className="b-tail">
-          <path className="b-wag" d="M26 66C52 62 56 40 50 30" />
-        </g>
-        <g className="b-body">
-          <ellipse className="b-breath b-fur" cy="50" rx="32" ry="36" />
-        </g>
-        <g className="b-belly">
-          <ellipse className="b-breath b-cream" cy="58" rx="18" ry="24" />
+        <g className="b-ride">
+          <g className="b-tail">
+            <path className="b-wag" d="M26 66C52 62 56 40 50 30" />
+          </g>
+          <g className="b-body">
+            <ellipse className="b-breath b-fur" cy="50" rx="32" ry="36" />
+          </g>
+          {/* The neck. It goes deep into the head and the chest, so nothing shows between them, however he moves. */}
+          <path className="b-nape" d="M0 4V36" />
+          <g className="b-belly">
+            <ellipse className="b-breath b-cream" cy="58" rx="18" ry="24" />
+          </g>
         </g>
         <Leg name="near-back" />
-        <path className="b-collar b-scruff" d="M-4 24C-14 30-17 40-12 50" />
+        <g className="b-ride">
+        <g className="b-side">
+          <path className="b-collar" d="M-31 26.5C-22 31.5-4 27.5 7 13" />
+          {wears === 'bandana' ? (
+            <g className="g-bandana">
+              <path d="M-33.5 25C-22 32.5-5 28 5 16C5 30-6 46-19 52C-27 45-33 35-33.5 25Z" />
+              <circle cx="-22" cy="36" r="1.8" />
+              <circle cx="-9" cy="33" r="1.8" />
+              <circle cx="-17" cy="44" r="1.8" />
+            </g>
+          ) : (
+            <circle className="b-tag" cx="-26" cy="35.5" r="5" />
+          )}
+        </g>
         <g className="b-head">
           <g className="b-nod">
             <g className="b-tilt">
               {wears === 'cap' && <path className="g-cap-back" d="M-27-22C-20-34 20-34 27-22Z" />}
               <ellipse className="b-fur" cy="-4" rx="34" ry="30" />
               <g className="b-ear b-ear-left">
-                <ellipse className="b-flap" cx="-33" rx="12" ry="25" transform="rotate(18 -33 0)" />
+                <g className="b-swish">
+                  <ellipse className="b-flap" cx="-33" rx="12" ry="25" transform="rotate(18 -33 0)" />
+                </g>
               </g>
               <g className="b-ear b-ear-right">
-                <ellipse className="b-flap" cx="33" rx="12" ry="25" transform="rotate(-18 33 0)" />
+                <g className="b-swish">
+                  <ellipse className="b-flap" cx="33" rx="12" ry="25" transform="rotate(-18 33 0)" />
+                </g>
               </g>
               <g className="b-face">
                 <g className="b-snout">
@@ -135,6 +165,7 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
           ) : (
             <circle className="b-tag" cy="34" r="5" />
           )}
+        </g>
         </g>
         <Leg name="near-front" />
       </g>

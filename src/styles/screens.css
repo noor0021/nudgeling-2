@@ -107,6 +107,12 @@
 .slots li { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50% }
 .slots li[data-full] { background: #fbf3e4 }
 .slots li svg { width: 67%; height: auto }
+/* while he explains it, everything still fits on the page */
+@media (max-width: 899px) and (min-height: 501px), (max-width: 559px) {
+  .s-bones .tip { margin-top: 8px }
+  .s-bones:has(.tip) .box { margin-top: min(26px, 3dvh) }
+  .s-bones:has(.tip) .room { min-height: 104px }
+}
 .box-line { margin-top: 14px; text-align: center; font-size: .9375rem; line-height: 20px }
 .mirror { display: grid; place-items: center; height: 172px; margin: 4px 0 12px; border-radius: 24px; background: linear-gradient(#eaf4f8 62%, var(--mint) 62%) }
 .wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 14px }
@@ -144,7 +150,7 @@
 .tile .note { line-height: 20px }
 .tile:disabled { opacity: .6 }
 .tile-dog { pointer-events: none; min-height: 92px }
-.s-tools .tip + .tiles { margin-top: 14px }
+.s-tools .tip { margin-top: 14px }
 .land { min-height: 60px !important }
 @media (hover: hover) and (pointer: fine) { .tile:hover:not(:disabled) { transform: translateY(-3px) } .tile:active:not(:disabled) { transform: scale(.97) } }
 
@@ -250,6 +256,12 @@
 .how-pic svg { width: 34px }
 .ink { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
 .hello-one { margin-top: 26px }
+/* he talks to you here: the bubble has the free space beside or above him */
+.s-hello .tip { position: absolute }
+@media (max-width: 899px) and (min-height: 501px), (max-width: 559px) {
+  .s-hello .tip { font-size: 1rem; line-height: 22px; padding: 14px 18px 15px }
+  .s-hello .room { min-height: 150px }
+}
 .dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px }
 .dots i { width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: .25; transition: opacity .3s }
 .dots i[data-on] { opacity: 1 }

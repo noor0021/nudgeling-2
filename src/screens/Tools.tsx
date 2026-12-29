@@ -1,4 +1,5 @@
-import { Page, Tip, To } from '../ui/kit.tsx'
+import { Page, To } from '../ui/kit.tsx'
+import { Tip } from '../ui/Bubble.tsx'
 import type { Route } from '../ui/route.ts'
 import { useApp } from '../app/store.ts'
 import { firstOpen } from '../app/rules.ts'
@@ -19,7 +20,6 @@ export function Tools() {
   ]
   return (
     <Page scene="tools" cards title="Toolbox" sub="Pick what helps right now." action={<To name="settings" className="head-action">Settings</To>}>
-      <Tip id="tools">Nothing here is homework. Take one thing that helps, or none.</Tip>
       <div className="tiles">
         {tiles.map((t) => (
           <To key={t.name} name={t.to} arg={t.arg} className={`tile pressable tile-${t.tile}`}>
@@ -29,6 +29,7 @@ export function Tools() {
         ))}
         <div className="tile-dog" data-stage />
       </div>
+      <Tip id="tools">Nothing here is homework. Take one thing that helps, or none.</Tip>
       <div className="stage land" data-land />
     </Page>
   )

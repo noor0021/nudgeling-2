@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { set, useApp } from '../app/store.ts'
 import { KENNEL, plural } from '../app/rules.ts'
 import { GIFTS, earned, nextGift } from '../app/gifts.ts'
-import { Button, Page, Sheet, Stage, Tip } from '../ui/kit.tsx'
+import { Button, Page, Sheet, Stage } from '../ui/kit.tsx'
+import { Tip } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { Biscuit, Bone } from '../world/Biscuit.tsx'
 
 /** Every start is a bone, and bones never go away. Each kennel holds twelve. */
 export function Bones() {
   const bones = useApp((s) => s.bones)
+  const told = useApp((s) => s.tips.includes('bones'))
   const [dressing, setDressing] = useState(false)
   const kennels = Math.floor(bones / KENNEL)
   const inside = bones % KENNEL
@@ -31,8 +33,11 @@ export function Bones() {
           ))}
         </ul>
       </section>
-      <p className="box-line">{toGo === KENNEL && bones > 0 ? 'A new kennel. All your bones are safe.' : `${toGo} more for a new kennel. Saved bones stay.`}</p>
-      <Tip id="bones">You get a bone for starting, not for finishing. One for each task, each day.</Tip>
+      {told ? (
+        <p className="box-line">{toGo === KENNEL && bones > 0 ? 'A new kennel. All your bones are safe.' : `${toGo} more for a new kennel. Saved bones stay.`}</p>
+      ) : (
+        <Tip id="bones">I bring you a bone for starting, not for finishing. One for each task, each day.</Tip>
+      )}
       <Stage at="under">
         <div className="chips">
           <Button look="chip" onClick={() => setDressing(true)}>

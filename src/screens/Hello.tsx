@@ -4,6 +4,7 @@ import * as r from '../app/rules.ts'
 import { heavy } from '../app/care.ts'
 import { LIMITS } from '../app/state.ts'
 import { Button, Grow, Page, Stage } from '../ui/kit.tsx'
+import { Bubble } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { biscuit } from '../world/stage.ts'
 import { careFirst } from './Care.tsx'
@@ -40,23 +41,23 @@ export function Hello() {
   const parts = [
     {
       title: 'This is Biscuit',
-      sub: 'He sits with you in the hardest moment of any task: the start.',
+      says: 'Hi! I’ll sit with you in the hardest moment of any task: the start.',
       button: 'Hi, Biscuit',
     },
     {
       title: 'It works like this',
-      sub: 'Three small things, that’s all.',
+      says: 'Three small things, that’s all.',
       button: 'Let’s try it',
     },
     {
       title: 'What are you putting off?',
-      sub: 'Just one thing. You only have to begin it.',
+      says: 'Just one thing. You only have to begin it.',
       button: 'Make it tiny',
     },
   ]
   const p = parts[part]
   return (
-    <Page key={part} scene="hello" nav={false} cards title={p.title} name="Hello" sub={p.sub} biscuit={{ mood: part === 2 && text ? 'listen' : 'happy' }} className="hello" action={<button type="button" className="head-action" onClick={skip}>Skip</button>}>
+    <Page key={part} scene="hello" nav={false} cards title={p.title} name="Hello" biscuit={{ mood: part === 2 && text ? 'listen' : 'happy' }} className="hello" action={<button type="button" className="head-action" onClick={skip}>Skip</button>}>
       {part === 1 && (
         <ol className="how">
           <li className="card">
@@ -107,7 +108,9 @@ export function Hello() {
           </div>
         </div>
       )}
-      <Stage />
+      <Stage>
+        <Bubble>{p.says}</Bubble>
+      </Stage>
       <Button onClick={next}>{p.button}</Button>
       <p className="dots" role="img" aria-label={`Step ${part + 1} of 3`}>
         {parts.map((_, i) => (

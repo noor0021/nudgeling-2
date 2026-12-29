@@ -15,7 +15,7 @@ function lightNow(): Light {
 }
 
 const parts = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
-const mix = (a: string, b: string, much: number) => {
+export const mix = (a: string, b: string, much: number) => {
   const to = parts(b)
   return `#${parts(a).map((v, i) => Math.round(v + (to[i] - v) * much).toString(16).padStart(2, '0')).join('')}`
 }

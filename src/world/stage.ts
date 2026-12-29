@@ -50,13 +50,14 @@ export function useWorld(scene: SceneId, how: Partial<Omit<Look, 'scene'>> = {})
 
 /* ---------- things he does once ---------- */
 
-export type Act = 'arrive' | 'hop' | 'fetch' | 'bark' | 'pet'
-type Actor = (act: Act) => Promise<void>
+export type Act = 'arrive' | 'hop' | 'fetch' | 'bark' | 'pet' | 'tell'
+type Actor = (act: Act, ms: number) => Promise<void>
 let actor: Actor | null = null
 export const castAs = (f: Actor | null) => {
   actor = f
 }
-export const biscuit = (act: Act): Promise<void> => actor?.(act) ?? Promise.resolve()
+/** `ms` is how long he talks. */
+export const biscuit = (act: Act, ms = 0): Promise<void> => actor?.(act, ms) ?? Promise.resolve()
 
 /** Whether he is on the picture already. Then he does not need to arrive again. */
 let here = false
@@ -64,3 +65,37 @@ export const isHere = () => here
 export const nowHere = () => {
   here = true
 }
+
+/* ---------- what he says ---------- */
+
+export type Side = 'left' | 'right' | 'above' | 'below'
+/**
+ * Where his mouth is once he sits, how large he is, and on which side of him a bubble has room.
+ * Counted on the page, or in the window (`fixed`) where the picture stands still.
+ * `from` is where the words of the page end, on wide windows.
+ */
+export type Mouth = { x: number; y: number; k: number; side: Side; fixed: boolean; from: number }
+
+let mouth: Mouth | null = null
+let telling = false
+const hearing = new Set<() => void>()
+const listen = (f: () => void) => {
+  hearing.add(f)
+  return () => void hearing.delete(f)
+}
+
+export function setMouth(m: Mouth | null) {
+  if (m && mouth && m.side === mouth.side && m.fixed === mouth.fixed && Math.abs(m.x - mouth.x) + Math.abs(m.y - mouth.y) + Math.abs(m.from - mouth.from) + 100 * Math.abs(m.k - mouth.k) < 0.5) return
+  mouth = m
+  for (const f of hearing) f()
+}
+export const useMouth = () => useSyncExternalStore(listen, () => mouth)
+
+/** While he explains something, he may step aside for his bubble. */
+export function setTelling(on: boolean) {
+  if (telling === on) return
+  telling = on
+  for (const f of hearing) f()
+}
+export const isTelling = () => telling
+export const useTelling = () => useSyncExternalStore(listen, isTelling)

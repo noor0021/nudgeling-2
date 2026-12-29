@@ -20,11 +20,11 @@
 /* ---------- sun and moon ---------- */
 .w-sun { left: 0; top: 0; width: 0; height: 0; transition: opacity .4s ease }
 .w-sun::before, .w-sun i { content: ''; position: absolute; border-radius: 50% }
-.w-sun::before { width: 84px; height: 84px; left: -42px; top: -42px; background: #fbf0cc; opacity: .65 }
+.w-sun::before { width: 84px; height: 84px; left: -42px; top: -42px; background: #fbf0cc; opacity: .65; animation: w-glow 4.5s ease-in-out infinite alternate }
 .w-sun i { width: 52px; height: 52px; left: -26px; top: -26px; background: #f8e3a1; transition: background-color 1.2s, box-shadow 1.2s }
-.world[data-wide] .w-sun::before { width: 176px; height: 176px; left: -88px; top: -88px; animation: w-glow 6s ease-in-out infinite alternate }
+.world[data-wide] .w-sun::before { width: 176px; height: 176px; left: -88px; top: -88px }
 .world[data-wide] .w-sun i { width: 108px; height: 108px; left: -54px; top: -54px }
-@keyframes w-glow { from { transform: scale(.96) } to { transform: scale(1.06) } }
+@keyframes w-glow { from { transform: scale(.94) } to { transform: scale(1.12) } }
 [data-light='evening'] .w-sun i { background: #f9bd83 }
 [data-light='evening'] .w-sun::before { background: #fcd9b0; opacity: .7 }
 [data-light='night'] .w-sun i { background: #fdf6dc; box-shadow: inset -9px -5px 0 #efe3bd }
@@ -33,22 +33,25 @@
 
 .w-night { inset: 0; opacity: 0; transition: opacity 1.4s }
 [data-light='night'] .w-night { opacity: 1 }
+.w-night i:nth-of-type(n + 15) { display: none }
+.world[data-wide] .w-night i { display: block }
 .w-night i { position: absolute; border-radius: 50%; background: #fffdf8; animation: w-twinkle 3.6s ease-in-out infinite alternate }
-@keyframes w-twinkle { from { opacity: .35 } to { opacity: 1 } }
+@keyframes w-twinkle { from { opacity: .25 } to { opacity: 1 } }
+/* a shooting star, now and then */
+.w-night b { position: absolute; left: 12%; top: 7%; width: 92px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(255 253 248 / 0), #fffdf8); opacity: 0; animation: w-shoot 17s linear 4s infinite }
+@keyframes w-shoot { 0%, 100% { opacity: 0; transform: rotate(19deg) translateX(0) } 1% { opacity: .95 } 4.6% { opacity: 0; transform: rotate(19deg) translateX(270px) } }
 
-/* ---------- clouds, where there is room for them ---------- */
-.w-clouds { inset: 0; display: none; pointer-events: none }
+/* ---------- clouds, each at its own height and speed ---------- */
+.w-clouds { inset: 0; pointer-events: none }
 .w-clouds svg { position: absolute; fill: #fffdf8; opacity: .75; animation: w-drift 95s linear infinite }
 .w-clouds svg:nth-child(1) { width: 190px; top: 13%; animation-delay: -31s }
 .w-clouds svg:nth-child(2) { width: 118px; top: 27%; opacity: .55; animation-duration: 130s; animation-delay: -92s }
 .w-clouds svg:nth-child(3) { width: 150px; top: 7%; opacity: .6; animation-duration: 112s; animation-delay: -76s }
 @keyframes w-drift { from { transform: translateX(-240px) } to { transform: translateX(calc(100vw + 40px)) } }
-@media (min-width: 600px) { .w-clouds { display: block } }
 @media (max-width: 599px) {
-  [data-scene='door'] .w-clouds, [data-scene='hello'] .w-clouds { display: block }
-  .w-clouds svg:nth-child(1) { width: 112px; top: 30% }
-  .w-clouds svg:nth-child(2) { width: 74px; top: 39% }
-  .w-clouds svg:nth-child(3) { width: 92px; top: 5% }
+  .w-clouds svg:nth-child(1) { width: 112px; top: 200px; animation-duration: 58s; animation-delay: -21s }
+  .w-clouds svg:nth-child(2) { width: 74px; top: 316px; animation-duration: 76s; animation-delay: -52s }
+  .w-clouds svg:nth-child(3) { width: 92px; top: 34px; animation-duration: 66s; animation-delay: -46s }
 }
 @media (prefers-reduced-motion: reduce) {
   .w-clouds svg:nth-child(1) { left: 7% }
@@ -60,16 +63,83 @@
 
 /* ---------- land ---------- */
 .w-hill { left: 0; top: 0; width: 100%; height: 0; will-change: transform }
-.w-hill svg { position: absolute; left: 0; top: -60px; width: 100%; height: 130px }
+.w-land { position: absolute; left: 0; top: -60px; width: 100%; height: 130px }
 .w-hill i { position: absolute; left: 0; right: 0; top: 68px; height: 300vh; min-height: 3000px }
-.w-far { --c: var(--far) }
-.w-near { --c: var(--near) }
-.w-hill path { fill: var(--c); transition: fill .7s ease }
+.w-far { --c: var(--far); --grass: var(--far-grass) }
+.w-near { --c: var(--near); --grass: var(--near-grass) }
+.w-land path { fill: var(--c); transition: fill .7s ease }
 .w-hill i { background: var(--c); transition: background-color .7s ease }
 .world[data-wide] .w-hill { left: -24px; width: calc(100% + 48px); translate: calc(var(--px, 0) * -7px) 0; transition: translate .9s cubic-bezier(.22, 1, .36, 1) }
 .world[data-wide] .w-near { translate: calc(var(--px, 0) * -15px) 0 }
-.world[data-wide] .w-hill svg { height: 234px; top: -108px }
+.world[data-wide] .w-land { height: 234px; top: -108px }
 .world[data-wide] .w-hill i { top: 124px }
+
+/* ---------- grass and flowers. The wind comes from the left: --late is when it gets here ---------- */
+.w-plant { position: absolute; width: 0; height: 0; transform-origin: 0 0 }
+.w-plant svg { position: absolute; left: -13px; bottom: -2px; overflow: visible; transform-origin: 50% 100%; animation: w-wind 6.8s ease-in-out var(--late) infinite }
+@keyframes w-wind { 0%, 100% { transform: rotate(-3deg) } 13% { transform: rotate(19deg) } 21% { transform: rotate(8deg) } 30% { transform: rotate(16deg) } 46% { transform: rotate(-6deg) } 60% { transform: rotate(4deg) } 78% { transform: rotate(-2deg) } }
+.w-blades { fill: var(--grass); transition: fill .7s ease }
+.w-stem { fill: none; stroke: var(--grass); stroke-width: 1.8; stroke-linecap: round; transition: stroke .7s ease }
+.w-white { fill: #fffdf8 }
+.w-pink { fill: #f3c3b9 }
+.w-lilac { fill: #cfc5ea }
+.w-yolk { fill: #f8e3a1 }
+[data-light='night'] { .w-white { fill: #a7b2c6 } .w-pink { fill: #a78fa3 } .w-lilac { fill: #8d8cbd } .w-yolk { fill: #c2b88f } }
+
+/* on wide windows nothing grows where the words are */
+.w-plant { transition: opacity .5s }
+.w-plant[data-under] { opacity: 0 }
+/* some of it grows right in front of us, at the edges of the window */
+.w-fore { left: 0; right: 0; bottom: -14px; height: 0; pointer-events: none; display: none; translate: calc(var(--px, 0) * -34px) 0; transition: translate .9s cubic-bezier(.22, 1, .36, 1); --grass: var(--fore-grass) }
+@media (min-width: 900px) and (min-height: 600px) { .w-fore { display: block } }
+
+/* ---------- petals on the wind ---------- */
+.w-drift, .w-glows { inset: 0; pointer-events: none; transition: opacity .8s }
+.w-drift i { position: absolute; left: -26px; animation: w-blow var(--time) linear var(--late) infinite }
+.w-drift i::before { content: ''; position: absolute; width: 10px; height: 7px; border-radius: 85% 12% 85% 12%; background: #f3c3b9; animation: w-flutter calc(var(--time) / 5) ease-in-out infinite alternate }
+.w-drift i:nth-child(3n)::before { background: #fffdf8 }
+.w-drift i:nth-child(n + 5) { display: none }
+.world[data-wide] .w-drift i { display: block }
+.world[data-wide] .w-drift i::before { width: 15px; height: 10px }
+@keyframes w-blow { to { transform: translate3d(calc(100vw + 60px), var(--fall), 0) } }
+@keyframes w-flutter { from { transform: translateY(-18px) rotate(-40deg) } to { transform: translateY(20px) rotate(170deg) } }
+.world[data-calm] .w-drift, .world[data-light='night'] .w-drift { opacity: 0 }
+
+/* ---------- fireflies, when it gets dark ---------- */
+.w-glows { opacity: 0 }
+.w-glows i { position: absolute; animation: w-wander-x var(--a) ease-in-out infinite alternate }
+.w-glows i::before { content: ''; position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(#fff6d0 0 12%, rgb(248 227 161 / .6) 18%, rgb(248 227 161 / 0) 68%); animation: w-wander-y var(--b) ease-in-out infinite alternate, w-spark calc(var(--a) / 3) ease-in-out infinite alternate }
+@keyframes w-wander-x { from { transform: translateX(-34px) } to { transform: translateX(38px) } }
+@keyframes w-wander-y { from { transform: translateY(20px) } to { transform: translateY(-30px) } }
+@keyframes w-spark { from { opacity: .2 } 55%, to { opacity: 1 } }
+.world[data-light='night'] .w-glows { opacity: 1 }
+.world[data-light='evening'] .w-glows { opacity: .75 }
+.world[data-calm] .w-glows { opacity: .35 }
+.w-glows i:nth-child(n + 7) { display: none }
+.world[data-wide] .w-glows i { display: block }
+.world[data-wide] .w-glows i::before { width: 32px; height: 32px; margin: -16px }
+
+/* ---------- the butterfly. At night it is a firefly ---------- */
+.w-fly { left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .4s; --fly: 24px }
+.w-fly[data-on] { opacity: 1 }
+.world[data-calm] .w-fly { opacity: 0 }
+.w-flit { position: absolute; width: 0; height: 0; animation: w-flit .46s ease-in-out infinite alternate; rotate: var(--tilt, 0deg); transition: rotate .6s }
+@keyframes w-flit { from { transform: translateY(-5px) } to { transform: translateY(6px) } }
+.w-wing { position: absolute; width: calc(var(--fly) * .52); height: calc(var(--fly) * .96); right: 0; top: calc(var(--fly) * -.48); transform-origin: 100% 50%; animation: w-flap .13s ease-in-out infinite alternate }
+.w-wing-right { animation-name: w-flap-right }
+@keyframes w-flap { from { transform: scaleX(1) } to { transform: scaleX(.24) } }
+@keyframes w-flap-right { from { transform: scaleX(-1) } to { transform: scaleX(-.24) } }
+.w-upper { fill: #9c8fc4 }
+.w-lower { fill: #bfb3e0 }
+.w-spot { fill: #f8e3a1 }
+.w-flit > i { position: absolute; width: calc(var(--fly) * .1); height: calc(var(--fly) * .56); left: calc(var(--fly) * -.05); top: calc(var(--fly) * -.28); border-radius: 9px; background: #6f6199 }
+.w-fly[data-sits] .w-flit { animation-play-state: paused; rotate: 0deg }
+.w-fly[data-sits] .w-wing { animation: w-rest .9s ease-in-out infinite alternate }
+.w-fly[data-sits] .w-wing-right { animation-name: w-rest-right }
+@keyframes w-rest { from { transform: scaleX(.5) } to { transform: scaleX(.12) } }
+@keyframes w-rest-right { from { transform: scaleX(-.5) } to { transform: scaleX(-.12) } }
+[data-light='night'] .w-wing { display: none }
+[data-light='night'] .w-flit > i { width: calc(var(--fly) * 1.5); height: calc(var(--fly) * 1.5); left: calc(var(--fly) * -.75); top: calc(var(--fly) * -.75); border-radius: 50%; background: radial-gradient(#fff6d0 0 10%, rgb(248 227 161 / .55) 15%, rgb(248 227 161 / 0) 66%) }
 
 /* ---------- things on the grass ---------- */
 .w-cast { left: 0; top: 0; width: 0; height: 0 }
@@ -84,8 +154,10 @@
 @keyframes w-appear { from { opacity: 0; transform: translateY(14px) } }
 .w-door { fill: #8c6f61; transition: fill 1.4s }
 [data-light='night'] .w-door { fill: #f7d58a }
-.w-lies { transition: opacity .08s }
 .w-lies[data-took] { opacity: 0 }
+/* in the corner there is no room for more than him */
+[data-scene='done'] .w-cast { transition: opacity .3s }
+[data-scene='done'] .w-cast[data-way^='corner'] { opacity: 0 }
 .w-note { animation: w-sway 1.88s ease-in-out infinite alternate }
 .w-note + .w-note { animation-delay: -.94s; animation-direction: alternate-reverse }
 @keyframes w-sway { from { transform: translateY(0) } to { transform: translateY(-5px) } }
