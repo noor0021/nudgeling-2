@@ -57,6 +57,8 @@ test.describe('a number for the country', () => {
   test('India', async ({ page }) => {
     await real(page, 'music')
     await button(page, 'Tell someone you trust.').click()
+    // Nothing was written here, so nobody is thanked for writing.
+    await expect(page.getByRole('dialog', { name: 'You don’t have to carry it alone' })).not.toContainText('wrote')
     await expect(page.getByRole('link', { name: 'Call Tele-MANAS, 14416' })).toHaveAttribute('href', 'tel:14416')
     await expect(page.getByText('In danger right now? Call 112.')).toBeVisible()
     await button(page, 'Safe Corner').click()

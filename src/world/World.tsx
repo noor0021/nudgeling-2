@@ -121,6 +121,13 @@ export function World() {
   const born = useRef(performance.now())
   const scrolled = useRef(0)
   const journey = useRef(0)
+  /** counts his walks. Only the newest one may end with him sitting down. */
+  const walks = useRef(0)
+  const onHisWay = useRef(false)
+  const sitDown = () => {
+    onHisWay.current = false
+    setGait(null)
+  }
 
   /** Moves everything to where it belongs. `ms` 0: at once, as when the window is dragged. */
   const settle = (ms: number, walk: boolean) => {
@@ -178,19 +185,22 @@ export function World() {
       el.style.setProperty('--size', `${p.size}px`)
       el.style.transform = goal
       if (quiet || wasGone) {
-        if (el === dog.current) setGait(null)
+        if (el === dog.current) sitDown()
         if (still() && walk && !first) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 })
         continue
       }
-      const trot = walk && far > 26 && el === dog.current
+      // The room may still change while he is walking. Then he walks on, to the new place.
+      const isDog = el === dog.current
+      const trot = isDog && far > 26 && (walk || onHisWay.current)
       const time = trot ? clamp(430, far * 1.55, 900) : Math.min(ms, 420)
       const a = el.animate([{ transform: `translate3d(${from.x}px, ${y}px, 0) scale(${(from.k * before) / p.size})` }, { transform: goal }], { duration: time, easing: trot ? 'cubic-bezier(.4, .1, .4, 1)' : EASE.out })
       a.id = 'glide'
       if (trot) {
-        const mine = ++journey.current
+        const mine = ++walks.current
+        onHisWay.current = true
         setGait({ pose: far > 420 ? 'run' : 'walk', right: to.x > from.x })
-        a.finished.then(() => mine === journey.current && setGait(null)).catch(() => {})
-      }
+        a.finished.then(() => mine === walks.current && sitDown()).catch(() => {})
+      } else if (isDog && onHisWay.current) sitDown()
     }
   }
 
@@ -255,6 +265,8 @@ export function World() {
       if (!el || !p?.dog) return
       const from = whereNow(el)
       const to = `translate3d(${x}px, ${p.dog.y}px, 0)`
+      walks.current++
+      onHisWay.current = false
       setGait({ pose: 'walk', right: x > from.x })
       const a = el.animate([{ transform: `translate3d(${from.x}px, ${from.y}px, 0)` }, { transform: to }], { duration: ms, easing: 'cubic-bezier(.45, .05, .5, 1)', fill: 'forwards' })
       a.id = 'glide'

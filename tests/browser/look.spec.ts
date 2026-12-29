@@ -100,6 +100,23 @@ test.describe('@chrome every screen on every window', () => {
     })
 })
 
+for (const [width, height] of [[390, 844], [1280, 760]] as const) {
+  test(`@chrome Biscuit walks to his place and sits down, on ${width} by ${height}`, async ({ page }) => {
+    test.setTimeout(40_000)
+    await page.setViewportSize({ width, height })
+    await demo(page)
+    for (const name of ['start', 'stuck', 'empty', 'music', 'buddy', 'habits', 'pick', 'welcome', 'bones', 'safe', 'today']) {
+      await to(page, name)
+      await expect
+        .poll(() => page.evaluate(() => document.querySelector<SVGElement>('.w-actor:not(.away) .biscuit')!.dataset.pose), { message: name, timeout: 2500 })
+        .toMatch(/^(sit|desk)$/)
+      // And he stays: nothing that comes late makes him walk on the spot.
+      await page.waitForTimeout(350)
+      expect(await page.evaluate(() => document.querySelector<SVGElement>('.w-actor:not(.away) .biscuit')!.dataset.pose), name).toMatch(/^(sit|desk)$/)
+    }
+  })
+}
+
 test('@chrome on a short phone the main button is in view at once', async ({ page }) => {
   await demo(page)
   for (const [width, height] of [[360, 640], [375, 553], [390, 664]]) {

@@ -197,6 +197,9 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   .screen > .stage > .room { position: static; flex: none; min-height: 0 }
   .screen > .stage > .chips { justify-content: flex-start; margin: 14px 0; padding: 0 }
   .grass { display: none }
+  h1 { text-wrap: balance }
+  /* here the hills run behind the content, so green things need an edge */
+  .s-hello .btn-chip, .habits-none .btn-chip, .tile, .task[data-done], .habit[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--paper) }
   .screen > .land, .tile-dog { display: none }
   .wide-side .head { padding-inline: 0 }
   .nav { left: auto; right: clamp(20px, 4vw, 56px); top: clamp(12px, 3vh, 28px); bottom: auto; translate: none; width: 380px }

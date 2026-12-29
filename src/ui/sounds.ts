@@ -116,6 +116,14 @@ export function woof(c: BaseAudioContext, to: AudioNode, t: number, pitch = 1) {
   air.stop(t + 0.26)
 }
 
+/** A soft ceiling: whatever goes in, nothing louder than a speaker can play comes out. */
+export function ceiling(c: BaseAudioContext, most = 0.86): WaveShaperNode {
+  const s = c.createWaveShaper()
+  s.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i - 512) / 512) * (most / Math.tanh(1)))
+  s.oversample = '2x'
+  return s
+}
+
 let barkOut: { c: AudioContext; node: AudioNode } | null = null
 export async function bark(n = 0) {
   if (!(await mayPlay())) return
@@ -128,7 +136,9 @@ export async function bark(n = 0) {
     guard.ratio.value = 8
     guard.attack.value = 0.002
     guard.release.value = 0.08
-    level.connect(guard).connect(c.destination)
+    const after = c.createGain()
+    after.gain.value = 0.7
+    level.connect(guard).connect(after).connect(ceiling(c)).connect(c.destination)
     barkOut = { c, node: level }
   }
   woof(c, barkOut.node, c.currentTime + 0.004, n % 2 ? 0.94 : 1.04)
@@ -157,7 +167,7 @@ export async function chime() {
   if (!(await mayPlay())) return
   const c = audio()
   const t = c.currentTime + 0.02
-  for (const [i, hz] of [523.25, 659.25, 783.99].entries()) bell(c, c.destination, t + i * 0.17, hz, 0.2, 1.7)
+  for (const [i, hz] of [523.25, 659.25, 783.99].entries()) bell(c, c.destination, t + i * 0.17, hz, 0.32, 1.7)
 }
 
 /** A bone for the collection: two quick bright notes. */
@@ -165,6 +175,6 @@ export async function pling() {
   if (!(await mayPlay())) return
   const c = audio()
   const t = c.currentTime + 0.01
-  bell(c, c.destination, t, 783.99, 0.1, 0.5)
-  bell(c, c.destination, t + 0.085, 1174.66, 0.1, 0.8)
+  bell(c, c.destination, t, 783.99, 0.22, 0.5)
+  bell(c, c.destination, t + 0.085, 1174.66, 0.22, 0.8)
 }

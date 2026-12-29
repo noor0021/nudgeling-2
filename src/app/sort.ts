@@ -8,7 +8,20 @@ export type Pile = { tasks: { title: string; step: string; note: string; due: st
 
 const OPENING = /^(?:(?:and|also|then|plus|oh|ok|so|but|um|maybe|ugh)\b[\s,]*)*(?:(?:i|we)(?:'ve| have)? (?:still )?(?:need|needs|have|got|want|ought|gotta|must|should|forgot|keep forgetting)(?: got)?(?: to)?\s+|(?:i|we) (?:should|must|gotta)(?: really)?\s+|gotta\s+|need to\s+|have to\s+|must\s+|remember to\s+|don't forget to\s+|don't forget\s+|to ?do:?\s+)?/i
 /** Things people think rather than do. */
-const THOUGHT = /^(i(?:'m| am| feel| think| hate| wish| wonder| can't| never| always| don't)\b|what if\b|why\b|how\b|everything\b|nothing\b|it(?:'s| is)\b|my (?:head|brain|mind)\b)/i
+const THOUGHT = /^(i(?:'m| am| feel| think| hate| wish| wonder| can't| never| always| don't| didn't| haven't)\b|(?:am|do|does|will|would|can|could|should) (?:i|we|it|they|he|she)\b|is (?:it|this|that)\b|what if\b|why\b|how\b|everything\b|nothing\b|it(?:'s| is)\b|my (?:head|brain|mind)\b)/i
+/** "I never answered Sam" is something to do, in disguise. */
+const UNDONE = /^(?:\W*(?:and|but|also|ugh|oh|plus)\b[\s,]*)*(?:i|we) (?:still )?(?:never|haven't|have not|didn't|did not)(?: even)? (\w+)\b(.*?)(?: yet| at all| either)?$/i
+const AGAIN: Record<string, string> = {
+  answered: 'answer', replied: 'reply', called: 'call', texted: 'text', emailed: 'email', messaged: 'message', sent: 'send', written: 'write', wrote: 'write',
+  finished: 'finish', started: 'start', done: 'do', submitted: 'submit', handed: 'hand', read: 'read', studied: 'study', printed: 'print', paid: 'pay', booked: 'book',
+  bought: 'buy', returned: 'return', cleaned: 'clean', tidied: 'tidy', washed: 'wash', packed: 'pack', opened: 'open', fixed: 'fix', applied: 'apply', registered: 'register',
+}
+const DO = new Set(Object.values(AGAIN))
+const hidden = (words: string): string | null => {
+  const m = UNDONE.exec(words)
+  const verb = m && (AGAIN[m[1].toLowerCase()] ?? (DO.has(m[1].toLowerCase()) ? m[1].toLowerCase() : null))
+  return m && verb && m[2].trim() ? `${verb}${m[2]}` : null
+}
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
 const two = (n: number) => String(n).padStart(2, '0')
@@ -40,8 +53,9 @@ export function sortHere(text: string, today: string): Pile {
   const said = new Set<string>()
   for (const raw of pieces) {
     const due = dayIn(raw, today)
-    let title = raw.replace(OPENING, '').trim()
-    if (THOUGHT.test(title) || title.endsWith('?')) {
+    const found = hidden(raw)
+    let title = found ?? raw.replace(OPENING, '').trim()
+    if (!found && (THOUGHT.test(title) || title.endsWith('?'))) {
       if (thoughts.length < 6) thoughts.push(raw[0].toUpperCase() + raw.slice(1))
       continue
     }

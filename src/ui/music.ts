@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { audio, noise } from './sounds.ts'
+import { audio, ceiling, noise } from './sounds.ts'
 
 /**
  * Three small pieces, composed as they play. The notes are chosen from chords that fit, so they
@@ -25,6 +25,9 @@ export const usePlaying = () => useSyncExternalStore((f) => (listeners.add(f), (
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12)
 const any = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
 
+/** Loud enough to hear next to Biscuit, soft enough to think. */
+const LEVEL = 2.5
+
 /** A room for the notes to ring in. */
 function room(c: AudioContext, seconds: number): ConvolverNode {
   const b = c.createBuffer(2, c.sampleRate * seconds, c.sampleRate)
@@ -41,11 +44,11 @@ function open(): Desk {
   const c = audio()
   const out = c.createGain()
   out.gain.setValueAtTime(0.0001, c.currentTime)
-  out.gain.exponentialRampToValueAtTime(0.85, c.currentTime + 1.2)
+  out.gain.exponentialRampToValueAtTime(LEVEL, c.currentTime + 1.2)
   const soft = c.createBiquadFilter()
   soft.type = 'lowpass'
   soft.frequency.value = 7200
-  out.connect(soft).connect(c.destination)
+  out.connect(soft).connect(ceiling(c)).connect(c.destination)
   const dry = c.createGain()
   const wet = c.createGain()
   wet.gain.value = 0.42

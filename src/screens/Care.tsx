@@ -10,13 +10,14 @@ import { helpNear } from '../app/helplines.ts'
  * When words sound heavy, people come before tasks. Nothing is sorted, shortened or sent. Biscuit
  * stays, and says who can listen right now.
  */
-type Open = { view: 'care' | 'breathe'; meant?: () => void }
+type Open = { view: 'care' | 'breathe'; said: boolean; meant?: () => void }
 let open: Open | null = null
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((f) => f())
 
-export function openCare(view: Open['view'] = 'care', meant?: () => void) {
-  open = { view, meant }
+/** `said`: heavy words were written just now. Else somebody only looks for someone to talk to. */
+export function openCare(view: Open['view'] = 'care', meant?: () => void, said = meant !== undefined) {
+  open = { view, said, meant }
   tell()
 }
 const close = () => {
@@ -35,7 +36,7 @@ export function Care() {
   return now ? <Layer key="care" {...now} /> : null
 }
 
-function Layer({ view: first, meant }: Open) {
+function Layer({ view: first, said, meant }: Open) {
   const el = useRef<HTMLDialogElement>(null)
   const [view, setView] = useState(first)
   useEffect(() => {
@@ -61,8 +62,12 @@ function Layer({ view: first, meant }: Open) {
       {view === 'care' ? (
         <div className="care-in">
           <Biscuit size={150} mood="calm" />
-          <h1 id="care-title">That sounds really heavy</h1>
-          <p>I’m glad you wrote it down. Biscuit is staying right here. You don’t have to do anything else today, and you don’t have to carry this alone.</p>
+          <h1 id="care-title">{said ? 'That sounds really heavy' : 'You don’t have to carry it alone'}</h1>
+          <p>
+            {said
+              ? 'I’m glad you wrote it down. Biscuit is staying right here. You don’t have to do anything else today, and you don’t have to carry this alone.'
+              : 'Telling one person can make it lighter: a friend, someone in your family, a teacher. Or the people below, who are there to listen. Biscuit stays with you.'}
+          </p>
           <div className="care-help">
             {help.lines.map((h) => (
               <a key={h.href} className="btn btn-main" href={h.href}>

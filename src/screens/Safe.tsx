@@ -25,7 +25,7 @@ export function Safe() {
     if (offered.current || listening || !note || !heavy(note)) return
     const t = setTimeout(() => {
       offered.current = true
-      openCare()
+      openCare('care', undefined, true)
     }, 900)
     return () => clearTimeout(t)
   }, [note, listening])

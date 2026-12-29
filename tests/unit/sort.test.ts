@@ -15,6 +15,17 @@ test('a messy pile is cut into things and thoughts on the phone', () => {
   assert.ok(p.tasks.every((x) => x.step.length <= 90 && x.title.length <= 80))
 })
 
+test('worries stay thoughts, and things left undone become things to do', () => {
+  const p = sortHere('history essay due friday, call mum, room is a mess, I never answered Sam, am I even good at this', TODAY)
+  assert.deepEqual(p.tasks.map((x) => x.title), ['History essay', 'Call mum', 'Room is a mess', 'Answer Sam'])
+  assert.deepEqual(p.thoughts, ['Am I even good at this'])
+  assert.equal(p.tasks[1].step, 'Find mum’s number')
+  assert.equal(p.tasks[3].step, 'Open a message to Sam')
+  const q = sortHere("I still haven't replied to Priya yet\nI didn't pay the rent\nI never sleep\nI haven't started\nwill I ever finish\nis it too late", TODAY)
+  assert.deepEqual(q.tasks.map((x) => x.title), ['Reply to Priya', 'Pay the rent'])
+  assert.deepEqual(q.thoughts, ['I never sleep', "I haven't started", 'Will I ever finish', 'Is it too late'])
+})
+
 test('lists, doubles and nothing at all are fine', () => {
   assert.deepEqual(sortHere('- laundry\n- laundry\n2. pay rent\n\n   ', TODAY).tasks.map((x) => x.title), ['Laundry', 'Pay rent'])
   assert.deepEqual(sortHere('   ...  ', TODAY).tasks, [])
