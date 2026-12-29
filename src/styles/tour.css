@@ -1,4 +1,4 @@
-/* ---------- Biscuit shows everything: screens/Tour.tsx ---------- */
+/* ---------- Biscuit shows somebody around: screens/Tour.tsx ---------- */
 
 /* the app while he shows it: on phones the page ends above his hill, and the navigation only comes up when he needs it */
 .app[data-tour] { --guide: calc(240px + env(safe-area-inset-bottom) * .4) }

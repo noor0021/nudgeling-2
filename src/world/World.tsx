@@ -46,7 +46,9 @@ function measure(): Plan {
     const left = part('')?.right ?? W * 0.5
     const free = W - left
     const scale = clamp(0.8, Math.min(free / 330, H / 372), 2.7)
-    const ground = H * scene.wide.ground
+    // The buttons of the tour (Tour.tsx) are a card at the lower edge. His feet stay above it.
+    const card = document.querySelector<HTMLElement>('.tour .t-bar')
+    const ground = Math.min(H * scene.wide.ground, card ? card.offsetTop - 6 : H)
     const dog = hasDog ?? { x: 0, y: -60, k: 0.7 }
     // The things around him keep their distance from him, so the drawing is moved as one.
     const asOne = Boolean(scene.props?.length || scene.pile)

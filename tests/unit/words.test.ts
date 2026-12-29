@@ -4,6 +4,7 @@ import { heavy } from '../../src/app/care.ts'
 import { detail, smaller, suggest } from '../../src/app/steps.ts'
 import { WHY_IDS, WHYS, wayIn } from '../../src/app/stuck.ts'
 import { GIFTS, nextGift } from '../../src/app/gifts.ts'
+import { CHAPTERS, stopsFor } from '../../src/app/stops.ts'
 import { codeIn, fromCode, linkTo, toCode, wholeSecond } from '../../src/app/together.ts'
 import { qr } from '../../src/app/qr.ts'
 import { clean, fresh, sample } from '../../src/app/state.ts'
@@ -76,6 +77,15 @@ test('things to wear: the first bone brings one, the next is never far, and none
   // And a friend sees every one of them.
   const now = Date.now()
   for (const { id } of GIFTS) assert.equal(fromCode(codeIn(new URL(linkTo({ endsAt: wholeSecond(now + 60_000), minutes: 25, hat: id }, 'https://example.org/')).hash)!, now)?.hat, id)
+})
+
+test('Biscuit shows only the main things: eight stops, every place, and one short thing each', () => {
+  for (const met of [true, false]) {
+    const list = stopsFor({ sky: 'outside', met })
+    assert.ok(list.length <= 8, `${list.length} stops`)
+    assert.deepEqual([...new Set(list.map((s) => s.chapter))], CHAPTERS.map((_, i) => i))
+    for (const { says } of list) assert.ok(says.length <= 85, says)
+  }
 })
 
 test('a QR code has the right size and corners', () => {

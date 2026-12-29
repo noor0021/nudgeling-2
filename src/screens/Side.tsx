@@ -400,7 +400,7 @@ function Things({ onStartOver }: { onStartOver: () => void }) {
     <Group name="Your things">
       <ul className="settings card">
         <li>
-          <Action label="How it works" hint="Biscuit shows you everything" onClick={() => go('hello', 'around')} />
+          <Action label="How it works" hint="Biscuit shows you around" onClick={() => go('hello', 'around')} />
         </li>
         {phone === 'ask' && (
           <li>

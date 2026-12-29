@@ -6,7 +6,6 @@ import { dayOf, now } from '../app/time.ts'
 import { Button } from '../ui/kit.tsx'
 import { Bubble, talkTime } from '../ui/Bubble.tsx'
 import { clamp, still, wait } from '../ui/motion.ts'
-import { mayNotify } from '../ui/notify.ts'
 import { go, turn } from '../ui/route.ts'
 import { MOMENT } from '../ui/tap.ts'
 import { getView, setView, type View } from '../ui/tour.ts'
@@ -17,15 +16,15 @@ import { Edge } from '../world/Edge.tsx'
 import { Hill } from './Hill.tsx'
 
 /**
- * Biscuit shows everything. He leads through the real app, with a day that is made up, points at one
- * thing after the other with his paw, taps it, and says what it is good for (app/stops.ts). Nothing
+ * Biscuit shows the main things. He leads through the real app, with a day that is made up, points at
+ * one after the other with his paw, taps it, and says what it is good for (app/stops.ts). Nothing
  * of it is kept. On phones he sits on a hill of his own at the lower edge; on wide windows it is he
  * himself, in the picture.
  */
 export function Tour() {
   const [{ stops, day, met }] = useState(() => {
     const own = get()
-    return { stops: stopsFor({ sky: own.sky, notes: mayNotify() !== 'none', met: own.met }), day: madeUp(own, dayOf(now())), met: own.met }
+    return { stops: stopsFor({ sky: own.sky, met: own.met }), day: madeUp(own, dayOf(now())), met: own.met }
   })
   const [n, setN] = useState(0)
   /** On his way, then there, and then he has said it. */
@@ -108,7 +107,7 @@ export function Tour() {
   /** Something is on the screen now. He goes there with his paw, and the page comes along. */
   const come = async (s: Stop, on: () => boolean, quick: boolean) => {
     const first = s.taps?.[0]?.on
-    const target = s.at ? place(s.at) : null
+    const target = place(s.at)
     if (!target) {
       setGlow((g) => ({ ...g, on: s.all ? 'none' : 'dark' }))
       void reach(null)
@@ -120,7 +119,7 @@ export function Tour() {
     // On wide windows his buttons are beside the page. Only where they reach over it, it has to come higher.
     if (wide.matches && target.right < root.current!.querySelector('.t-bar')!.getBoundingClientRect().left) free.bottom = innerHeight - 24
     const scroller = getView()?.side ? document.querySelector('.side-list')! : document.scrollingElement!
-    const by = s.tabs ? 0 : need(scroller, target, free)
+    const by = need(scroller, target, free)
     const box = cut(move(target, -by), free)
     const other = s.also && place(s.also)
     const spot = tipOn(first ?? s.paw, box, by)
@@ -154,15 +153,17 @@ export function Tour() {
     if (!on()) return
 
     if (s.via && how === 'next' && !calm) {
-      if (s.tabs) {
-        setView({ ...getView()!, tabs: true })
+      // On phones the navigation comes up only for this tap. The settings would lie over it.
+      const tabs = s.via.startsWith('.nav')
+      if (tabs) {
+        setView({ ...getView()!, side: false, tabs: true })
         await frame()
       }
       const way = place(s.via)
       if (way && on()) {
         setGlow((g) => ({ ...g, on: s.all || g.on === 'none' ? 'none' : 'dark' }))
         const scroller = document.scrollingElement!
-        const by = s.tabs ? 0 : need(scroller, way, room())
+        const by = tabs ? 0 : need(scroller, way, room())
         if (Math.abs(by) > 1) void roll(scroller, by, 440, on)
         await reach(tipOn(undefined, move(way, -by), 0))
         if (!on()) return
@@ -201,7 +202,7 @@ export function Tour() {
     await there
     if (!on()) return
     const taps = s.taps ?? []
-    if (!taps.length && s.at && how !== 'again') return press(undefined)
+    if (!taps.length && how !== 'again') return press(undefined)
     for (const [i, tap] of taps.entries()) {
       if (i) {
         await wait(calm ? 1500 : 1150)
@@ -376,7 +377,7 @@ export function Tour() {
 
 /* ---------- where things are ---------- */
 
-const viewOf = (s: Stop, first: string): View => ({ on: s.on, arg: s.on === 'start' ? first : null, side: s.side === true, tabs: s.tabs === true })
+const viewOf = (s: Stop, first: string): View => ({ on: s.on, arg: s.on === 'start' ? first : null, side: s.side === true, tabs: false })
 const same = (a: View, b: View | null) => b !== null && a.on === b.on && a.arg === b.arg && a.side === b.side && a.tabs === b.tabs
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
 

@@ -56,7 +56,7 @@ export function App() {
   const asked = useApp((s) => !s.asks || energyToday(s, now()) !== null)
   const back = useApp((s) => s.back)
   const away = useApp((s) => s.away)
-  // While Biscuit shows everything, he turns the pages, and nothing in them can be touched.
+  // While Biscuit shows somebody around, he turns the pages, and nothing in them can be touched.
   const around = place.name === 'hello' && place.arg === 'around'
   const view = useView()
   const shown = around ? view : null

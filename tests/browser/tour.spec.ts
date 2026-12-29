@@ -1,13 +1,15 @@
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { CHAPTERS, stopsFor } from '../../src/app/stops.ts'
-import { TOOLS } from '../../src/app/tools.ts'
-import { breath, button, demo, expect, inTour, real, saved, test, title, twice } from './app.ts'
+import { stepOf } from '../../src/app/rules.ts'
+import { sample } from '../../src/app/state.ts'
+import { smaller } from '../../src/app/steps.ts'
+import { stopsFor } from '../../src/app/stops.ts'
+import { breath, button, demo, expect, inTour, real, saved, test, title, today, twice } from './app.ts'
 import { edges, faint, hold } from './eyes.ts'
 
 const says = (page: Page) => page.locator('.tour .tip[data-on]')
 const next = (page: Page) => inTour(page, /^(Next, \d+ of \d+|My turn|Thank you)$/)
-const stops = (page: Page, met = true) => page.evaluate(() => 'Notification' in window && matchMedia('(hover: hover)').matches).then((notes) => stopsFor({ sky: 'outside', notes, met }))
+const stops = (met = true) => stopsFor({ sky: 'outside', met })
 
 /** A second tap counts after half a second (src/ui/tap.ts). Here the clock goes on without anybody waiting for it. */
 const quickly = (page: Page) =>
@@ -57,6 +59,9 @@ function wrong(at: string | null): string[] {
     const inner = { left: d.left + (d.right - d.left) * 0.2, right: d.right - (d.right - d.left) * 0.25, top: d.top + 4, bottom: d.bottom }
     if (over(inner, words, 4)) out.push('his words lie on him')
     if (d.right > innerWidth || inner.bottom > bar.top + 8) out.push('he does not fit on his hill')
+  } else {
+    const d = box(document.querySelectorAll('.world .w-actor')[1].querySelector('.b-all')!)
+    if (d.bottom > bar.top + 2 && d.right > bar.left && d.left < bar.right) out.push(`the buttons hide his feet by ${Math.round(d.bottom - bar.top)} px`)
   }
   if (!at) return out
 
@@ -100,14 +105,12 @@ async function look(page: Page, at: string | undefined) {
 }
 
 test.describe('@chrome every single thing he shows can be seen', () => {
-  // Without touch the settings have one line more.
-  test.use({ hasTouch: false, contextOptions: { reducedMotion: 'reduce' } })
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
   const all = async (page: Page, change: Parameters<typeof real>[2] = (s) => s) => {
-    test.setTimeout(45_000)
     await quickly(page)
     await real(page, 'hello/around', change)
     const found: string[] = []
-    for (const [i, stop] of (await stops(page)).entries()) {
+    for (const [i, stop] of stops().entries()) {
       if (i) await on(page, stop.says)
       else await expect(says(page)).toHaveText(stop.says)
       for (const w of await look(page, stop.at)) found.push(`${i + 1} (${stop.at}): ${w}`)
@@ -132,26 +135,26 @@ test.describe('@chrome every single thing he shows can be seen', () => {
 })
 
 test.describe('@chrome his words are easy to read', () => {
-  test.use({ hasTouch: false, contextOptions: { reducedMotion: 'reduce' } })
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
   const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
   for (const light of ['day', 'evening', 'night'] as const)
     for (const [width, height] of [[390, 844], [1280, 760]] as const)
       test(`${light}, ${width} by ${height}`, async ({ page }) => {
-        test.setTimeout(45_000)
+        test.setTimeout(30_000)
         await page.setViewportSize({ width, height })
         await quickly(page)
         await real(page, 'hello/around', (s) => ({ ...s, sky: light }))
         await page.addScriptTag({ content: axe })
         const found: string[] = []
-        const list = await stops(page)
+        const list = stops()
         for (const [i, stop] of list.entries()) {
           if (i) await page.keyboard.press('ArrowRight')
           await expect(says(page)).toHaveText(stop.says)
           // The other skies are shown while he explains them. After that it gets light or dark again, softly.
           if (stop.at === '.skies') continue
           if (list[i - 1]?.at === '.skies') await page.waitForTimeout(400)
-          if (i % 3 === 0 || i > list.length - 3) for (const w of await faint(page)) found.push(`${i + 1}: ${w}`)
-          if (i % 12 !== 0) continue
+          for (const w of await faint(page)) found.push(`${i + 1}: ${w}`)
+          if (i % 3 !== 0) continue
           const r = await page.evaluate(() => (window as any).axe.run(document.querySelector('.tour'), { resultTypes: ['violations'], rules: { region: { enabled: false } } }))
           for (const v of r.violations) for (const n of v.nodes) found.push(`${i + 1}: ${v.id} ${n.target} ${n.any[0]?.message ?? ''}`)
         }
@@ -163,14 +166,13 @@ test.describe('behind the clock and the bar of a phone the colours go on, light 
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   for (const light of ['day', 'evening', 'night'] as const)
     test(light, async ({ page }) => {
-      test.setTimeout(45_000)
       await page.setViewportSize({ width: 402, height: 714 })
       await quickly(page)
       await real(page, 'hello/around', (s) => ({ ...s, sky: light }))
       await begun(page)
       await hold(page)
       const found: string[] = []
-      const list = await stops(page)
+      const list = stops()
       for (const [i, stop] of list.entries()) {
         if (i) await on(page, stop.says)
         const was = list[i - 1]
@@ -185,39 +187,6 @@ test.describe('behind the clock and the bar of a phone the colours go on, light 
     })
 })
 
-test('there is nothing he leaves out: every tool, every setting, every place', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await quickly(page)
-  await real(page, 'hello/around')
-  await begun(page)
-  const list = await stops(page)
-  const missed = new Set<string>()
-  const told = new Set<string>()
-  for (const [i, stop] of list.entries()) {
-    if (i) await on(page, stop.says)
-    const { all, lit } = await page.evaluate(
-      ([at, side]) => {
-        const root = side ? '.app .side' : '.app .screen:not(.ghost)'
-        // What somebody can tap there, without the way back and the end of a list that is the same for every task.
-        const all = [...document.querySelectorAll<HTMLElement>(`${root} :is(button, input, textarea, .tile, [role=radio], [role=switch])`)].filter((el) => el.offsetWidth && !el.closest('.sr, .task:nth-child(n + 2), .side-top'))
-        const name = (el: HTMLElement) => `${el.closest('.side, .screen')!.className.split(' ').at(-1)}: ${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}`
-        const here = at ? [...document.querySelectorAll(`.app ${at}`)] : []
-        return { all: all.map(name), lit: all.filter((el) => here.some((x) => x.contains(el) || el.contains(x))).map(name) }
-      },
-      [stop.at ?? null, stop.side === true] as const,
-    )
-    all.forEach((x) => missed.add(x))
-    lit.forEach((x) => told.add(x))
-  }
-  // "Change energy" belongs to the question he begins with, and "Not now" and "Back" explain themselves.
-  const left = [...missed].filter((x) => !told.has(x) && !/Change energy|Not now, that is okay|: Back$/.test(x))
-  expect(left).toEqual([])
-  expect(missed.size).toBeGreaterThan(35)
-  const words = list.map((s) => s.at ?? '').join(' ')
-  for (const { id } of TOOLS) expect(words, id).toContain(id)
-  expect(new Set(list.map((s) => s.chapter)).size).toBe(CHAPTERS.length)
-})
-
 for (const [width, height] of [[390, 844], [1280, 760]] as const)
   test(`he leads from page to page and taps for you, on ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
@@ -226,32 +195,47 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await expect(title(page)).toHaveText('How’s your energy today?')
     await breath(page)
     await next(page).click()
-    await expect(says(page)).toContainText('Low shows you 3 tasks')
-    await breath(page)
-    // A tap beside the buttons is as good as "Next".
-    await page.mouse.click(width / 2, 30)
     await expect(says(page)).toContainText('Tap a task')
     await expect(title(page)).toHaveText('Three bones today')
     await breath(page)
+    // A tap beside the buttons is as good as "Next".
+    await page.mouse.click(width / 2, 30)
+    await expect(says(page)).toContainText('Still too big?')
+    await expect(title(page)).toHaveText('Just 2 minutes')
+    // He taps "Smaller, please" twice, and each time the step gets smaller.
+    const first = stepOf(sample(today()).tasks[0])
+    for (const n of [0, 1]) await expect(page.locator('.screen:not(.ghost) .step h2')).toHaveText(smaller(first, n))
     await next(page).click()
-    const tick = page.locator('.task').first().locator('[role=checkbox]')
-    await expect(tick).toHaveAttribute('aria-checked', 'true')
-    await expect(tick).toHaveAttribute('aria-checked', 'false')
-    expect(await look(page, '.task:first-child .tick svg')).toEqual([])
-    // On to another chapter, and back.
-    await inTour(page, 'Tools').click()
-    await expect(says(page)).toContainText('Next, the Toolbox!')
+    await expect(says(page)).toContainText('Empty your head here')
+    await expect(title(page)).toHaveText('Three bones today')
+    // On to another chapter. The sky changes while he talks about it.
+    await inTour(page, 'Settings').click()
+    await expect(says(page)).toContainText('In the settings')
+    await expect(page.locator('.side')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')
+    // The settings close before he taps "Tools": what he taps can be seen.
+    const seen = page.evaluate(async () => {
+      for (let i = 0; i < 400; i++) {
+        const [tip, tab] = [document.querySelector('.t-tip')!, document.querySelector('.nav a[href="#/tools"]')!].map((el) => el.getBoundingClientRect())
+        const there = tip.left + 40 > tab.left && tip.left + 40 < tab.right && tip.top + 12 > tab.top && tip.top + 12 < tab.bottom
+        if (there) return { nav: getComputedStyle(document.querySelector('.nav')!).visibility, side: !!document.querySelector('.side[open]') }
+        await new Promise((go) => setTimeout(go, 10))
+      }
+      return null
+    })
+    await next(page).click()
+    expect(await seen).toEqual({ nav: 'visible', side: false })
+    await expect(says(page)).toContainText('The Toolbox')
     await expect(title(page)).toHaveText('Toolbox')
     await expect(inTour(page, 'Tools')).toHaveAttribute('aria-current', 'step')
-    await breath(page)
-    await inTour(page, 'Back').click()
-    await expect(says(page)).toContainText('Everything you write lives in here')
-    await expect(page.locator('.side')).toBeVisible()
-    await breath(page)
-    await next(page).click()
-    await expect(says(page)).toContainText('Next, the Toolbox!')
     await expect(page.locator('.side')).toHaveCount(0)
     await expect(page.locator('.ghost')).toHaveCount(0)
+    // On a phone the navigation was there only for his tap.
+    await expect(page.locator('.nav')).toBeVisible({ visible: width > 900 })
+    // And back.
+    await inTour(page, 'Back').click()
+    await expect(says(page)).toContainText('In the settings')
+    await expect(page.locator('.side')).toBeVisible()
   })
 
 test('on a phone he walks to the next chapter, and sits down before he talks', async ({ page }) => {
@@ -261,7 +245,7 @@ test('on a phone he walks to the next chapter, and sits down before he talks', a
   await breath(page)
   const poses = page.evaluate(async () => {
     const seen = new Set<string>()
-    for (let i = 0; i < 160 && document.querySelector('.tour .tip[data-on]')?.textContent?.includes('Toolbox!') !== true; i++) {
+    for (let i = 0; i < 160 && document.querySelector('.tour .tip[data-on]')?.textContent?.includes('The Toolbox') !== true; i++) {
       seen.add(document.querySelector<SVGElement>('.t-dog .biscuit')!.dataset.pose!)
       await new Promise((go) => setTimeout(go, 16))
     }
@@ -269,7 +253,7 @@ test('on a phone he walks to the next chapter, and sits down before he talks', a
   })
   await inTour(page, 'Tools').click()
   expect(await poses).toContain('walk')
-  await expect(says(page)).toContainText('Next, the Toolbox!')
+  await expect(says(page)).toContainText('The Toolbox')
   await expect(dog).toHaveAttribute('data-pose', 'sit')
   // Only one of him is there.
   await expect(page.locator('.world .w-actor:visible')).toHaveCount(0)
@@ -280,15 +264,15 @@ test('a double tap is one step, and who is in a hurry does not have to wait', as
   await begun(page)
   await breath(page)
   await twice(page, next(page))
-  await expect(says(page)).toContainText('Low shows you 3 tasks')
+  await expect(says(page)).toContainText('Tap a task')
   await page.waitForTimeout(700)
-  await expect(says(page)).toContainText('Low shows you 3 tasks')
-  // Tapped while he is still on his way: he is there at once.
+  await expect(says(page)).toContainText('Tap a task')
+  // Tapped while he is still on his way: he is there at once. Without that tap it would take another 800 ms.
   await next(page).click()
   await page.waitForTimeout(480)
   await next(page).click()
-  await expect(says(page)).toContainText('Tap a task', { timeout: 400 })
-  expect(await look(page, '.task:first-child')).toEqual([])
+  await expect(says(page)).toContainText('Still too big?', { timeout: 700 })
+  expect(await look(page, '.stage .chips > *')).toEqual([])
 })
 
 test('nothing of the day he shows is kept, and what is real is still there', async ({ page }) => {
@@ -299,8 +283,7 @@ test('nothing of the day he shows is kept, and what is real is still there', asy
   const before = await saved(page)
   await page.evaluate(() => (location.hash = '#/hello/around'))
   await begun(page)
-  const list = await stops(page)
-  for (const [i, stop] of list.entries()) {
+  for (const [i, stop] of stops().entries()) {
     if (i) await on(page, stop.says)
     if (stop.taps) await page.waitForTimeout(400)
     expect(await saved(page)).toEqual(before)
@@ -354,7 +337,7 @@ test('every way out: Skip, Escape, the Back button, a new load', async ({ page }
   await expect(title(page)).toHaveText('Toolbox')
   await open()
   await next(page).click()
-  await expect(says(page)).toContainText('Low shows you 3 tasks')
+  await expect(says(page)).toContainText('Tap a task')
   await page.goBack()
   await expect(title(page)).toHaveText('Toolbox')
   await expect(page.locator('.tour')).toHaveCount(0)
@@ -373,8 +356,7 @@ test('somebody new begins their own first thing after it', async ({ page }) => {
   await quickly(page)
   await real(page, 'hello/around', (s) => ({ ...s, met: false, energy: null }))
   await begun(page)
-  const list = await stops(page, false)
-  for (const stop of list.slice(1)) await on(page, stop.says)
+  for (const stop of stops(false).slice(1)) await on(page, stop.says)
   await expect(next(page)).toHaveText('My turn')
   await expect(inTour(page, 'Skip')).toBeHidden()
   await page.keyboard.press('ArrowRight')
@@ -391,16 +373,13 @@ test('a phone that is turned: everything finds its place again', async ({ page }
   await real(page, 'hello/around')
   await begun(page)
   await breath(page)
-  await inTour(page, 'Bones').click()
-  await expect(says(page)).toContainText('My favourite place!')
-  await breath(page)
-  await next(page).click()
-  await expect(says(page)).toContainText('Twelve bones fill a kennel')
+  await inTour(page, 'Tools').click()
+  await expect(says(page)).toContainText('The Toolbox')
   for (const [width, height] of [[844, 390], [390, 844], [390, 700], [1280, 760]] as const) {
     await page.setViewportSize({ width, height })
     await page.waitForTimeout(500)
-    await expect(says(page)).toContainText('Twelve bones fill a kennel')
-    expect(await look(page, '.box'), `${width} by ${height}`).toEqual([])
+    await expect(says(page)).toContainText('The Toolbox')
+    expect(await look(page, '.tile:nth-child(-n + 4)'), `${width} by ${height}`).toEqual([])
   }
 })
 
@@ -410,7 +389,7 @@ test('with the keyboard alone, and nothing behind it can be reached', async ({ p
   expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Biscuit shows you around')
   await expect(page.locator('.tour [role=status]')).toContainText('Come along!')
   await page.keyboard.press('Enter')
-  await expect(says(page)).toContainText('Low shows you 3 tasks')
+  await expect(says(page)).toContainText('Tap a task')
   if (browserName !== 'webkit')
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab')
@@ -419,10 +398,10 @@ test('with the keyboard alone, and nothing behind it can be reached', async ({ p
   await breath(page)
   await inTour(page, 'Safe').focus()
   await page.keyboard.press('Enter')
-  await expect(says(page)).toContainText('And this is the Safe Corner')
+  await expect(says(page)).toContainText('The Safe Corner is for heavy moments')
   await breath(page)
   await page.keyboard.press('ArrowLeft')
-  await expect(says(page)).toContainText('Here you see what you did')
+  await expect(says(page)).toContainText('Starting earns bones')
   // The page does not scroll under him.
   const y = await page.evaluate(() => scrollY)
   await page.keyboard.press('End')

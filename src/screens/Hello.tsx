@@ -19,7 +19,8 @@ const EXAMPLES = ['Start my essay', 'Answer that message', 'Tidy my room', 'Stud
 /**
  * Biscuit shows how the app works, as a small play with the app's own card and buttons: a pile up to
  * the sky, one nudge, one tiny step, one bone, and days that go by without taking it away. Then he
- * shows everything there is (Tour.tsx), and then it is the person's turn. What they write is real.
+ * shows the main things in the app itself (Tour.tsx), and then it is the person's turn. What they
+ * write is real.
  */
 const PARTS: { scene: SceneId; title: string; sub?: string; says: string; button: string }[] = [
   { scene: 'hello', title: 'This is Biscuit', says: 'Hi! I’ll sit with you in the hardest moment of any task: the start.', button: 'Hi, Biscuit' },
