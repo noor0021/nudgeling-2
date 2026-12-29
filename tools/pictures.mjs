@@ -55,6 +55,10 @@ const shots = await Promise.all([
     await press(p, 'Start and fetch a bone')
   }],
   ['night', async (p) => {
+    await p.evaluate(() => (location.hash = '#/bones'))
+    await press(p, 'Dress up')
+    await press(p, 'Sunglasses Put it on')
+    await press(p, 'Close')
     await p.evaluate(() => (location.hash = '#/buddy'))
     await press(p, 'Invite')
     await press(p, 'Start 25 minutes')
