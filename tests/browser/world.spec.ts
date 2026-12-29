@@ -1,0 +1,151 @@
+import type { Page } from '@playwright/test'
+import { button, demo, expect, saved, test, title } from './app.ts'
+
+/** Biscuit, not his friend. */
+const him = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelectorAll<HTMLElement>('.w-actor')[1]
+    const b = el.querySelector('.b-body')!.getBoundingClientRect()
+    const { pose, mood, bone } = el.querySelector<SVGElement>('.biscuit')!.dataset
+    return { x: b.left + b.width / 2, pose, mood, bone: bone !== undefined }
+  })
+
+/** How far the tail of the bubble ends from his nose, in his own size, and whether all of it is in sight. */
+const bubble = (page: Page) =>
+  page.evaluate(() => {
+    const tip = document.querySelector<HTMLElement>('.screen:not(.ghost) .tip')!
+    // On a very small phone the page is longer than the window, and he sits at its end.
+    tip.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const box = tip.getBoundingClientRect()
+    const n = tip.querySelector('path')!.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number)
+    const own = tip.querySelector('svg')!.getBoundingClientRect()
+    const dog = document.querySelectorAll<HTMLElement>('.w-actor')[1]
+    const nose = dog.querySelector('.b-nose')!.getBoundingClientRect()
+    const k = dog.querySelector('.biscuit')!.getBoundingClientRect().width / 160
+    const far = Math.hypot(own.left + n[4] - nose.left - nose.width / 2, own.top + n[5] - nose.top - nose.height / 2) / k
+    const covered = [...document.querySelectorAll('.screen:not(.ghost) :is(h1, .sub, .card, .tile, .btn, .chips), .nav:not([data-off])')].filter((el) => {
+      if (tip.contains(el)) return false
+      const b = el.getBoundingClientRect()
+      return b.width > 1 && Math.min(b.right, box.right) - Math.max(b.left, box.left) > 1 && Math.min(b.bottom, box.bottom) - Math.max(b.top, box.top) > 1
+    })
+    return { near: far < 34, inside: box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0, covers: covered.map((el) => `${el.className || el.tagName} ${el.textContent!.trim().slice(0, 30)}`) }
+  })
+
+for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1440, 900]] as const)
+  test(`he explains it himself, with the bubble at his mouth, on ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await demo(page, 'today', (s) => ({ ...s, tips: [] }))
+    for (const where of ['today', 'bones', 'tools', 'hello']) {
+      await page.evaluate((h) => (location.hash = `#/${h}`), where)
+      await expect(page.locator('.screen:not(.ghost) .tip[data-on]'), where).toBeVisible()
+      await expect.poll(() => bubble(page), { message: where }).toEqual({ near: true, inside: true, covers: [] })
+    }
+  })
+
+test('a hint is said once, and closing it leads back to the title', async ({ page }) => {
+  await demo(page, 'today', (s) => ({ ...s, tips: [] }))
+  const tip = page.locator('.screen:not(.ghost) .tip')
+  await expect(tip).toHaveAttribute('data-on', 'true')
+  await expect(tip).toContainText('Tap a task and we start with just two minutes.')
+  await button(page, 'Got it').focus()
+  await page.keyboard.press('Enter')
+  await expect(tip).toHaveCount(0)
+  await expect(title(page)).toBeFocused()
+  expect((await saved(page, 'nudgeling2.demo')).tips).toEqual(['today'])
+  await page.reload()
+  await expect(title(page)).toBeVisible()
+  await page.waitForTimeout(900)
+  await expect(tip).toHaveCount(0)
+})
+
+test('the last circle of the day: the hint goes, and he comes to the middle for it', async ({ page }) => {
+  await demo(page, 'today', (s) => ({ ...s, tips: [] }))
+  await expect.poll(async () => (await him(page)).x).toBeGreaterThan(260)
+  const open = page.getByRole('checkbox', { checked: false })
+  for (let n = await open.count(); n > 0; n--) await open.first().click()
+  await expect(title(page)).toHaveText('That’s today done')
+  await expect(page.locator('.screen:not(.ghost) .tip')).toHaveCount(0)
+  await expect.poll(async () => Math.abs((await him(page)).x - 195), { timeout: 8000 }).toBeLessThan(30)
+  await expect.poll(async () => (await him(page)).pose).toBe('sit')
+  // And back, when one of them was not done after all.
+  await page.getByRole('checkbox', { checked: true }).first().click()
+  await expect.poll(async () => (await him(page)).x, { timeout: 8000 }).toBeGreaterThan(260)
+})
+
+for (const after of [150, 700, 1350])
+  test(`petting him ${after} ms into fetching never leaves him standing there`, async ({ page }) => {
+    await demo(page, 'today')
+    await page.locator('.task-main').first().click()
+    await expect(button(page, 'Start and fetch a bone')).toBeVisible()
+    await expect.poll(async () => (await him(page)).pose).toBe('sit')
+    await page.waitForTimeout(600)
+    const home = (await him(page)).x
+    await button(page, 'Start and fetch a bone').click()
+    await page.waitForTimeout(after)
+    await page.evaluate(() => document.querySelector<HTMLElement>('.w-pet')!.click())
+    await expect.poll(async () => { const d = await him(page); return [d.pose, d.bone, Math.abs(d.x - home) < 6] }, { timeout: 8000 }).toEqual(['sit', true, true])
+  })
+
+test('@chrome his head stays on while he walks, runs, turns and sits down', async ({ page }) => {
+  await demo(page, 'today')
+  await page.waitForTimeout(800)
+  await page.evaluate(() => {
+    const w = window as unknown as { joints: { head: number; body: number; pose: string }[] }
+    w.joints = []
+    const dog = document.querySelectorAll<HTMLElement>('.w-actor')[1]
+    const mid = (s: string) => {
+      const b = dog.querySelector(s)!.getBoundingClientRect()
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    }
+    const look = () => {
+      const k = dog.querySelector('.biscuit')!.getBoundingClientRect().width / 160
+      const neck = mid('.b-nape')
+      const [head, body] = [mid('.b-tilt > .b-fur'), mid('.b-body')].map((p) => Math.hypot(p.x - neck.x, p.y - neck.y) / k)
+      w.joints.push({ head, body, pose: dog.querySelector<SVGElement>('.biscuit')!.dataset.pose! })
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  for (const where of ['bones', 'today', 'pick', 'music', 'today']) {
+    await page.evaluate((h) => (location.hash = `#/${h}`), where)
+    await page.waitForTimeout(1500)
+  }
+  const joints = await page.evaluate(() => (window as unknown as { joints: { head: number; body: number; pose: string }[] }).joints)
+  const most = (part: 'head' | 'body') => Math.max(...joints.map((j) => j[part]))
+  expect(joints.length).toBeGreaterThan(200)
+  expect(joints.some((j) => j.pose === 'walk')).toBe(true)
+  // The neck is 32 long, his head 30 high and his chest 36 to each side. So both of its ends stay well inside.
+  expect(most('head')).toBeLessThan(36)
+  expect(most('body')).toBeLessThan(46)
+})
+
+test('nothing in the picture lies over a button', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    await demo(page, 'today', (s) => ({ ...s, tips: [] }))
+    for (const where of ['today', 'bones', 'tools', 'music', 'pick']) {
+      await page.evaluate((h) => (location.hash = `#/${h}`), where)
+      await page.waitForTimeout(700)
+      // What he says comes once he sits. Until then there is no button to tap.
+      await expect(page.locator('.screen:not(.ghost) .tip:not([data-on])')).toHaveCount(0)
+      const under = await page.evaluate(() =>
+        [...document.querySelectorAll('.screen:not(.ghost) :is(button, a), .nav a, .nav button')].flatMap((el) => {
+          const b = el.getBoundingClientRect()
+          const [x, y] = [b.left + b.width / 2, b.top + b.height / 2]
+          if (b.width < 2 || y < 0 || y > innerHeight) return []
+          const top = document.elementFromPoint(x, y)
+          return top?.closest('.world') ? [`${el.textContent!.trim().slice(0, 30)} under ${top.outerHTML.slice(0, 60)}`] : []
+        }),
+      )
+      expect(under, `${where} on ${width}`).toEqual([])
+    }
+  }
+})
+
+test('with less motion the hint is simply there, and nothing flies', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await demo(page, 'today', (s) => ({ ...s, tips: [] }))
+  await expect(page.locator('.tip[data-on]')).toBeVisible({ timeout: 700 })
+  await page.waitForTimeout(3600)
+  await expect(page.locator('.w-drift, .w-fly[data-on]')).toHaveCount(0)
+})
