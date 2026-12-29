@@ -37,7 +37,11 @@ await page.close()
 
 // Four moments for the README, side by side.
 const PILE = 'History essay for Friday, call mum, the room is a mess, am I even good at this'
-const press = (p, name) => p.locator('.screen:not(.ghost), dialog[open]').getByRole('button', { name, exact: true }).click()
+const press = async (p, name) => {
+  // Anything faster on a new button counts as a double tap (src/ui/tap.ts).
+  await p.waitForTimeout(500)
+  await p.locator('.screen:not(.ghost), dialog[open]').getByRole('button', { name, exact: true }).click()
+}
 const shots = await Promise.all([
   ['day', async (p) => {
     await p.evaluate(() => (location.hash = '#/empty'))
