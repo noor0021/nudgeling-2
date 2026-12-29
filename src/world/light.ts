@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { DEMO } from '../app/store.ts'
 import { now } from '../app/time.ts'
 
-export type Light = 'day' | 'evening' | 'night'
+type Light = 'day' | 'evening' | 'night'
 
 /** The sky outside. The sample day is always daytime, unless the address asks for another. */
 function lightNow(): Light {

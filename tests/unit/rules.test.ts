@@ -63,7 +63,7 @@ test('keep going moves to the next step, without another bone', () => {
   let s = day()
   const id = s.tasks[0].id
   s = r.stepDone(r.begin(s, T, id, r.stepOf(s.tasks[0])))
-  assert.equal(r.nextStep(s, id), 'Read just the first paragraph')
+  assert.equal(r.nextStep(s), 'Read just the first paragraph')
   s = r.keepGoing(s, T)
   assert.equal(s.start?.step, 'Read just the first paragraph')
   assert.equal(s.start?.over, false)
@@ -81,10 +81,22 @@ test('a step that helped someone in does not skip the real one', () => {
   assert.equal(r.stopHere(r.stepDone(r.begin(day(), T, 'nope', 'x'))).start, null)
 })
 
+test('a smaller step comes before the real one, and never takes its place', () => {
+  const s = day()
+  const id = s.tasks[0].id
+  const over = r.stepDone(r.begin(s, T, id, 'Put one hand on it'))
+  assert.equal(r.nextStep(over), 'Open your book to chapter 4')
+  assert.equal(r.keepGoing(over, T).start?.step, 'Open your book to chapter 4')
+  assert.equal(r.findTask(r.stopHere(over), id)?.at, 0, 'another day begins with the real one')
+  // After the last step there is nothing more to ask for.
+  const last = r.stepDone(r.begin(r.setSteps(s, id, ['Only this']), T, id, 'Only this'))
+  assert.equal(r.nextStep(last), null)
+})
+
 test('stopping after the step begins with the next one another time', () => {
   let s = day()
   const id = s.tasks[0].id
-  s = r.stopHere(r.stepDone(r.begin(s, T, id, 'Open it')))
+  s = r.stopHere(r.stepDone(r.begin(s, T, id, r.stepOf(s.tasks[0]))))
   assert.equal(r.findTask(s, id)?.at, 1)
   s = r.stopHere(r.begin(s, T, id, 'x'))
   assert.equal(r.findTask(s, id)?.at, 1, 'stopping early stays')

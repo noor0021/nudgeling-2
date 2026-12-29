@@ -101,6 +101,57 @@ test('in your own words: Claude understands what is in the way', async ({ page }
   expect((await saved(page)).tasks[0].steps).toEqual(['Write a second one', 'Circle a word you like', 'Open the file'])
 })
 
+const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
+
+test('smaller steps that fit this very task, and the old ones wait behind them', async ({ page }) => {
+  let body: Record<string, string> = {}
+  page.on('request', (r) => r.method() === 'POST' && (body = r.postDataJSON()))
+  await real(page, 'start/a', (s) => on({ ...s, tasks: [ONE] }))
+  const step = page.getByRole('heading', { level: 2 })
+  await expect(step).toHaveText('Open the book')
+  await button(page, 'Smaller, please').click()
+  await expect(step).toHaveText('Put the book on the desk')
+  await expect(page.getByText('From Claude, an AI. It can be wrong.')).toBeVisible()
+  // Only this one task was sent, and the step that was too much.
+  expect(body).toEqual({ ask: 'steps', text: 'Read chapter 4', note: '', tried: 'Open the book' })
+  // Looking changes nothing. Starting does.
+  expect((await saved(page)).tasks[0].steps).toEqual(['Open the book', 'Read a page'])
+  await button(page, 'Start and fetch a bone').click()
+  await expect(title(page)).toHaveText('You’re doing it')
+  expect((await saved(page)).tasks[0].steps).toEqual(['Put the book on the desk', 'Open it anywhere', 'Read one line aloud', 'Mark the next line', 'Open the book', 'Read a page'])
+  await page.waitForTimeout(500)
+  await button(page, 'Did it').click()
+  await expect(step).toHaveText('Open it anywhere')
+})
+
+test('without Claude the phone finds a smaller step, and sends nothing', async ({ page }) => {
+  let sent = 0
+  page.on('request', (r) => r.method() === 'POST' && sent++)
+  await real(page, 'start/a', (s) => ({ ...s, tasks: [ONE] }))
+  await button(page, 'Smaller, please').click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sit down where you would do it')
+  expect(sent).toBe(0)
+})
+
+for (const trouble of ['declined', 'broken', 'nonsense'])
+  test(`a smaller step comes from the phone when Claude is ${trouble}`, async ({ page }) => {
+    await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: `Read test-${trouble}` }] }))
+    await button(page, 'Smaller, please').click()
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sit down where you would do it')
+    await expect(page.getByText('From Claude')).toHaveCount(0)
+  })
+
+test('nobody has to wait: starting while Claude still thinks keeps the step on the card', async ({ page }) => {
+  await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: 'Read test-slow' }] }))
+  await button(page, 'Smaller, please').click()
+  await expect(button(page, 'Thinking…')).toBeDisabled()
+  await button(page, 'Start and fetch a bone').click()
+  await expect(title(page)).toHaveText('You’re doing it')
+  await page.waitForTimeout(2900)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Open the book')
+  expect((await saved(page)).tasks[0].steps).toEqual(['Open the book', 'Read a page'])
+})
+
 test('it can be turned off again in the settings', async ({ page }) => {
   await real(page, 'settings', on)
   const help = page.getByRole('switch', { name: /Help from Claude/ })

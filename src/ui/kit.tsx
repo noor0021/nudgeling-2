@@ -63,7 +63,7 @@ type HeaderProps = {
   action?: ReactNode
 }
 
-export function Header({ title, sub, home, action }: HeaderProps) {
+function Header({ title, sub, home, action }: HeaderProps) {
   return (
     <header className="head">
       {home && (

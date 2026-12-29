@@ -7,7 +7,7 @@ import { WRITING, plain, smaller, suggest } from './steps.ts'
 export const WHY_IDS = ['big', 'where', 'scared', 'boring', 'tired', 'drift', 'later', 'low'] as const
 export type Why = (typeof WHY_IDS)[number]
 
-export type Reason = {
+type Reason = {
   id: Why
   /** what the person says */
   name: string

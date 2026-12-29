@@ -5,11 +5,11 @@ import { codeIn, MARK } from '../app/together.ts'
  * Where we are, kept after the # of the address. The page itself never loads again, so Biscuit
  * can walk from one screen to the next.
  */
-export const ROUTES = [
+const ROUTES = [
   'door', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'back', 'settings', 'join',
 ] as const
 export type Route = (typeof ROUTES)[number]
-export type Place = { name: Route; arg: string | null }
+type Place = { name: Route; arg: string | null }
 
 function read(): Place {
   const code = codeIn(location.hash)

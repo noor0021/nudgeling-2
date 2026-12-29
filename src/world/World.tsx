@@ -11,7 +11,7 @@ import { boop } from './boop.ts'
 import { lit, useLight } from './light.ts'
 
 /** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
-export const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
+const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
 const wide = matchMedia(WIDE)
 
 /** The hill of the design. It starts at the left edge, at height 0, and is 390 wide. */

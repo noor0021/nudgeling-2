@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { smaller } from '../app/steps.ts'
+import { askSteps } from '../app/ask.ts'
 import { clockFace, now } from '../app/time.ts'
 import { Button, Page, Stage, To } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
@@ -10,6 +11,8 @@ import { unlock } from '../ui/sounds.ts'
 import { offerUndo, say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
 import { Bone } from '../world/Biscuit.tsx'
+import { useAi } from './Ai.tsx'
+import { openCare } from './Care.tsx'
 
 /** "Just 2 minutes": one task, one tiny step. Before, during and after those two minutes. */
 export function Start({ arg }: { arg: string | null }) {
@@ -18,10 +21,21 @@ export function Start({ arg }: { arg: string | null }) {
   const x = r.findTask(s, id)
   const mine = s.start?.task === id ? s.start : null
   const [asked, setAsked] = useState(how === 'tiny' ? 1 : 0)
+  /** steps from Claude for exactly this task, if it was allowed to help */
+  const [found, setFound] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const ai = useAi()
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
   const last = useRef(-1000)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   useLayoutEffect(() => growFrom('step', card.current), [])
   useEffect(() => {
@@ -29,7 +43,7 @@ export function Start({ arg }: { arg: string | null }) {
   }, [x])
 
   const base = x ? r.stepOf(x) : ''
-  const step = mine ? mine.step : asked ? smaller(base, asked - 1) : base
+  const step = mine ? mine.step : found ? found[0] : asked ? smaller(base, asked - 1) : base
   const has = x ? r.hasBone(s, now(), x.id) : false
 
   // Another idea: the old words make room for the new ones.
@@ -46,8 +60,22 @@ export function Start({ arg }: { arg: string | null }) {
   const begin = () => {
     unlock()
     const first = !r.hasBone(get(), now(), x.id)
+    // The steps that were there wait behind the new ones.
+    if (found) set((y) => r.setSteps(y, x.id, [...found, ...x.steps.slice(x.at)]))
     set((y) => r.begin(y, now(), x.id, step))
     void biscuit(first ? 'fetch' : 'hop')
+  }
+  const less = async () => {
+    if (ai === 'on') {
+      setBusy(true)
+      const a = await askSteps(x.title, x.note, step)
+      if (!alive.current || get().start?.task === x.id) return
+      setBusy(false)
+      if (a.ok) return setFound(a.value.steps)
+      if (a.why === 'care' && !x.fine) openCare('care', () => {})
+    }
+    setFound(null)
+    setAsked((n) => n + 1)
   }
   // The next button comes up right under the finger: a double tap is still one tap.
   const once = (f: () => void) => () => {
@@ -68,7 +96,7 @@ export function Start({ arg }: { arg: string | null }) {
   }
 
   if (mine?.over) {
-    const next = mine.why ? base : r.nextStep(s, x.id)
+    const next = r.nextStep(s)
     return (
       <Page scene="start" nav={false} title="You started" name="You started" sub="That was the hard part." biscuit={{ mood: 'joy', bone: true }} className="start start-over">
         <div ref={card} className="step card">
@@ -124,21 +152,22 @@ export function Start({ arg }: { arg: string | null }) {
   }
 
   return (
-    <Page scene="start" nav={false} home="today" title="Just 2 minutes" name={x.title} biscuit={{ mood: 'happy' }} className="start" action={<To name="task" arg={x.id} className="head-action">Edit</To>}>
+    <Page scene="start" nav={false} home="today" title="Just 2 minutes" name={x.title} biscuit={{ mood: busy ? 'think' : 'happy' }} className="start" action={<To name="task" arg={x.id} className="head-action">Edit</To>}>
       <div ref={card} className="step card">
         <h2 ref={words}>{step}</h2>
         <p>{has ? 'You have its bone. This one is extra.' : 'Starting earns the bone.'}</p>
       </div>
       <Stage>
         <div className="chips chips-top">
-          <Button look="chip" onClick={() => setAsked((n) => n + 1)}>
-            Smaller, please
+          <Button look="chip" disabled={busy} onClick={() => void less()}>
+            {busy ? 'Thinking…' : 'Smaller, please'}
           </Button>
           <Button look="chip" onClick={() => go('stuck', x.id)}>
             I’m stuck
           </Button>
         </div>
       </Stage>
+      {found && <p className="note center by-claude">From Claude, an AI. It can be wrong.</p>}
       <Button className="btn-big" onClick={once(begin)}>
         {has ? 'Start 2 minutes' : 'Start and fetch a bone'}
       </Button>

@@ -26,7 +26,7 @@ let look: Look = { scene: 'door', ...PLAIN }
 const listeners = new Set<() => void>()
 
 export const getLook = () => look
-export function setLook(change: Partial<Look>) {
+function setLook(change: Partial<Look>) {
   const next = { ...look, ...change }
   if ((Object.keys(next) as (keyof Look)[]).every((k) => next[k] === look[k])) return
   look = next

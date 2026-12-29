@@ -6,8 +6,8 @@ import type { Seat } from './together.ts'
 
 /** Every rule of the app, as plain functions from one state to the next. No screen, no storage. */
 
-export const ROOM: Record<Level, number> = { low: 3, okay: 5, high: 8 }
-export const AWAY = 3
+const ROOM: Record<Level, number> = { low: 3, okay: 5, high: 8 }
+const AWAY = 3
 export const KENNEL = 12
 const MIN = 60_000
 
@@ -61,7 +61,7 @@ export const stepOf = (x: Task) => x.steps[x.at] ?? suggest(x.title)[0]
 
 /* ---------- tasks ---------- */
 
-export type Draft = { title: string; note?: string; steps?: string[]; by?: string | null; fine?: boolean }
+type Draft = { title: string; note?: string; steps?: string[]; by?: string | null; fine?: boolean }
 
 const tidySteps = (steps: string[] | undefined) => (steps ?? []).map((x) => x.trim().slice(0, LIMITS.step)).filter(Boolean).slice(0, LIMITS.steps)
 
@@ -125,7 +125,7 @@ export function wake(s: State, id: string): State {
 
 /* ---------- just two minutes ---------- */
 
-export const runningTimer = (kind: TimerKind, minutes: number, t: number): Timer => ({ kind, minutes, endsAt: t + minutes * MIN, left: null })
+const runningTimer = (kind: TimerKind, minutes: number, t: number): Timer => ({ kind, minutes, endsAt: t + minutes * MIN, left: null })
 
 export const hasBone = (s: State, t: number, id: string) => s.boned.day === dayOf(t) && s.boned.ids.includes(id)
 
@@ -153,17 +153,22 @@ export function begin(s: State, t: number, id: string, step: string, why: Why | 
 export const stepDone = (s: State): State =>
   s.start ? { ...s, start: { ...s.start, over: true }, timer: s.timer?.kind === 'start' ? null : s.timer } : s
 
-export const nextStep = (s: State, id: string): string | null => {
-  const x = findTask(s, id)
-  return x?.steps[x.at + 1] ?? null
+/** A smaller step, or one that fits a feeling, comes before the task's own step. It never takes its place. */
+const wasExtra = (st: Start, x: Task) => st.step !== stepOf(x)
+
+/** What comes after these two minutes, or null after the last step. */
+export function nextStep(s: State): string | null {
+  const x = findTask(s, s.start?.task)
+  if (!x || !s.start) return null
+  return wasExtra(s.start, x) ? stepOf(x) : (x.steps[x.at + 1] ?? null)
 }
 
-/** On to the next tiny step, for another two minutes. A step that helped someone in stays where it is. */
+/** On to the next tiny step, for another two minutes. */
 export function keepGoing(s: State, t: number): State {
   if (!s.start) return s
   const x = findTask(s, s.start.task)
   if (!x) return endStart(s)
-  const at = s.start.why ? x.at : Math.min(x.at + 1, Math.max(0, x.steps.length - 1))
+  const at = wasExtra(s.start, x) ? x.at : Math.min(x.at + 1, Math.max(0, x.steps.length - 1))
   const moved = change(s, x.id, (y) => ({ ...y, at }))
   return { ...moved, start: { ...s.start, step: x.steps[at] ?? stepOf(x), over: false, bone: false, why: null }, timer: runningTimer('start', 2, t) }
 }
@@ -173,11 +178,11 @@ export function stopHere(s: State): State {
   const st = s.start
   if (!st) return s
   const x = findTask(s, st.task)
-  const moved = x && st.over && !st.why && x.at < x.steps.length - 1 ? change(s, x.id, (y) => ({ ...y, at: y.at + 1 })) : s
+  const moved = x && st.over && !wasExtra(st, x) && x.at < x.steps.length - 1 ? change(s, x.id, (y) => ({ ...y, at: y.at + 1 })) : s
   return endStart(moved)
 }
 
-export const endStart = (s: State): State => ({ ...s, start: null, timer: s.timer?.kind === 'start' ? null : s.timer })
+const endStart = (s: State): State => ({ ...s, start: null, timer: s.timer?.kind === 'start' ? null : s.timer })
 
 /* ---------- timers ---------- */
 

@@ -4,7 +4,7 @@ import { suggest } from './steps.ts'
  * Sorting a messy pile of words on the phone itself. It cannot read between the lines like a
  * person would, but it can cut the pile into pieces and find a first step for each.
  */
-export type Pile = { tasks: { title: string; step: string; note: string; due: string | null }[]; thoughts: string[]; say: string }
+type Pile = { tasks: { title: string; step: string; note: string; due: string | null }[]; thoughts: string[]; say: string }
 
 const OPENING = /^(?:(?:and|also|then|plus|oh|ok|so|but|um|maybe|ugh)\b[\s,]*)*(?:(?:i|we)(?:'ve| have)? (?:still )?(?:need|needs|have|got|want|ought|gotta|must|should|forgot|keep forgetting)(?: got)?(?: to)?\s+|(?:i|we) (?:should|must|gotta)(?: really)?\s+|gotta\s+|need to\s+|have to\s+|must\s+|remember to\s+|don't forget to\s+|don't forget\s+|to ?do:?\s+)?/i
 /** Things people think rather than do. */

@@ -3,7 +3,7 @@ import { set } from '../app/store.ts'
 import type { State } from '../app/state.ts'
 
 /** A short word at the edge of the screen, with a way back if something was taken away. */
-export type Toast = { id: number; text: string; undo?: () => void }
+type Toast = { id: number; text: string; undo?: () => void }
 
 let toast: Toast | null = null
 let timer = 0
