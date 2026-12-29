@@ -70,7 +70,10 @@ export async function twice(page: Page, what: Locator) {
 /** The first page as most people meet it: no sound until they touch it. The browser of these tests allows it at once. */
 export const silent = (page: Page) =>
   page.addInitScript(() => {
-    const touched = () => navigator.userActivation.hasBeenActive
+    // Not navigator.userActivation: the commands of a test already count as a touch there.
+    let clicked = false
+    addEventListener('click', () => (clicked = true), true)
+    const touched = () => clicked
     window.AudioContext = class extends AudioContext {
       get state() {
         return touched() ? super.state : 'suspended'
