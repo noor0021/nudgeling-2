@@ -2,7 +2,7 @@
 
 **The planner for the moment you can’t start.**
 
-![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
+![Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting](docs/biscuit.gif)
 
 Most planners help you plan. For many students the hard part comes after that: beginning. Nudgeling turns “I can’t” into
 one tiny step, sits with you for two minutes, and gives you a bone for **starting**, not for finishing. The one who sits
@@ -18,11 +18,13 @@ Can’t begin at all? **“I’m stuck”** asks what is in the way: too big, sc
 
 There is also a toolbox: focus timer, study buddy, music, a place to park thoughts, tiny habits, and a private corner to write things out.
 
+![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
+
 ## What makes it different
 
 - **It starts with the feeling, not the plan.** Putting something off often has more to do with how it feels than with planning.
 - **No guilt, by design.** No “overdue”, no red, no streaks to break. Missed days change nothing. After some days away it says “Good to see you”.
-- **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one.
+- **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one. The phone knows such words in English and Hindi. For other languages the AI has the same rule: no list, but people to talk to.
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
 - **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock.
 - **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. You can skip it at any moment. Later he says one short thing when you need it, and never twice.
@@ -41,6 +43,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 
 - Who answers depends on the key the server has: an open model at [Groq](https://groq.com) (`openai/gpt-oss-120b`, for photos `qwen/qwen3.8-27b`), or Claude (`claude-opus-5-6`). The app says which one, and a yes for one company is no yes for another.
 - It is **off** until someone who is 18 or older turns it on, after reading what is sent. Safe Corner, habits and the rest of the list are never sent.
+- You can write in your own language, or mix two. The answer comes back the same way. The app itself is in English.
 - It helps to begin. It is told never to do the homework.
 - Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
 - No key, no internet, a used-up limit, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
