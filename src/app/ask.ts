@@ -1,6 +1,6 @@
 import { get } from './store.ts'
 import { heavy } from './care.ts'
-import { dayOf, now, weekday } from './time.ts'
+import { dayOf, now } from './time.ts'
 import type { State } from './state.ts'
 import type { Why } from './stuck.ts'
 
@@ -64,8 +64,6 @@ async function ask<T>(body: Record<string, unknown>, words: string, wait: number
 }
 
 /** At 1 am it is still tonight here, for the AI too. Otherwise "tomorrow" would be a day off. */
-const when = () => ({ today: dayOf(now()), weekday: weekday(dayOf(now())) })
-
-export const askSort = (text: string, photo?: { type: string; data: string }) => ask<Sorted>({ ask: 'sort', text, photo, ...when() }, text, 25_000)
+export const askSort = (text: string, photo?: { type: string; data: string }) => ask<Sorted>({ ask: 'sort', text, photo, today: dayOf(now()) }, text, 25_000)
 export const askSteps = (title: string, note: string, tried: string) => ask<Steps>({ ask: 'steps', text: title, note, tried }, `${title}\n${note}\n${tried}`, 15_000)
 export const askStuck = (title: string, step: string, words: string) => ask<WayIn>({ ask: 'stuck', text: words, title, step }, `${words}\n${title}\n${step}`, 15_000)

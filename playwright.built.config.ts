@@ -17,6 +17,6 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'node --disable-warning=ExperimentalWarning tests/standin.ts', port: AI, env: { PORT: String(AI) }, reuseExistingServer: !process.env.CI },
-    { command: 'npx vite preview', port: PORT, env: { PORT: String(PORT), ANTHROPIC_BASE_URL: `http://127.0.0.1:${AI}`, ANTHROPIC_API_KEY: 'a-key-for-tests' }, reuseExistingServer: false },
+    { command: 'npx vite preview', port: PORT, env: { PORT: String(PORT), ANTHROPIC_BASE_URL: `http://127.0.0.1:${AI}`, ANTHROPIC_API_KEY: 'a-key-for-tests', GROQ_API_KEY: '' }, reuseExistingServer: false },
   ],
 })

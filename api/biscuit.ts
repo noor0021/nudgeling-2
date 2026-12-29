@@ -20,7 +20,7 @@ const GROQ = { words: 'openai/gpt-oss-120b', photo: 'qwen/qwen3.8-27b' }
 
 type Ask = 'sort' | 'steps' | 'stuck'
 type Photo = { type: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }
-type Body = { ask: Ask; by: unknown; text: string; title: string; step: string; note: string; tried: string; today: string; weekday: string; photo: Photo | null }
+type Body = { ask: Ask; by: unknown; text: string; title: string; step: string; note: string; tried: string; today: string; photo: Photo | null }
 
 /* ---------- what the AI is told ---------- */
 
@@ -33,7 +33,7 @@ How to write:
 - Plain, short, warm. Sentence case. No emoji, no exclamation marks in steps, no praise for being productive.
 - Never blame, hurry or scare. Never write "overdue", "late", "should", "must", "just do it" or "don't procrastinate".
 - A step is one physical thing the hands can do, starts with a verb, and is at most 60 characters. The first step takes under two minutes and needs no deciding: "Open the document and type the title", not "Plan the essay".
-- Use only what they told you. Never invent names, dates, chapters or amounts.
+- Use only what they told you. Never invent names, dates, chapters or amounts, or what is written in a book, file or message.
 - You help people begin. You never do the homework: no essay text, no answers, no solutions.
 
 Set "care" to true, and leave everything else empty, if the words suggest that someone may be in danger: thoughts of suicide or self-harm, abuse, an eating disorder, or harm to somebody else. Ordinary stress, deadlines and hard feelings about work are not that. The app then shows people to talk to.`
@@ -42,20 +42,34 @@ const PROMPT: Record<Ask, string> = {
   sort: `${VOICE}
 
 Your job: someone emptied their head. Turn the mess into a short list.
-- "tasks": things to do, at most 8, the easiest to begin first. Join what belongs together and leave out doubles. "title" is at most 45 characters and keeps their own words. "step" is the first tiny step. "note" is a small detail they mentioned, such as a subject, person or place, or "". "due" is a date like 2026-01-31, only if they named a day or date, worked out from today's date, or "".
+- "tasks": things to do, at most 8, the easiest to begin first. Join what belongs together and leave out doubles.
+  "title": what to do, in at most 45 characters, with a capital letter and without the day. Keep their words where they fit, but make it something to do: "the kitchen is gross" becomes "Clean the kitchen".
+  "step": the first tiny step.
+  "note": one detail they mentioned that is not in the title yet, such as a subject, person or place, or "".
+  "due": the day they named, in English: "today", "tomorrow", "friday", "next friday", or month and day like "01-31". If they named none, "".
 - "thoughts": things that are not tasks (worries, ideas, reminders without an action), at most 6, each at most 80 characters, in their words.
 - "say": one kind, plain sentence of at most 90 characters about what is there, without counting it.
-If there is a photo, it shows their notes, worksheet or assignment. Find out what is asked for and make tasks from that. Never solve it.`,
+If there is a photo, it shows their notes, worksheet or assignment. Find out what is asked for and make tasks from that. Never solve it.
+
+An example:
+<words>bio lab report due tomorrow, kitchen is gross, never texted Ana back, what if i fail the year</words>
+{"care":false,"tasks":[{"title":"Text Ana back","step":"Open the chat with Ana","note":"","due":""},{"title":"Clean the kitchen","step":"Put one cup in the sink","note":"","due":""},{"title":"Lab report","step":"Open a document and type the title","note":"Biology","due":"tomorrow"}],"thoughts":["What if I fail the year"],"say":"A few small jobs, and a worry you can leave here."}`,
   steps: `${VOICE}
 
-Your job: someone cannot begin a task. Give "steps": exactly 4 tiny steps that follow each other. Together they make a start, not the whole task. The first takes under two minutes. If they already tried a step, begin somewhere different and smaller.`,
+Your job: someone cannot begin a task. Give "steps": exactly 4 tiny steps that follow each other. Together they make a start, not the whole task. The first takes under two minutes. If they already tried a step, begin somewhere different and smaller. The detail is their own note, often just the subject.
+
+An example, for the task "Maths problem set" with the tried step "Read the first problem":
+{"care":false,"steps":["Put the sheet and a pen on the desk","Write your name at the top","Copy the first problem onto paper","Underline what it asks for"]}`,
   stuck: `${VOICE}
 
 Your job: someone says in their own words what stops them from starting. Answer with
 - "why": the reason that fits best. big = too much, no end in sight. where = does not know how to begin. scared = afraid it will be bad. boring = dull. tired = no energy. drift = keeps getting distracted. later = wrong time or place. low = feels down, and it is not about the task.
 - "say": one or two short sentences, at most 140 characters, that show you understood exactly this. No advice, no diagnosis.
-- "step": one tiny thing to do now that fits the reason.
-- "then": the 2 steps after it.`,
+- "step": one tiny thing to do now that fits the reason. Not the step they were looking at, and nothing they say they already do.
+- "then": the 2 steps after it.
+
+An example, for the task "Art portfolio", the step "Open the folder with your drawings" and the words "whatever i pick looks childish":
+{"care":false,"why":"scared","say":"Picking one feels like being judged, so not picking feels safer. That makes sense.","step":"Take out the ugliest drawing on purpose","then":["Lay it on the left of the desk","Lay one you don’t mind next to it"]}`,
 }
 
 const text = { type: 'string' } as const
@@ -79,6 +93,9 @@ const MOST = 2000
 /** A photo is made small on the phone first. This is far more than one needs. */
 const MOST_PHOTO = 1_400_000
 
+const noon = (day: string) => new Date(`${day}T12:00:00Z`)
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(noon(v).getTime()) && noon(v).toISOString().startsWith(v)
+
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/<\/?words>/gi, '').trim().slice(0, max) : '')
 
 function read(raw: unknown): Body | null {
@@ -99,8 +116,7 @@ function read(raw: unknown): Body | null {
     step: line(r.step, 90),
     note: line(r.note, 80),
     tried: line(r.tried, 90),
-    today: /^\d{4}-\d\d-\d\d$/.test(String(r.today)) ? String(r.today) : new Date().toISOString().slice(0, 10),
-    weekday: /^[A-Z][a-z]{5,8}$/.test(String(r.weekday)) ? String(r.weekday) : '',
+    today: isDay(r.today) ? r.today : new Date().toISOString().slice(0, 10),
     photo,
   }
   return body.text || photo ? body : null
@@ -108,7 +124,7 @@ function read(raw: unknown): Body | null {
 
 function question(b: Body): string {
   const words = b.text ? `<words>\n${b.text}\n</words>` : 'There are no words, only the photo.'
-  if (b.ask === 'sort') return `Today is ${b.weekday} ${b.today}.\n${words}`
+  if (b.ask === 'sort') return words
   const more = b.ask === 'steps' ? [b.note && `A detail: <words>${b.note}</words>`, b.tried && `Already tried: <words>${b.tried}</words>`] : [b.title && `The task: <words>${b.title}</words>`, b.step && `The step they were looking at: <words>${b.step}</words>`]
   return [words, ...more].filter(Boolean).join('\n')
 }
@@ -122,14 +138,34 @@ const say = (v: unknown, max: number) => {
 }
 const each = (v: unknown, most: number, max: number) => (Array.isArray(v) ? v.map((x) => say(x, max)).filter(Boolean).slice(0, most) : [])
 
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+/** The AI only names the day, "friday". Which date that is, is worked out here: an AI counts days badly. */
+function dateOf(v: unknown, today: string): string | null {
+  const plus = (n: number) => {
+    const d = noon(today)
+    d.setUTCDate(d.getUTCDate() + n)
+    return d.toISOString().slice(0, 10)
+  }
+  const named = String(v ?? '').trim().toLowerCase()
+  if (named === 'today' || named === 'tonight') return today
+  if (named === 'tomorrow') return plus(1)
+  const weekday = noon(today).getUTCDay()
+  const at = DAYS.indexOf(named.replace(/^next /, ''))
+  // "Friday" is the first one from tomorrow on, "next friday" the one of the week after this.
+  if (at >= 0) return plus(named.startsWith('next ') ? ((7 - weekday) % 7) + (at || 7) : (at - weekday + 7) % 7 || 7)
+  // "01-31" is the next one, this year or the year after.
+  const year = Number(today.slice(0, 4))
+  return [`${year}-${named}`, `${year + 1}-${named}`].find((d) => isDay(d) && d >= today) ?? null
+}
+
 /** The answer in the form the app expects, or null when it is of no use. */
-export function tidy(ask: Ask, raw: unknown): Record<string, unknown> | null {
+export function tidy(ask: Ask, raw: unknown, today = new Date().toISOString().slice(0, 10)): Record<string, unknown> | null {
   if (typeof raw !== 'object' || raw === null) return null
   const a = raw as Record<string, unknown>
   if (a.care === true) return { care: true }
   if (ask === 'sort') {
     const tasks = (Array.isArray(a.tasks) ? a.tasks : [])
-      .map((t: Record<string, unknown>) => ({ title: say(t?.title, 60), step: say(t?.step, 80), note: say(t?.note, 60), due: /^\d{4}-\d\d-\d\d$/.test(String(t?.due)) ? String(t.due) : null }))
+      .map((t: Record<string, unknown>) => ({ title: say(t?.title, 60), step: say(t?.step, 80), note: say(t?.note, 60), due: dateOf(t?.due, today) }))
       .filter((t) => t.title && t.step)
       .slice(0, 8)
     const thoughts = each(a.thoughts, 6, 120)
@@ -252,7 +288,7 @@ export async function POST(request: Request): Promise<Response> {
   const said = await (helper === 'groq' ? askGroq : askClaude)(body)
   if ('error' in said) return reply(said.status, { error: said.error })
   try {
-    const answer = tidy(body.ask, JSON.parse(said.words))
+    const answer = tidy(body.ask, JSON.parse(said.words), body.today)
     return answer ? reply(200, answer) : reply(502, { error: 'empty' })
   } catch {
     trouble('shape')

@@ -10,7 +10,7 @@ export const asked: Asked[] = []
 const SORT = {
   care: false,
   tasks: [
-    { title: 'History essay', step: 'Open a document and type the title', note: 'About the harbour', due: '2026-12-31' },
+    { title: 'History essay', step: 'Open a document and type the title', note: 'About the harbour', due: 'thursday' },
     { title: 'Call mum', step: 'Find her name in your phone', note: '', due: '' },
     { title: 'Tidy the room', step: 'Put one shirt in the basket', note: '', due: '' },
   ],

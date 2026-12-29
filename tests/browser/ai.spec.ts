@@ -63,7 +63,6 @@ test('at one in the morning it is still tonight, for the AI too', async ({ page 
   await button(page, 'Sort it for me').click()
   await expect(title(page)).toHaveText('Look, it’s smaller now')
   expect(body.today).toBe('2026-12-31')
-  expect(body.weekday).toBe('Thursday')
 })
 
 test('a slow answer shows that Biscuit is busy, and leaving is fine', async ({ page }) => {

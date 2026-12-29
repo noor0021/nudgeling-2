@@ -62,7 +62,7 @@ npm run dev        # http://localhost:5180
 ```
 
 - [`/?demo`](http://localhost:5180/?demo) opens a sample day with its own storage. On wide windows it has buttons for “Next morning” and “Come back after 5 days”.
-- The AI is optional: copy `.env.example` to `.env.local` and add one key, `GROQ_API_KEY` or `ANTHROPIC_API_KEY`. On Vercel it is an environment variable with the same name.
+- The AI is optional: copy `.env.example` to `.env` (Git ignores it) and add one key, `GROQ_API_KEY` or `ANTHROPIC_API_KEY`. On Vercel it is an environment variable with the same name.
 - To put it online, import the repository on Vercel. Nothing else has to be set.
 
 ```bash

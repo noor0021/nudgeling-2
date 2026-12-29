@@ -57,7 +57,7 @@ test('the AI answers through the finished server function', async ({ page }) => 
   await page.goto('/')
   const answer = await page.evaluate(async () => {
     const ready = await fetch('/api/biscuit').then((r) => r.json())
-    const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ask: 'steps', by: ready.by, title: 'History essay', text: 'History essay', today: '2026-12-29', weekday: 'Tuesday' }) })
+    const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ask: 'steps', by: ready.by, title: 'History essay', text: 'History essay' }) })
     return { ready, status: r.status, body: await r.json() }
   })
   expect(answer.ready).toEqual({ ready: true, by: 'claude' })

@@ -27,7 +27,7 @@ let visitor = 0
 /** Every question comes from another visitor, unless `from` says otherwise. */
 const post = (body: unknown, head: Record<string, string> = {}, from = `10.0.0.${++visitor}`) =>
   POST(new Request('https://nudgeling.test/api/biscuit', { method: 'POST', headers: { origin: 'https://nudgeling.test', host: 'nudgeling.test', 'content-type': 'application/json', 'x-real-ip': from, ...head }, body: typeof body === 'string' ? body : JSON.stringify(Array.isArray(body) || !body ? body : { by: 'claude', ...body }) }))
-const sort = (text: string, more = {}) => ({ ask: 'sort', text, today: '2026-12-29', weekday: 'Tuesday', ...more })
+const sort = (text: string, more = {}) => ({ ask: 'sort', text, today: '2026-12-29', ...more })
 
 test('without a key it says so, and the app uses the phone', async () => {
   const key = process.env.ANTHROPIC_API_KEY
@@ -54,7 +54,7 @@ test('a messy head becomes a short list', async () => {
   assert.match(String(headers['anthropic-beta']), /server-side-fallback-2026-07-01/)
   assert.ok(JSON.stringify(headers).includes('a-key-for-tests'))
   assert.ok(!JSON.stringify(body).includes('a-key-for-tests'))
-  assert.match(words, /^Today is Tuesday 2026-12-29\.\n<words>\n/)
+  assert.match(words, /^<words>\nhistory essay for thursday, call mum/)
 })
 
 test('a photo goes along, and only a photo', async () => {
@@ -62,6 +62,15 @@ test('a photo goes along, and only a photo', async () => {
   assert.equal((await post(sort('', { photo }))).status, 200)
   assert.equal(asked.at(-1)!.body.messages[0].content[0].type, 'image')
   for (const bad of [{ type: 'image/svg+xml', data: 'aGVsbG8=' }, { type: 'image/png', data: 'not base64!' }, { type: 'image/png', data: 'A'.repeat(1_400_001) }]) assert.equal((await post(sort('x', { photo: bad }))).status, 400)
+})
+
+test('the AI names the day, and the date is worked out here', async () => {
+  const due = (day: unknown, today = '2026-12-29') => (tidy('sort', { care: false, tasks: [{ title: 'Essay', step: 'Open it', note: '', due: day }], thoughts: [], say: '' }, today) as any).tasks[0].due
+  // 29 December 2026 is a Tuesday.
+  assert.deepEqual(['today', 'tomorrow', 'Friday', 'monday', 'tuesday', 'next wednesday', 'next sunday', '01-15', '12-31'].map((d) => due(d)), ['2026-12-29', '2026-12-30', '2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-10', '2027-01-15', '2026-12-31'])
+  assert.equal(due('next monday', '2027-01-03'), '2027-01-04', 'said on a Sunday')
+  assert.deepEqual(['', 'soon', '02-31', '13-01', 'next week', null, 7].map((d) => due(d)), Array(7).fill(null))
+  for (const today of ['2026-99-99', '2026-02-31', 'soon', 7]) assert.equal((await post(sort('essay', { today }))).status, 200)
 })
 
 test('steps and what is in the way', async () => {
@@ -100,7 +109,7 @@ test('with a key of Groq an open model answers, and Claude is left alone', async
   assert.equal(body.model, 'openai/gpt-oss-120b')
   assert.equal(body.response_format.json_schema.strict, true)
   assert.equal(body.messages[0].role, 'system')
-  assert.match(words, /^Today is Tuesday 2026-12-29\.\n<words>\n/)
+  assert.match(words, /^<words>\nhistory essay for thursday, call mum/)
   assert.ok(!JSON.stringify(body).includes('key-for-tests'))
 
   assert.equal((await groq(sort('', { photo: { type: 'image/jpeg', data: 'aGVsbG8=' } }))).status, 200)
