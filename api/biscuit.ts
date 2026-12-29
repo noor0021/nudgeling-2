@@ -134,14 +134,16 @@ function question(b: Body): string {
 /* ---------- checking what came back ---------- */
 
 const say = (v: unknown, max: number) => {
-  const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+  const words = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+  const s = words.charAt(0).toUpperCase() + words.slice(1)
   // Cut at a word, never in the middle of one.
   return s.length <= max ? s : `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
 }
 const each = (v: unknown, most: number, max: number) => (Array.isArray(v) ? v.map((x) => say(x, max)).filter(Boolean).slice(0, most) : [])
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+/** Written out, or short. */
+const MONTHS = ['jan(uary)?', 'feb(ruary)?', 'mar(ch)?', 'apr(il)?', 'may', 'june?', 'july?', 'aug(ust)?', 'sept?(ember)?', 'oct(ober)?', 'nov(ember)?', 'dec(ember)?']
 /** The AI only names the day, "friday". Which date that is, is worked out here: an AI counts days badly. */
 function dateOf(v: unknown, today: string): string | null {
   const plus = (n: number) => {
@@ -157,10 +159,19 @@ function dateOf(v: unknown, today: string): string | null {
   // "Friday" is the first one from tomorrow on, "next friday" the one of the week after this.
   if (at >= 0) return plus(named.startsWith('next ') ? ((7 - weekday) % 7) + (at || 7) : (at - weekday + 7) % 7 || 7)
   // "01-31" is the next one, this year or the year after. "31 january" is understood too.
-  const month = MONTHS.findIndex((m) => new RegExp(`\\b${m}`).test(named)) + 1
+  const month = MONTHS.findIndex((m) => new RegExp(`\\b${m}\\b`).test(named)) + 1
   const day = month ? `${month}-${/\d+/.exec(named)?.[0]}`.replace(/\b\d\b/g, '0$&') : named.replace(/^\d{4}-/, '')
   const year = Number(today.slice(0, 4))
   return [`${year}-${day}`, `${year + 1}-${day}`].find((d) => isDay(d) && d >= today) ?? null
+}
+
+const A_DAY = new RegExp(`\\b(today|tonight|tomorrow|(next )?(${DAYS.join('|')})|\\d+(st|nd|rd|th)? (of )?(${MONTHS.join('|')})|(${MONTHS.join('|')}) \\d+(st|nd|rd|th)?)\\b`, 'gi')
+const ABOUT_A_DAY = ['hand', 'in', 'it', 'is', 'due', 'deadline', 'for', 'by', 'on', 'until', 'the', 'this']
+/** What a note adds to the title and to the day, which both stand on the card already. */
+function adds(note: string, title: string, due: string | null): string {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const known = new Set([...words(title), ...(due ? ABOUT_A_DAY : [])])
+  return note.split(/[,;] ?/).filter((part) => words(due ? part.replace(A_DAY, '') : part).some((w) => !known.has(w))).join(', ')
 }
 
 /** The answer in the form the app expects, or null when it is of no use. */
@@ -170,7 +181,11 @@ export function tidy(ask: Ask, raw: unknown, today = new Date().toISOString().sl
   if (a.care === true) return { care: true }
   if (ask === 'sort') {
     const tasks = (Array.isArray(a.tasks) ? a.tasks : [])
-      .map((t: Record<string, unknown>) => ({ title: say(t?.title, 60), step: say(t?.step, 80), note: say(t?.note, 60), due: dateOf(t?.due, today) }))
+      .map((t: Record<string, unknown>) => {
+        const title = say(t?.title, 60)
+        const due = dateOf(t?.due, today)
+        return { title, step: say(t?.step, 80), note: say(adds(say(t?.note, 60), title, due), 60), due }
+      })
       .filter((t) => t.title && t.step)
       .slice(0, 8)
     const thoughts = each(a.thoughts, 6, 120)

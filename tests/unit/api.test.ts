@@ -68,10 +68,25 @@ test('the AI names the day, and the date is worked out here', async () => {
   const due = (day: unknown, today = '2026-12-29') => (tidy('sort', { care: false, tasks: [{ title: 'Essay', step: 'Open it', note: '', due: day }], thoughts: [], say: '' }, today) as any).tasks[0].due
   // 29 December 2026 is a Tuesday.
   assert.deepEqual(['today', 'tomorrow', 'Friday', 'monday', 'tuesday', 'next wednesday', 'next sunday', '01-15', '12-31'].map((d) => due(d)), ['2026-12-29', '2026-12-30', '2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-10', '2027-01-15', '2026-12-31'])
-  for (const day of ['01-05', '5 January', 'january 5', 'Jan 5th', '5th of january', '2027-01-05']) assert.equal(due(day), '2027-01-05', day)
+  for (const day of ['01-05', '5 January', 'january 5', 'Jan 5th', '5th of january', '05 jan', '2027-01-05']) assert.equal(due(day), '2027-01-05', day)
   assert.equal(due('next monday', '2027-01-03'), '2027-01-04', 'said on a Sunday')
   assert.deepEqual(['', 'soon', '02-31', '13-01', 'next week', 'january', '31 february', 'march 0', null, 7].map((d) => due(d)), Array(10).fill(null))
   for (const today of ['2026-99-99', '2026-02-31', 'soon', 7]) assert.equal((await post(sort('essay', { today }))).status, 200)
+})
+
+test('a card says nothing twice, and begins with a capital letter', () => {
+  const card = (title: string, note: string, due = '') => {
+    const t = (tidy('sort', { care: false, tasks: [{ title, step: 'open it', note, due }], thoughts: ['what if I fail'], say: '' }, '2026-12-29') as any).tasks[0]
+    return [t.title, t.step, t.note]
+  }
+  assert.deepEqual(card('return charger to Tom', 'Tom'), ['Return charger to Tom', 'Open it', ''])
+  assert.deepEqual(card('Study for the quiz', 'chemistry', 'monday')[2], 'Chemistry')
+  for (const note of ['Hand in 15 January', 'due January 15th', 'by the 15th of January', 'Friday', 'for next Friday', 'Worksheet']) assert.equal(card('Biology worksheet', note, '01-15')[2], '', note)
+  assert.equal(card('Biology worksheet', 'Hand in 15 January, page 3', '01-15')[2], 'Page 3')
+  for (const note of ['20 marks', 'Mark 3 boxes', '5 decks']) assert.equal(card('Quiz', note, 'friday')[2], note)
+  assert.equal(card('Meet Ana', 'on Friday in room 4', 'friday')[2], 'On Friday in room 4', 'a place is news')
+  assert.equal(card('Dentist', 'Friday')[2], 'Friday', 'without a day of its own the note keeps it')
+  assert.equal((tidy('sort', { care: false, tasks: [], thoughts: ['what if I fail'], say: '' }) as any).thoughts[0], 'What if I fail')
 })
 
 test('steps and what is in the way', async () => {
