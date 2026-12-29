@@ -44,6 +44,17 @@
 .w-clouds svg:nth-child(3) { width: 150px; top: 7%; opacity: .6; animation-duration: 112s; animation-delay: -76s }
 @keyframes w-drift { from { transform: translateX(-240px) } to { transform: translateX(calc(100vw + 40px)) } }
 @media (min-width: 600px) { .w-clouds { display: block } }
+@media (max-width: 599px) {
+  [data-scene='door'] .w-clouds, [data-scene='hello'] .w-clouds { display: block }
+  .w-clouds svg:nth-child(1) { width: 112px; top: 30% }
+  .w-clouds svg:nth-child(2) { width: 74px; top: 39% }
+  .w-clouds svg:nth-child(3) { width: 92px; top: 5% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-clouds svg:nth-child(1) { left: 7% }
+  .w-clouds svg:nth-child(2) { left: 66% }
+  .w-clouds svg:nth-child(3) { left: 30% }
+}
 [data-light='evening'] .w-clouds svg { fill: #fff0e4; opacity: .6 }
 [data-light='night'] .w-clouds svg { fill: #8f93c9; opacity: .22 }
 
@@ -116,11 +127,11 @@
 .w-says {
   position: absolute;
   bottom: calc(var(--size) * .84);
-  left: calc(var(--size) * .16);
+  left: calc(var(--size) * .15);
   padding: .4em .8em .45em;
   border-radius: 1.1em 1.1em 1.1em .25em;
   background: var(--paper);
-  font: 600 clamp(1.05rem, calc(var(--size) * .1), 2rem)/1.2 var(--head);
+  font: 600 clamp(1.05rem, calc(var(--size) * .08), 2rem)/1.2 var(--head);
   white-space: nowrap;
   transform-origin: 0 100%;
   animation: w-pop .42s var(--bouncy) both;

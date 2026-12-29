@@ -21,6 +21,8 @@ export type Scene = {
   room: number
   /** the picture never grows beyond this on a phone, so that nothing is cut at the sides */
   most?: number
+  /** the largest he gets on tablets, next to the drawing of the design */
+  big?: number
   props?: Prop[]
   /** wide screens: how far down the ground is (0 to 1), where he stands between the content and the edge, and his size */
   wide: { ground: number; at: number; k: number; sun: [number, number] }
@@ -31,7 +33,7 @@ const DUSK: [string, string] = ['#d3dce8', '#c3d3cf']
 const SKY = { sky: '#eaf4f8', meadow: '#f3f7ef', cream: '#fbf6e9', linen: '#f6f4ec', safe: '#e9e6f4', down: '#eeeaf6' }
 
 export const SCENES: Record<SceneId, Scene> = {
-  door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.1 }, sun: [62, 110], room: 366, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
+  door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.6 }, sun: [62, 90], room: 366, big: 2.6, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   hello: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -66, k: 1.05 }, sun: null, room: 260, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } },
   energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196], room: 378, most: 1.3, props: ['bones'], wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   today: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62], room: 241, wide: { ground: 0.78, at: 0.55, k: 0.92, sun: [0.9, 0.16] } },

@@ -1,31 +1,78 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import vercel from './vercel.json' with { type: 'json' }
 
-/** Runs the one server function during development too, the way Vercel does later. */
-const api = (): Plugin => ({
-  name: 'api',
-  configureServer(server) {
-    server.middlewares.use('/api/biscuit', async (req, res) => {
-      const { GET, POST } = (await server.ssrLoadModule('/api/biscuit.ts')) as typeof import('./api/biscuit.ts')
+type Api = typeof import('./api/biscuit.ts')
+
+/** Runs the one server function on this computer too, the way Vercel does later. */
+const api = (): Plugin => {
+  const answer =
+    (load: () => Promise<Api>): Connect.NextHandleFunction =>
+    async (req, res) => {
+      const { GET, POST } = await load()
       const parts: Buffer[] = []
       for await (const part of req) parts.push(part as Buffer)
       const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])))
       const url = `http://${req.headers.host}/api/biscuit`
-      const answer = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : GET()
-      res.statusCode = answer.status
-      answer.headers.forEach((v, k) => res.setHeader(k, v))
-      res.end(Buffer.from(await answer.arrayBuffer()))
-    })
-  },
-})
+      const reply = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : GET()
+      res.statusCode = reply.status
+      reply.headers.forEach((v, k) => res.setHeader(k, v))
+      res.end(Buffer.from(await reply.arrayBuffer()))
+    }
+  return {
+    name: 'api',
+    configureServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => server.ssrLoadModule('/api/biscuit.ts') as Promise<Api>)),
+    configurePreviewServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => import('./api/biscuit.ts'))),
+  }
+}
+
+/** The last touches of a build: letters that load early, a picture for shared links, and the app for offline. */
+const finish = (): Plugin => {
+  let out = 'dist'
+  return {
+    name: 'finish',
+    apply: 'build',
+    configResolved: (c) => void (out = c.build.outDir),
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const letters = Object.keys(bundle ?? {}).filter((f) => /(fraunces-latin-600|nunito-sans-latin-(500|700))-normal[^/]*\.woff2$/.test(f))
+        const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+        return {
+          html: site ? html.replace('content="/share.png"', `content="https://${site}/share.png"`) : html,
+          tags: letters.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' }, injectTo: 'head' as const })),
+        }
+      },
+    },
+    closeBundle() {
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile() && !['sw.js', 'share.png'].includes(f.name))
+        .map((f) => join(f.parentPath, f.name))
+        .sort()
+      const print = createHash('sha256')
+      for (const f of files) print.update(f).update(readFileSync(f))
+      const list = files.map((f) => `/${relative(out, f).split(sep).join('/')}`).map((f) => (f === '/index.html' ? '/' : f))
+      const worker = readFileSync('src/offline.js', 'utf8').replace("'VERSION'", `'biscuit-${print.digest('hex').slice(0, 12)}'`).replace("['FILES']", JSON.stringify(list))
+      writeFileSync(join(out, 'sw.js'), worker)
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   // The key stays on the server: only names that start with VITE_ ever reach the page.
   Object.assign(process.env, loadEnv(mode, process.cwd(), 'ANTHROPIC_'), process.env)
   return {
-    plugins: [react(), api()],
+    plugins: [react(), api(), finish()],
     server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
-    preview: { port: Number(process.env.PORT ?? 4180), strictPort: true },
+    preview: {
+      port: Number(process.env.PORT ?? 4180),
+      strictPort: true,
+      // The same rules as on Vercel, so that a preview is a real test.
+      headers: Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value])),
+    },
     build: { target: 'es2022' },
   }
 })

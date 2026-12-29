@@ -8,11 +8,13 @@ import { go } from '../ui/route.ts'
 import { offerUndo, say } from '../ui/toast.ts'
 import { stop } from '../ui/music.ts'
 import { bark, unlock } from '../ui/sounds.ts'
+import { install, useInstall } from '../ui/install.ts'
 import { openConsent, useAi } from './Ai.tsx'
 
 export function Settings() {
   const sounds = useApp((s) => s.sounds)
   const ai = useAi()
+  const phone = useInstall()
   const [asking, setAsking] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
@@ -75,6 +77,26 @@ export function Settings() {
         </li>
       </ul>
       <ul className="settings card gap-12">
+        {phone === 'ask' && (
+          <li>
+            <button type="button" className="setting" onClick={install}>
+              <span>
+                <b>Keep it like an app</b>
+                <span className="note">On your home screen, and it opens offline</span>
+              </span>
+            </button>
+          </li>
+        )}
+        {phone === 'show' && (
+          <li>
+            <div className="setting">
+              <span>
+                <b>Keep it like an app</b>
+                <span className="note">Tap Share, then “Add to Home Screen”. Safari forgets websites after a week away, but not apps.</span>
+              </span>
+            </div>
+          </li>
+        )}
         <li>
           <button type="button" className="setting" onClick={save}>
             <span>

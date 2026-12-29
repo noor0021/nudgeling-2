@@ -8,10 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "unit": "node --test --disable-warning=ExperimentalWarning \"tests/unit/*.test.ts\"",
-    "test": "npm run unit && playwright test"
+    "test": "npm run unit && playwright test",
+    "test:built": "npm run build && playwright test --config playwright.built.config.ts"
   },
   "engines": {
-    "node": ">=22.18"
+    "node": "^22.18 || ^24 || ^25 || ^26"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

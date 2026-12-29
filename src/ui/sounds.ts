@@ -7,6 +7,12 @@ export function audio(): AudioContext {
   return ctx
 }
 
+/** Setting up sound takes a slow phone a fifth of a second, so it happens while nothing moves. */
+export function warmUp() {
+  if ('requestIdleCallback' in window) requestIdleCallback(() => audio(), { timeout: 4000 })
+  else setTimeout(audio, 1200)
+}
+
 /** Browsers keep a page silent until it is touched. True when it may already make a sound. */
 export async function mayPlay(): Promise<boolean> {
   const c = audio()

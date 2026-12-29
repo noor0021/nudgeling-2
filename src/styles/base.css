@@ -34,10 +34,12 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  background: #eaf4f8;
   color: var(--ink);
   font: 500 1rem/1.4 var(--text);
 }
 body { min-height: 100vh; min-height: 100dvh; overflow-x: clip }
+noscript { display: block; max-width: 20em; margin: 24vh auto; padding: 0 20px; font-size: 1.125rem }
 
 h1, h2, .fraunces { font-family: var(--head); font-weight: 600; letter-spacing: 0; text-wrap: balance }
 h1 { font-size: 1.875rem; line-height: 1.2; text-wrap: wrap; padding-top: 1px; margin-bottom: -1px }

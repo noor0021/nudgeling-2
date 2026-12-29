@@ -1,0 +1,22 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/** The finished site, with the headers of Vercel: is it safe, does it open offline, can it be installed? */
+const PORT = 4181
+const CLAUDE = 5190
+
+export default defineConfig({
+  testDir: 'tests/built',
+  fullyParallel: true,
+  timeout: 30_000,
+  expect: { timeout: 6_000 },
+  reporter: [['list']],
+  use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 390, height: 844 } },
+  projects: [
+    { name: 'chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, launchOptions: { executablePath: process.env.CHROME } } },
+    { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 390, height: 844 } }, grepInvert: /@chrome/ },
+  ],
+  webServer: [
+    { command: 'node --disable-warning=ExperimentalWarning tests/claude.ts', port: CLAUDE, env: { PORT: String(CLAUDE) }, reuseExistingServer: !process.env.CI },
+    { command: 'npx vite preview', port: PORT, env: { PORT: String(PORT), ANTHROPIC_BASE_URL: `http://127.0.0.1:${CLAUDE}`, ANTHROPIC_API_KEY: 'a-key-for-tests' }, reuseExistingServer: false },
+  ],
+})

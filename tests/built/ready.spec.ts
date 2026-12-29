@@ -1,0 +1,128 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+const SCREENS = ['energy', 'today', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
+
+const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
+
+/** Everything the browser complains about, a blocked style or script included. */
+function complaints(page: Page) {
+  const found: string[] = []
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/AudioContext/.test(m.text()) && found.push(m.text()))
+  page.on('pageerror', (e) => found.push(e.message))
+  return found
+}
+
+/** Waits until the worker has everything on the device. */
+const movedIn = (page: Page) =>
+  page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 50))
+  })
+
+test('every screen works under the security policy, and nothing goes to another site', async ({ page }) => {
+  const found = complaints(page)
+  const strangers: string[] = []
+  page.on('request', (r) => !/^(http:\/\/localhost:4181|blob:|data:)/.test(r.url()) && strangers.push(r.url()))
+  const first = await page.goto('/?demo')
+  const policy = first!.headers()['content-security-policy']
+  expect(policy).toContain("default-src 'none'")
+  expect(policy).not.toContain('unsafe')
+  await page.locator('.screen').waitFor()
+  for (const name of SCREENS) {
+    await page.evaluate((n) => (location.hash = `#/${n}`), name)
+    await page.waitForTimeout(120)
+    await expect(title(page)).toBeVisible()
+  }
+  // React's own styles still arrive: a card has its colour, Biscuit his place.
+  expect(await page.evaluate(() => [...document.querySelectorAll('.w-actor')].some((a) => getComputedStyle(a).transform !== 'none'))).toBe(true)
+  expect(found).toEqual([])
+  expect(strangers).toEqual([])
+})
+
+test('a script or a page from elsewhere is not let in', async ({ page }) => {
+  await page.goto('/')
+  const ran = await page.evaluate(async () => {
+    const s = document.createElement('script')
+    s.textContent = 'window.intruder = true'
+    document.body.append(s)
+    const out = await fetch('https://example.com/').then(() => 'reached', () => 'blocked')
+    return { intruder: 'intruder' in window, out }
+  })
+  expect(ran).toEqual({ intruder: false, out: 'blocked' })
+})
+
+test('Claude answers through the finished server function', async ({ page }) => {
+  await page.goto('/')
+  const answer = await page.evaluate(async () => {
+    const ready = await fetch('/api/biscuit').then((r) => r.json())
+    const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ask: 'steps', title: 'History essay', text: 'History essay', today: '2026-12-29', weekday: 'Tuesday' }) })
+    return { ready, status: r.status, body: await r.json() }
+  })
+  expect(answer.ready).toEqual({ ready: true })
+  expect(answer.status).toBe(200)
+  expect(answer.body.steps).toHaveLength(4)
+})
+
+test('@chrome opens without a connection after the first visit, and keeps what was done', async ({ page, context }) => {
+  const found = complaints(page)
+  await page.goto('/?demo#/energy')
+  await movedIn(page)
+  await page.getByRole('button', { name: /^Low/ }).click()
+  await expect(title(page)).toHaveText('Three bones today')
+  await context.setOffline(true)
+  await page.reload()
+  await expect(title(page)).toHaveText('Three bones today')
+  await page.locator('.task-main').first().click()
+  await page.getByRole('button', { name: 'Start and fetch a bone' }).click()
+  await expect(title(page)).toHaveText('You’re doing it')
+  await page.reload()
+  await expect(title(page)).toHaveText('You’re doing it')
+  expect(await page.evaluate(() => document.fonts.check('600 20px Fraunces'))).toBe(true)
+  expect(found.filter((f) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(f))).toEqual([])
+})
+
+test('@chrome a new version replaces the old one', async ({ page }) => {
+  await page.goto('/')
+  await movedIn(page)
+  await page.evaluate(async () => {
+    const old = await caches.open('biscuit-older')
+    await old.put('/', new Response('old'))
+    await (await navigator.serviceWorker.getRegistration())!.unregister()
+  })
+  await page.reload()
+  await movedIn(page)
+  await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(1)
+  expect(await page.evaluate(() => caches.keys())).not.toContain('biscuit-older')
+})
+
+test('@chrome can be installed like an app', async ({ page, context }) => {
+  await page.goto('/')
+  await movedIn(page)
+  const cdp = await context.newCDPSession(page)
+  const { errors } = (await cdp.send('Page.getAppManifest')) as { errors: unknown[] }
+  expect(errors).toEqual([])
+  const { installabilityErrors } = (await cdp.send('Page.getInstallabilityErrors')) as { installabilityErrors: { errorId: string }[] }
+  expect(installabilityErrors.filter((e) => e.errorId !== 'in-incognito')).toEqual([])
+})
+
+test('the pictures it names are there, in the size it says', async ({ page, request }) => {
+  await page.goto('/')
+  const size = (png: Buffer) => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`
+  const manifest = JSON.parse(readFileSync('dist/app.webmanifest', 'utf8'))
+  for (const icon of manifest.icons.filter((i: { type: string }) => i.type === 'image/png')) {
+    const r = await request.get(icon.src)
+    expect(r.ok(), icon.src).toBe(true)
+    expect(size(await r.body())).toBe(icon.sizes)
+  }
+  expect(size(await (await request.get('/icon-180.png')).body())).toBe('180x180')
+  expect(size(await (await request.get('/share.png')).body())).toBe('1200x630')
+  expect((await request.get('/icon.svg')).headers()['content-type']).toContain('svg')
+})
+
+test('the key and the words for Claude stay on the server', () => {
+  const list = JSON.parse(readFileSync('dist/sw.js', 'utf8').match(/const FILES = (\[.*\])/)![1]) as string[]
+  const script = list.find((f) => f.endsWith('.js'))!
+  const text = readFileSync(`dist${script}`, 'utf8')
+  for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'You help inside Nudgeling', 'claude-opus']) expect(text).not.toContain(secret)
+})

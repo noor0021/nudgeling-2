@@ -65,17 +65,19 @@ function measure(): Plan {
   const land = document.querySelector('.screen:not(.ghost) [data-land]')?.getBoundingClientRect()
   const column = Math.min(W, 520)
   const sides = (scene.most ?? 1.4) * (W < 600 ? Math.min(1.1, W / 390) : W / 390)
-  const scale = clamp(0.5, box.height / scene.room, Math.min(sides, 1.87 / (hasDog?.k ?? 1)))
+  const scale = clamp(0.5, box.height / scene.room, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
   const base = box.bottom + scroll
   const landBase = land ? land.bottom + scroll : base
   const anchor = { x: box.left + box.width / 2, y: base }
+  // On the first page the sun stays above the name, however short the window is.
+  const high = look.scene === 'door' ? Math.min(scene.sun?.[1] ?? 0, H * 0.085) : (scene.sun?.[1] ?? 0)
   const k = hasDog ? hasDog.k * scale : 0
   const side = (column / 390) * (Math.abs(hasDog?.x ?? 0) > 100 ? 1 : scale)
   const feet = hasDog ? base + hasDog.y * scale : base
   return {
     wide: false,
     scale,
-    sun: wide.matches ? { x: W * scene.wide.sun[0], y: H * scene.wide.sun[1], on: true } : scene.sun ? { x: W - scene.sun[0] - (W - column) / 2 + Math.max(0, 390 - W) * 0.8, y: scene.sun[1], on: true } : null,
+    sun: wide.matches ? { x: W * scene.wide.sun[0], y: H * scene.wide.sun[1], on: true } : scene.sun ? { x: W - scene.sun[0] - (W - column) / 2 + Math.max(0, 390 - W) * 0.8, y: high, on: true } : null,
     far: landBase + scene.hills[0] * (land ? 1 : scale),
     near: scene.hills[1] === null ? Math.max(page.scrollHeight, H) + 60 : landBase + scene.hills[1] * scale,
     anchor,

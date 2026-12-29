@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Nudgeling",
+  "short_name": "Nudgeling",
+  "description": "For the moment you can’t start. Two minutes with a puppy called Biscuit.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EAF4F8",
+  "theme_color": "#EAF4F8",
+  "categories": ["productivity", "education", "lifestyle"],
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Empty your head", "url": "/#/empty" },
+    { "name": "Focus time", "url": "/#/focus" },
+    { "name": "Safe Corner", "url": "/#/safe" }
+  ]
+}
