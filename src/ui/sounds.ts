@@ -1,4 +1,9 @@
-/** Every sound is made here, in the browser. There are no sound files. */
+import yip from './bark.wav?url&no-inline'
+
+/**
+ * The bells and the music are made here, in the browser. The bark is a real small dog: "Bark 1"
+ * by YUXUANZHAO, freesound.org/s/625274, given to everyone (CC0). Only cut, softened and levelled.
+ */
 
 let ctx: AudioContext | null = null
 
@@ -9,8 +14,8 @@ export function audio(): AudioContext {
 
 /** Setting up sound takes a slow phone a fifth of a second, so it happens while nothing moves. */
 export function warmUp() {
-  if ('requestIdleCallback' in window) requestIdleCallback(() => audio(), { timeout: 4000 })
-  else setTimeout(audio, 1200)
+  if ('requestIdleCallback' in window) requestIdleCallback(() => void voice(), { timeout: 4000 })
+  else setTimeout(() => void voice(), 1200)
 }
 
 /** Browsers keep a page silent until it is touched. True when it may already make a sound. */
@@ -40,82 +45,6 @@ export function noise(c: BaseAudioContext): AudioBuffer {
   return b
 }
 
-/**
- * One woof of a small dog, about a fifth of a second. The voice jumps up and falls (the "woo"),
- * goes through a mouth that opens and closes, and ends in a puff of air (the "f").
- */
-export function woof(c: BaseAudioContext, to: AudioNode, t: number, pitch = 1) {
-  const out = c.createGain()
-  out.gain.setValueAtTime(0.0001, t)
-  out.gain.exponentialRampToValueAtTime(1, t + 0.012)
-  out.gain.setValueAtTime(1, t + 0.075)
-  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.23)
-  out.connect(to)
-
-  const rough = c.createWaveShaper()
-  rough.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 3.2))
-  const mouth = c.createBiquadFilter()
-  mouth.type = 'bandpass'
-  mouth.Q.value = 1.5
-  mouth.frequency.setValueAtTime(520 * pitch, t)
-  mouth.frequency.exponentialRampToValueAtTime(1250 * pitch, t + 0.045)
-  mouth.frequency.exponentialRampToValueAtTime(480 * pitch, t + 0.2)
-  const throat = c.createBiquadFilter()
-  throat.type = 'peaking'
-  throat.frequency.value = 2300 * pitch
-  throat.Q.value = 1.4
-  throat.gain.value = 7
-  const body = c.createBiquadFilter()
-  body.type = 'lowpass'
-  body.frequency.value = 900
-  const bodyLevel = c.createGain()
-  bodyLevel.gain.value = 0.55
-
-  rough.connect(mouth).connect(throat).connect(out)
-  rough.connect(body).connect(bodyLevel).connect(out)
-
-  for (const [shape, times, level] of [
-    ['sawtooth', 1, 0.8],
-    ['square', 0.5, 0.35],
-  ] as const) {
-    const voice = c.createOscillator()
-    voice.type = shape
-    const f = voice.frequency
-    f.setValueAtTime(250 * pitch * times, t)
-    f.exponentialRampToValueAtTime(560 * pitch * times, t + 0.038)
-    f.exponentialRampToValueAtTime(210 * pitch * times, t + 0.2)
-    // A little growl: the voice trembles.
-    const growl = c.createOscillator()
-    growl.frequency.value = 78
-    const depth = c.createGain()
-    depth.gain.value = 46 * pitch * times
-    growl.connect(depth).connect(f)
-    const g = c.createGain()
-    g.gain.value = level
-    voice.connect(g).connect(rough)
-    for (const o of [voice, growl]) {
-      o.start(t)
-      o.stop(t + 0.25)
-    }
-  }
-
-  const air = c.createBufferSource()
-  air.buffer = noise(c)
-  const lips = c.createBiquadFilter()
-  lips.type = 'bandpass'
-  lips.frequency.value = 1900
-  lips.Q.value = 0.7
-  const puff = c.createGain()
-  puff.gain.setValueAtTime(0.0001, t)
-  puff.gain.exponentialRampToValueAtTime(0.5, t + 0.01)
-  puff.gain.exponentialRampToValueAtTime(0.1, t + 0.08)
-  puff.gain.exponentialRampToValueAtTime(0.26, t + 0.13)
-  puff.gain.exponentialRampToValueAtTime(0.0001, t + 0.24)
-  air.connect(lips).connect(puff).connect(to)
-  air.start(t, Math.random())
-  air.stop(t + 0.26)
-}
-
 /** A soft ceiling: whatever goes in, nothing louder than a speaker can play comes out. */
 export function ceiling(c: BaseAudioContext, most = 0.86): WaveShaperNode {
   const s = c.createWaveShaper()
@@ -124,24 +53,32 @@ export function ceiling(c: BaseAudioContext, most = 0.86): WaveShaperNode {
   return s
 }
 
-let barkOut: { c: AudioContext; node: AudioNode } | null = null
-export async function bark(n = 0) {
-  if (!(await mayPlay())) return
+let bark1: Promise<AudioBuffer | null> | null = null
+/** The recording, fetched and unpacked once, before he needs it. */
+function voice(): Promise<AudioBuffer | null> {
   const c = audio()
-  if (barkOut?.c !== c) {
-    const level = c.createGain()
-    level.gain.value = 1.5
-    const guard = c.createDynamicsCompressor()
-    guard.threshold.value = -9
-    guard.ratio.value = 8
-    guard.attack.value = 0.002
-    guard.release.value = 0.08
-    const after = c.createGain()
-    after.gain.value = 0.7
-    level.connect(guard).connect(after).connect(ceiling(c)).connect(c.destination)
-    barkOut = { c, node: level }
-  }
-  woof(c, barkOut.node, c.currentTime + 0.004, n % 2 ? 0.94 : 1.04)
+  bark1 ??= fetch(yip)
+    .then(async (r) => c.decodeAudioData(await r.arrayBuffer()))
+    .catch(() => (bark1 = null))
+  return bark1
+}
+
+/** One yip. The second one of a pair is a little higher, so it never sounds like a copy. */
+export async function bark(n = 0) {
+  const recording = voice()
+  const asked = performance.now()
+  if (!(await mayPlay())) return
+  const buffer = await recording
+  // Too late is worse than not at all: the "Woof!" would be gone.
+  if (!buffer || performance.now() - asked > 600) return
+  const c = audio()
+  const dog = c.createBufferSource()
+  dog.buffer = buffer
+  dog.playbackRate.value = n % 2 ? 1.07 : 1
+  const level = c.createGain()
+  level.gain.value = n % 2 ? 1 : 1.15
+  dog.connect(level).connect(c.destination)
+  dog.start()
 }
 
 function bell(c: BaseAudioContext, to: AudioNode, t: number, hz: number, level: number, length: number) {

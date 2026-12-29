@@ -74,7 +74,7 @@ The browser tests use a stand-in for Claude, so they need no key and cost nothin
 
 ## How it is built
 
-React 19, TypeScript, Vite and plain CSS. No UI library and no animation library. The pictures are drawn in code, and so are all sounds: the bark, the bells and the three pieces of music.
+React 19, TypeScript, Vite and plain CSS. No UI library and no animation library. The pictures are drawn in code, and so are the bells and the three pieces of music.
 
 | Folder | What is in it |
 |---|---|
@@ -88,5 +88,7 @@ React 19, TypeScript, Vite and plain CSS. No UI library and no animation library
 ## How it was made
 
 The look comes from a 13-page design, and there was a first prototype, both from 26 and 27 December 2026. All code in this repository was written on 29 December 2026.
+
+Biscuit’s bark is a real small dog: [“Bark 1”](https://freesound.org/people/YUXUANZHAO/sounds/625274/) by YUXUANZHAO, CC0.
 
 Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [Nunito Sans](https://github.com/googlefonts/NunitoSans), both under the SIL Open Font License.

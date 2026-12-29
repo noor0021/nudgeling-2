@@ -9,3 +9,5 @@ test-results
 playwright-report
 docs/design.pdf
 docs/demo-script.md
+HANDOFF.md
+private
