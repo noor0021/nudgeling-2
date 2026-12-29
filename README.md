@@ -91,9 +91,6 @@ React 19, TypeScript, Vite and plain CSS. No UI library and no animation library
 | `api/` | The one server function |
 | `tests/` | Unit tests and browser tests |
 
-## How it was made
-
-The look comes from a 13-page design, and there was a first prototype, both from 26 and 27 December 2026. All code in this repository was written during the hackathon, from 29 December 2026 on.
 
 Biscuit’s bark is a real small dog: [“Bark 1”](https://freesound.org/people/YUXUANZHAO/sounds/625274/) by YUXUANZHAO, CC0.
 
