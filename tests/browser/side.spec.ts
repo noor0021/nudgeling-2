@@ -62,7 +62,7 @@ test('from the settings to somewhere else: the way back does not lead through th
   await demo(page, 'tools')
   await open(page)
   await button(page, /How it works/).click()
-  await expect(title(page)).toHaveText('This is Biscuit')
+  await expect(page.locator('.tour .tip[data-on]')).toContainText('Come along!')
   await expect(page.locator('.side')).toHaveCount(0)
   await page.goBack()
   await expect(title(page)).toHaveText('Toolbox')

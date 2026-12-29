@@ -16,7 +16,8 @@ for (const [where, field, press] of [
   ['dump', 'New thought', 'Park it'],
 ] as const)
   test(`people first: ${where}`, async ({ page }) => {
-    await real(page, where, (s) => ({ ...s, ai: 'on', aiBy: 'claude' }))
+    // The first thing of all is written by somebody who does not know Biscuit yet.
+    await real(page, where, (s) => ({ ...s, ai: 'on', aiBy: 'claude', met: where !== 'hello' }))
     if (where === 'hello') await play(page)
     await page.getByLabel(field).fill(HEAVY)
     await button(page, press).click()

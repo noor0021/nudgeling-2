@@ -18,21 +18,21 @@ const EXAMPLES = ['Start my essay', 'Answer that message', 'Tidy my room', 'Stud
 
 /**
  * Biscuit shows how the app works, as a small play with the app's own card and buttons: a pile up to
- * the sky, one nudge, one tiny step, one bone, and days that go by without taking it away. Then it
- * is the person's turn, and what they write is real.
+ * the sky, one nudge, one tiny step, one bone, and days that go by without taking it away. Then he
+ * shows everything there is (Tour.tsx), and then it is the person's turn. What they write is real.
  */
 const PARTS: { scene: SceneId; title: string; sub?: string; says: string; button: string }[] = [
   { scene: 'hello', title: 'This is Biscuit', says: 'Hi! I’ll sit with you in the hardest moment of any task: the start.', button: 'Hi, Biscuit' },
   { scene: 'pile', title: 'Too big to start?', says: 'That’s a lot. Shall I give it a nudge?', button: 'Make it tiny' },
   { scene: 'step', title: 'Just 2 minutes', says: 'Only this one thing. The rest can wait.', button: 'Start and fetch a bone' },
   { scene: 'step', title: 'You started', says: 'A bone for starting, not for finishing.', button: 'And if I stop?' },
-  { scene: 'nights', title: 'Then you stop', sub: 'That’s fine. Days go by.', says: 'Good to see you! Your bone is still here.', button: 'Let’s try it' },
+  { scene: 'nights', title: 'Then you stop', sub: 'That’s fine. Days go by.', says: 'Good to see you! Your bone is still here.', button: 'Show me around' },
   { scene: 'hello', title: 'What are you putting off?', says: 'Just one thing. You only have to begin it.', button: 'Make it tiny' },
 ]
 const [PILE, STEP, BONE, NIGHTS, YOURS] = [1, 2, 3, 4, 5]
 
-export function Hello() {
-  const [part, setPart] = useState(0)
+export function Hello({ arg }: { arg: string | null }) {
+  const [part, setPart] = useState(arg === 'yours' ? YOURS : 0)
   /** the part he has already played. After it he says something about it. */
   const [told, setTold] = useState(-1)
   const [bursts, setBursts] = useState(false)
@@ -96,6 +96,7 @@ export function Hello() {
   const next = () => {
     unlock()
     if (part === PILE) return void nudge()
+    if (part === NIGHTS) return go('hello', 'around', { replace: true, way: 1 })
     if (part < YOURS) {
       if (part === 0) void biscuit('hop')
       return setPart(part + 1)

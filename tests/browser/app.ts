@@ -47,14 +47,18 @@ export const saved = (page: Page, key = 'nudgeling2'): Promise<State> => page.ev
 export const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
 export const button = (page: Page, name: string | RegExp) => page.locator('.screen:not(.ghost), dialog[open], .toasts, .demo').getByRole('button', { name, exact: typeof name === 'string' })
 
-/** Through the introduction, as far as wanted. After all five taps it is the person's own turn. */
-export const PLAY = ['Hi, Biscuit', 'Make it tiny', 'Start and fetch a bone', 'And if I stop?', 'Let’s try it']
+/** Through the introduction, as far as wanted. After all five taps Biscuit would show everything. That is skipped here, so it is the person's own turn. */
+export const PLAY = ['Hi, Biscuit', 'Make it tiny', 'Start and fetch a bone', 'And if I stop?', 'Show me around']
 export async function play(page: Page, taps = PLAY.length) {
   for (const name of PLAY.slice(0, taps)) {
     await button(page, name).click()
     await breath(page)
   }
+  if (taps === PLAY.length) await inTour(page, 'Skip').click()
 }
+
+/** A button of the tour. */
+export const inTour = (page: Page, name: string | RegExp) => page.locator('.tour').getByRole('button', { name, exact: typeof name === 'string' })
 
 /** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (src/ui/tap.ts). */
 export const breath = (page: Page) => page.waitForTimeout(500)

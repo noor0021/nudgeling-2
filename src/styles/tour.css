@@ -1,0 +1,120 @@
+/* ---------- Biscuit shows everything: screens/Tour.tsx ---------- */
+
+/* the app while he shows it: on phones the page ends above his hill, and the navigation only comes up when he needs it */
+.app[data-tour] { --guide: calc(240px + env(safe-area-inset-bottom) * .4) }
+@media (max-height: 640px) { .app[data-tour] { --guide: calc(222px + env(safe-area-inset-bottom) * .4) } }
+.app[data-tour]::after { content: none !important }
+@media not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px))) {
+  .app[data-tour] .screen { --foot: calc(var(--guide) + 8px) }
+  /* it floats over the middle of the page here, so it needs an edge */
+  .app[data-tour] .nav { bottom: calc(var(--guide) + 12px); box-shadow: 0 6px 26px rgb(61 64 91 / .24) }
+  .app[data-tour=''] .nav { transform: translateY(70px); opacity: 0; visibility: hidden; transition: transform .24s, opacity .16s, visibility 0s .24s }
+  .app[data-tour] .world .w-actor { display: none }
+  .app[data-tour] .side-list { padding-bottom: calc(var(--guide) + 26px) }
+}
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
+  .app[data-tour] .screen { padding-bottom: 96px }
+  .app[data-tour] .side-list { padding-bottom: 96px }
+}
+.app[data-tour] .side { z-index: 20 }
+/* there is only one of him */
+.app[data-tour] .side-dog { display: none }
+.app[data-tour] .s-energy .room { min-height: 78px }
+
+.tour {
+  --shade: #3d405b;
+  --much: 38%;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  outline: none;
+}
+[data-light='night'] .tour { --shade: #0f1130; --much: 56%; color: #fffdf8 }
+.tour > * { position: absolute }
+
+/* the light on what he shows. Nothing in it moves: one goes while the next one comes */
+.t-light { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .24s linear }
+.t-light[data-on] { opacity: 1 }
+.t-dark { fill-opacity: var(--much) }
+.t-dark:not([fill]) { fill: var(--shade) }
+.t-stop { stop-color: var(--shade) }
+.t-ring, .t-halo { fill: none; stroke: #f8e3a1; stroke-width: 3 }
+.t-halo { stroke-width: 11; stroke-opacity: .34 }
+.t-also { opacity: .55 }
+
+/* his paw. One part goes across and the other up and down, each at its own pace: that makes the curve */
+.t-paw { left: 0; top: 0; width: 0; height: 0; transition: transform .5s cubic-bezier(.45, .05, .2, 1), opacity .16s; will-change: transform }
+.t-paw > div { width: 0; height: 0; transition: transform .5s cubic-bezier(.6, 0, .25, 1); will-change: transform }
+.t-paw[data-off] { opacity: 0 }
+.t-tip { position: absolute; left: -40px; top: -12px; transform-origin: 40px 12px }
+.t-turn { transform: rotate(-27deg); animation: t-beckon 5.2s ease-in-out 2.6s infinite }
+/* now and then it taps again, so that nobody loses it */
+@keyframes t-beckon { 0%, 9%, 100% { transform: rotate(-27deg) } 3% { transform: rotate(-27deg) translateY(6px) scale(.95) } 6% { transform: rotate(-27deg) translateY(-2px) } }
+.t-toes { fill: none; stroke: #b98560; stroke-width: 2.6; stroke-linecap: round }
+.t-ripple { position: absolute; width: 58px; height: 58px; margin: -29px; border-radius: 50%; border: 5px solid #f8e3a1; opacity: 0 }
+
+/* the hill he sits on, on phones */
+.t-hill { inset: auto 0 0; height: calc(146px + env(safe-area-inset-bottom) * .4); animation: t-rise .62s var(--out) both; pointer-events: none }
+@keyframes t-rise { from { transform: translateY(115%) } }
+.t-land { position: absolute; left: 0; top: 0; height: 0; will-change: transform }
+.t-land path { transition: fill .7s ease }
+.t-far { top: -13px }
+.t-far path { fill: var(--far) }
+.t-near > svg > path { fill: var(--near) }
+.tour .t-dog { position: absolute; left: auto; right: max(58px, 50% - 202px); top: 27px; --size: 116px }
+.tour .tip { cursor: pointer; transition: opacity .11s }
+.tour[data-part='going'] .tip { opacity: 0 }
+
+.t-bar { inset: auto 0 0; max-width: 520px; margin-inline: auto; padding: 0 max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom) * .4) max(16px, env(safe-area-inset-left)); animation: t-rise .62s var(--out) both }
+.t-chapters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px }
+.t-chapters button { display: block; width: 100%; padding: 9px 0 6px; font-weight: 500; font-size: .8125rem; line-height: 1.125rem; text-align: center; border-radius: 10px }
+.t-chapters [aria-current] { font-weight: 700 }
+.t-chapters i { display: block; height: 5px; margin-bottom: 6px; border-radius: 3px; overflow: hidden; background: rgb(255 253 248 / .85) }
+.t-chapters b { display: block; height: 100%; border-radius: 3px; background: var(--green); transform-origin: 0 0; transition: transform .4s var(--out) }
+[data-light='night'] .t-chapters i { background: rgb(255 253 248 / .26) }
+[data-light='night'] .t-chapters b { background: #f8e3a1 }
+.t-go { display: flex; align-items: center; gap: 10px; margin-top: 7px }
+.t-go .head-action { margin: 0 auto 0 -12px; padding: 14px 16px; font-size: .9375rem }
+.t-go .btn { width: auto; min-width: 86px; padding-inline: 20px }
+.t-go .btn-main { min-width: 124px }
+.t-go [data-off] { visibility: hidden }
+
+@media (max-height: 640px) {
+  .t-hill { height: calc(132px + env(safe-area-inset-bottom) * .4) }
+  .tour .t-dog { --size: 104px; top: 22px }
+  .t-bar { padding-bottom: calc(9px + env(safe-area-inset-bottom) * .4) }
+  .t-chapters button { padding-block: 6px 3px }
+  .t-go { margin-top: 4px }
+  .t-go .btn { min-height: 44px }
+}
+@media (min-width: 600px) and (min-height: 700px) {
+  .tour .t-dog { --size: 132px }
+}
+
+/* on wide windows his buttons are a card below him, as wide as the navigation */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
+  .t-bar { color: var(--ink); left: auto; right: clamp(20px, 4vw, 56px); bottom: clamp(14px, 3vh, 28px); width: 380px; margin: 0; padding: 10px 16px 14px; border-radius: 28px; background: var(--paper) }
+  .t-chapters i { background: var(--mint) }
+  .t-go .btn-paper { box-shadow: inset 0 0 0 2px var(--line) }
+  [data-light='night'] .t-chapters i { background: var(--mint) }
+  [data-light='night'] .t-chapters b { background: var(--green) }
+}
+/* a phone held sideways has no room for the chapters */
+@media (min-width: 560px) and (max-height: 500px) {
+  .t-bar { width: 330px; right: max(20px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom) * .4); padding: 8px 10px 8px 16px }
+  .t-chapters { display: none }
+  .t-go { margin: 0 }
+}
+
+.tour[data-leaves] :is(.t-hill, .t-bar) { transform: translateY(115%); animation: none; transition: transform .2s cubic-bezier(.4, 0, .8, .4) }
+@media (hover: hover) and (pointer: fine) {
+  .t-chapters button:hover { background: rgb(61 64 91 / .07) }
+  .t-bar .head-action:hover { background: rgb(61 64 91 / .07) }
+}

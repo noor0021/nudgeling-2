@@ -10,7 +10,7 @@ import { clamp, useStill, wait } from '../ui/motion.ts'
 type Spot = { x: number; y: number }
 
 /** How high a hill is at a place, read from its own path. Only the part before V is the crest. */
-function crest(path: string, x: number) {
+export function crest(path: string, x: number) {
   const n = path.split('V')[0].match(/-?\d+/g)!.map(Number)
   for (let i = 0; i + 7 < n.length; i += 6) {
     const [ax, ay, bx, by, cx, cy, dx, dy] = n.slice(i, i + 8)
@@ -30,7 +30,7 @@ function crest(path: string, x: number) {
 
 type Kind = 'grass' | 'daisy' | 'tulip' | 'bell'
 /** where it grows (0 to 1 from the left), what, its size, and how far below the crest it stands */
-type Plant = [x: number, kind: Kind, size: number, down: number]
+export type Plant = [x: number, kind: Kind, size: number, down: number]
 
 const FEW: Record<'far' | 'near', Plant[]> = {
   far: [[0.05, 'grass', 0.9, 0], [0.12, 'daisy', 0.72, 17], [0.31, 'grass', 0.75, 0], [0.47, 'tulip', 0.7, 22], [0.62, 'grass', 0.85, 0], [0.655, 'grass', 0.6, 0], [0.83, 'daisy', 0.66, 15], [0.94, 'grass', 0.95, 0]],
@@ -59,7 +59,7 @@ export const Fore = memo(function Fore() {
 const CLOSE: Plant[] = [[0.012, 'grass', 5.2, 4], [0.034, 'daisy', 3.5, 8], [0.056, 'grass', 3.4, 6], [0.885, 'grass', 3.6, 6], [0.912, 'tulip', 3.7, 6], [0.945, 'grass', 5.4, 4], [0.972, 'daisy', 4.1, 4], [0.995, 'grass', 4.4, 8]]
 
 /** `wind`: how many seconds a gust needs from one side to the other. */
-const Grown = ({ plant: [x, kind, size], top, wind }: { plant: Plant; top: number; wind: number }) => (
+export const Grown = ({ plant: [x, kind, size], top, wind }: { plant: Plant; top: number; wind: number }) => (
   <span className="w-plant" style={{ left: `${x * 100}%`, top, scale: String(size), '--late': `${(x * wind - 7).toFixed(2)}s` } as CSSProperties}>
     <svg viewBox="-13 -28 26 28" width="26" height="28">
       {DRAWN[kind]}

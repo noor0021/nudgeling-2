@@ -5,18 +5,15 @@ import { clamp, EASE, onPage, still, useStill, wait } from '../ui/motion.ts'
 import { bark, pling } from '../ui/sounds.ts'
 import { beforeLeaving } from '../ui/route.ts'
 import { Biscuit, type Mood, type Pose } from './Biscuit.tsx'
+import { SPEED, stepFor, trot, whereNow, type Gait, type Spot } from './gait.ts'
 import { Props } from './Props.tsx'
 import { Pile } from './Pile.tsx'
 import { SCENES, type Scene } from './scenes.ts'
-import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
+import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useGuide, useLook, useTelling, wide, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
 import { Edges } from './Edge.tsx'
 import { lit, mix, passTo, skyEnds, useLight, usePassing, type Light } from './light.ts'
-
-/** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
-const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
-const wide = matchMedia(WIDE)
 
 /** The hill of the design. It starts at the left edge, at height 0, and is 390 wide. */
 const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
@@ -24,7 +21,6 @@ const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
 const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-30C1510-18 1560-4 1600 8V3200H0Z'
 const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V3200H0Z'
 
-type Spot = { x: number; y: number }
 type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
 
 const DRAWN = 160
@@ -51,16 +47,16 @@ function measure(): Plan {
     const free = W - left
     const scale = clamp(0.8, Math.min(free / 330, H / 372), 2.7)
     const ground = H * scene.wide.ground
-    const x = left + free * scene.wide.at
     const dog = hasDog ?? { x: 0, y: -60, k: 0.7 }
     // The things around him keep their distance from him, so the drawing is moved as one.
     const asOne = Boolean(scene.props?.length || scene.pile)
-    const own = asOne ? dog.x : 0
     const k = scene.wide.k * scale
     const spread = k / dog.k
-    const anchor = { x: x - (asOne ? 0 : own), y: ground - dog.y * spread }
-    const at = { x: anchor.x + (friend ? -66 * spread : own * spread), y: ground }
     const size = DRAWN * k * (friend ? 0.86 : 1)
+    const own = (friend ? -66 : asOne ? dog.x : 0) * spread
+    // Where it gets narrow, all of it moves over, so that he never stands behind the words.
+    const anchor = { x: Math.max(left + free * scene.wide.at, left + 14 + (50 * size) / DRAWN - own), y: ground - dog.y * spread }
+    const at = { x: anchor.x + own, y: ground }
     const beside = at.x - (46 * size) / DRAWN - 10 - (left + 20) >= 236
     const pile = scene.pile && { x: anchor.x + scene.pile.x * spread, y: anchor.y + scene.pile.y * spread }
     return {
@@ -131,45 +127,8 @@ function measure(): Plan {
   }
 }
 
-type Place = Spot & { k: number }
-
-/** Where something is drawn at this very moment, even halfway through a move. */
-function whereNow(el: HTMLElement): Place {
-  const now = getComputedStyle(el)
-  const m = new DOMMatrixReadOnly(now.transform)
-  const [x = 0, y = 0] = now.translate === 'none' ? [] : now.translate.split(' ').map(parseFloat)
-  return { x: m.e + x, y: m.f + y, k: m.a || 1 }
-}
-
-/** `step` is how long one round of steps takes, in ms. */
-type Gait = { pose: Pose; step?: number } | null
-
 /** What he does while nothing happens, and how long it takes: look around, tilt his head, flick an ear, lick his nose, yawn at night. */
 const IDLE = { look: 2800, tilt: 2100, ear: 560, lick: 800, yawn: 2000 }
-
-/** How far one round of steps carries him, on his own drawing. That way a paw on the grass stays where it is. */
-const STRIDE = { walk: 62, run: 98 }
-/** How far he comes in a millisecond, on his own drawing. */
-const SPEED = { walk: 0.21, run: 0.38 }
-/** In the middle of the way he is this much faster than on average. */
-const PEAK = 1.21
-const stepFor = (pose: 'walk' | 'run', way: number, ms: number) => clamp(230, (STRIDE[pose] * ms) / (way * PEAK), 520)
-
-/** He starts gently, goes at one even speed, and slows down at the end. */
-function trot(el: HTMLElement, from: Place, to: Spot, ms: number, delay: number) {
-  const at = (p: number) => `translate3d(${from.x + (to.x - from.x) * p}px, ${from.y + (to.y - from.y) * p}px, 0) scale(${from.k + (1 - from.k) * p})`
-  const a = el.animate(
-    [
-      { transform: at(0), easing: 'cubic-bezier(.33, 0, .67, .33)' },
-      { transform: at(0.0605), offset: 0.1, easing: 'linear' },
-      { transform: at(0.849), offset: 0.75, easing: 'cubic-bezier(.33, .67, .67, 1)' },
-      { transform: at(1) },
-    ],
-    { duration: ms, delay, fill: 'backwards' },
-  )
-  a.id = 'glide'
-  return a
-}
 
 export function World() {
   const look = useLook()
@@ -421,11 +380,12 @@ export function World() {
     }
   }, [])
 
+  const guide = useGuide()
   const [eyes, ahead] = useGaze(root, dog)
-  // The pile is so high that he has to look up to it.
+  // The pile is so high that he has to look up to it. In the tour he looks where his paw points.
   useEffect(() => {
-    ahead.current(look.pile === 'stands' ? { lx: 0.95, ly: -0.95 } : null)
-  }, [look.pile])
+    ahead.current(guide?.gaze ?? (look.pile === 'stands' ? { lx: 0.95, ly: -0.95 } : null))
+  }, [look.pile, guide?.gaze])
 
   /* ---------- things he does once ---------- */
   useEffect(() => {
@@ -695,10 +655,10 @@ export function World() {
     }
   }, [free, late, quiet])
 
-  /** The room for a butterfly, and his nose, as long as he sits still. */
+  /** The room for a butterfly, and his nose, as long as he sits still. None while he shows somebody around. */
   const openAir = (): Air | null => {
     const p = plan.current
-    if (!p || !root.current) return null
+    if (!p || !root.current || guide) return null
     const k = p.size / DRAWN
     const ground = p.dog?.y ?? p.anchor.y
     // No room between the words and the grass: then it comes another time.
@@ -730,7 +690,7 @@ export function World() {
   }, [top, bottom])
 
   // He falls asleep once he lies, not on the way there.
-  const mood = extra.mood ?? (gait && look.mood === 'asleep' ? 'sleepy' : look.mood)
+  const mood = extra.mood ?? guide?.mood ?? (gait && look.mood === 'asleep' ? 'sleepy' : look.mood)
   const says = word ?? (gait ? null : look.says)
   return (
     <>
@@ -768,7 +728,7 @@ export function World() {
           <Shade pose={gait?.pose ?? look.pose} right={side.right} />
           <div ref={air} className="w-air">
             <div ref={hop} className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as React.CSSProperties) : undefined}>
-              <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? look.bone} wears={wears} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
+              <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? guide?.bone ?? look.bone} wears={wears} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
             </div>
           </div>
           {says && (
@@ -809,7 +769,7 @@ export function World() {
 }
 
 /** His shadow stays on the grass, also when he does not. */
-const Shade = ({ pose, right }: { pose: Pose; right?: boolean }) => <i className="w-shade" data-pose={pose} data-right={right || undefined} />
+export const Shade = ({ pose, right }: { pose: Pose; right?: boolean }) => <i className="w-shade" data-pose={pose} data-right={right || undefined} />
 
 /** The things in front of him move together with the ones behind. */
 function useFollow(lead: RefObject<HTMLDivElement | null>) {

@@ -37,6 +37,8 @@ function write(s: State) {
 
 let state = read()
 write(state)
+/** The real day waits here while Biscuit shows a made-up one. */
+let own: State | null = null
 /** The time as the screens show it: moved on by the beat below, and by every change. */
 let clock = now()
 
@@ -55,8 +57,18 @@ export function set(change: (s: State) => State) {
   if (next === state) return
   state = next
   clock = now()
-  write(state)
+  if (!own) write(state)
   for (const f of listeners) f()
+}
+
+/** Shows a day that is not real: nothing that happens in it is kept. Null: back to the real one. */
+export function pretend(day: State | null) {
+  if (!day && !own) return
+  const real = own ?? state
+  own = day && real
+  state = day ?? real
+  for (const f of listeners) f()
+  if (!day) newDay()
 }
 
 /** A part of the state, for a component. `pick` returns something that is already in it. */
@@ -66,7 +78,9 @@ export const useApp = <T,>(pick: (s: State) => T): T => useSyncExternalStore(sub
 addEventListener('storage', (e) => {
   if (e.key !== KEY || !e.newValue) return
   try {
-    state = clean(JSON.parse(e.newValue), dayOf(now()))
+    const next = clean(JSON.parse(e.newValue), dayOf(now()))
+    if (own) return void (own = next)
+    state = next
     for (const f of listeners) f()
   } catch {
     // half written: the next one will be whole

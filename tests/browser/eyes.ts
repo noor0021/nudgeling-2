@@ -60,6 +60,8 @@ function wrong(): string[] {
       const b = box(el)
       if (Math.min(d.right, b.right) - Math.max(d.left, b.left) > 2 && Math.min(d.bottom, b.bottom) - Math.max(d.top, b.top) > 3) out.push(`Biscuit sits on ${say(el)}`)
     }
+    // On wide windows the page lies over the picture. All of him is beside it, ears and tail as well.
+    if (document.querySelector('.world[data-wide]:not([data-scene="door"])') && dog.left < root.getBoundingClientRect().right - 1) out.push(`Biscuit stands behind the page: ${Math.round(root.getBoundingClientRect().right - dog.left)} px`)
   }
   // The button of the settings has its own place.
   const menu = document.querySelector('.menu')!
@@ -96,19 +98,21 @@ export async function calm(page: Page): Promise<string[]> {
   return found
 }
 
+/** Colours hold still, so that they can be measured. Even less movement lets them fade (base.css): the doubled :root is stronger than that. */
+export const hold = (page: Page) =>
+  page.evaluate(() => {
+    if (document.getElementById('hold')) return
+    const on = ':root:root'
+    document.head.append(Object.assign(document.createElement('style'), { id: 'hold', textContent: `${on}, ${on} *, ${on} ::before, ${on} ::after, ${on} ::backdrop { transition: none !important }` }))
+  })
 
 /** Words that hardly stand out from what is really painted behind them, sky, hills and drawings included. */
 export async function faint(page: Page): Promise<string[]> {
-  // Colours hold still while they are measured.
-  await page.evaluate(() => {
-    if (document.getElementById('hold')) return
-    const hold = Object.assign(document.createElement('style'), { id: 'hold', textContent: '*, ::before, ::after { transition: none !important }' })
-    document.head.append(hold)
-  })
+  await hold(page)
   await page.waitForTimeout(30)
   const words = await page.evaluate(() => {
     const out: { text: string; color: string; large: boolean; alpha: number; x: number; y: number; w: number; h: number }[] = []
-    const sheet = document.querySelector('dialog[open]')
+    const sheet = document.querySelector('.tour') ?? document.querySelector('dialog[open]')
     const add = (el: Element, text: string, s: CSSStyleDeclaration, b: DOMRect) => {
       if (b.width < 3 || b.height < 3 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return
       // Scrolled under the navigation, another layer, or an edge of the settings: nobody reads it there.
@@ -212,7 +216,7 @@ export const MOMENTS: Moment[] = [
   { name: 'the tiny step', hash: 'hello', tap: (p) => play(p, 2) },
   { name: 'the bone for it', hash: 'hello', tap: (p) => play(p, 3) },
   { name: 'days later', hash: 'hello', tap: (p) => play(p, 4) },
-  { name: 'the first thing', hash: 'hello', tap: (p) => play(p) },
+  { name: 'the first thing', hash: 'hello/yours' },
   { name: 'one way in', hash: (s) => `stuck/${first(s).id}`, tap: (p) => p.getByText('What if it’s bad?').click() },
   { name: 'picked', hash: 'pick', tap: (p) => button(p, 'Pick for me').click().then(() => button(p, 'Pick another').waitFor()) },
   {
@@ -265,3 +269,29 @@ export async function at(page: Page, m: Moment, base: State) {
   await page.waitForTimeout(60)
 }
 
+/** What the browser goes on with at both edges, and what is really painted there, as [red, green, blue]. */
+export async function edges(page: Page, end: 'top' | 'bottom') {
+  await page.evaluate((e) => scrollTo(0, e === 'top' ? 0 : 1e6), end)
+  await page.waitForTimeout(40)
+  const { width, height } = page.viewportSize()!
+  const line = (await page.screenshot({ clip: { x: 0, y: end === 'top' ? 0 : height - 1, width, height: 1 } })).toString('base64')
+  return page.evaluate(
+    async ({ line, end }) => {
+      const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
+      const strip = [...document.querySelectorAll<HTMLElement>(`.edge-${end}`)].filter((el) => getComputedStyle(el).display !== 'none').pop()
+      c.fillStyle = getComputedStyle(strip ?? document.documentElement).backgroundColor
+      c.fillRect(0, 0, 1, 1)
+      const says = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(line), (x) => x.charCodeAt(0))]))
+      // The very last line of a sharp screen: a page may end in the middle of a pixel.
+      const d = new OffscreenCanvas(image.width, 1).getContext('2d')!
+      d.drawImage(image, 0, end === 'top' ? 0 : 1 - image.height)
+      const px = d.getImageData(0, 0, image.width, 1).data
+      // A flower or a cloud may touch the edge. Most of the line is sky, or grass. In the settings cards end there, so what counts is beside them.
+      const paint = [0, 1, 2].map((i) => (document.querySelector('.side') ? px[4 * 5 + i] : [...px].filter((_, n) => n % 4 === i).sort((a, b) => a - b)[Math.floor(image.width / 2)]))
+      const b = strip?.getBoundingClientRect()
+      return { says, paint, off: Math.max(...says.map((v, i) => Math.abs(v - paint[i]))), fits: !b || (b.width >= innerWidth * 0.9 && b.height > 10 && (end === 'top' ? b.top === 0 : Math.abs(b.bottom - innerHeight) < 0.5)), strip: !!strip }
+    },
+    { line, end },
+  )
+}

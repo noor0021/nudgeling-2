@@ -3,6 +3,9 @@ import { set, useApp } from '../app/store.ts'
 import { biscuit, setTelling, useMouth, type Mouth } from '../world/stage.ts'
 import { clamp, onPage, still, wait } from './motion.ts'
 
+/** His mouth moves about as long as somebody needs to read it. */
+export const talkTime = (words: string) => clamp(1200, words.length * 34, 2900)
+
 /** The tail of the bubble: it leaves the edge that faces him and bends to his mouth. */
 function tail(w: number, h: number, x: number, y: number, from: number) {
   const beside = Math.max(x - w, -x) >= Math.max(y - h, -y)
@@ -63,19 +66,25 @@ function place(el: HTMLElement, m: Mouth) {
   el.querySelector('path')!.setAttribute('d', tail(el.offsetWidth, el.offsetHeight, x, y, m.x + (side === 'below' ? -56 : 60) * k - at.x))
 }
 
-/** Biscuit says something: he sits down, opens his mouth, and the bubble comes out of it. */
-export function Bubble({ children, button }: { children: string; button?: ReactNode }) {
+/**
+ * Biscuit says something: he sits down, opens his mouth, and the bubble comes out of it. In the tour
+ * `open` says when. On phones another one of him talks there, with his own `mouth`.
+ */
+export function Bubble({ children, button, mouth: other, open }: { children: string; button?: ReactNode; mouth?: Mouth | null; open?: boolean }) {
   const el = useRef<HTMLDivElement>(null)
-  const mouth = useMouth()
+  const his = useMouth()
+  const mouth = other === undefined ? his : other
   const [on, setOn] = useState(false)
 
   useLayoutEffect(() => {
+    if (open !== undefined) return
     setTelling(true)
     return () => setTelling(false)
   }, [])
   useEffect(() => {
+    if (open !== undefined) return
     let here = true
-    void Promise.all([biscuit('tell', clamp(1200, children.length * 34, 2900)), still() ? null : wait(340)]).then(() => here && setOn(true))
+    void Promise.all([biscuit('tell', talkTime(children)), still() ? null : wait(340)]).then(() => here && setOn(true))
     return () => {
       here = false
     }
@@ -100,7 +109,7 @@ export function Bubble({ children, button }: { children: string; button?: ReactN
   }, [mouth, children])
 
   return (
-    <div ref={el} className="tip" role="note" data-on={on || undefined}>
+    <div ref={el} className="tip" role="note" data-on={(open ?? on) || undefined}>
       <svg className="tip-tail" aria-hidden="true">
         <path />
       </svg>

@@ -2,6 +2,10 @@ import { useLayoutEffect, useSyncExternalStore } from 'react'
 import type { Mood, Pose } from './Biscuit.tsx'
 import type { SceneId } from './scenes.ts'
 
+/** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
+export const wide = matchMedia('(min-width: 900px), (min-width: 560px) and (max-height: 500px)')
+export const useWide = () => useSyncExternalStore((f) => (wide.addEventListener('change', f), () => wide.removeEventListener('change', f)), () => wide.matches)
+
 /**
  * What the screens tell the picture behind them. A screen says which scene it is and how Biscuit
  * feels; the picture works out how to get there from where it was.
@@ -101,3 +105,14 @@ export function setTelling(on: boolean) {
 }
 export const isTelling = () => telling
 export const useTelling = () => useSyncExternalStore(listen, isTelling)
+
+/* ---------- when he shows somebody around ---------- */
+
+/** How he is while he explains something, and where he looks. On phones another one of him does it, in front of the page. */
+export type Guide = { mood: Mood; bone: boolean; gaze: { lx: number; ly: number } | null }
+let guide: Guide | null = null
+export function setGuide(next: Guide | null) {
+  guide = next
+  for (const f of hearing) f()
+}
+export const useGuide = () => useSyncExternalStore(listen, () => guide)

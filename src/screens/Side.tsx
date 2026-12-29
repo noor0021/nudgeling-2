@@ -22,19 +22,20 @@ import { helper, openConsent, useAi } from './Ai.tsx'
 /**
  * The settings. They slide over whatever screen is there, and everything in them shows at once what
  * it does: the sky changes, he barks, a tool leaves the Toolbox. Where they are open is part of the
- * address (ui/route.ts), so the Back button of a phone closes them.
+ * address (ui/route.ts), so the Back button of a phone closes them. `tour`: Biscuit shows them. Then
+ * they lie over the page like a picture, below his paw.
  */
-export function Side() {
-  const open = useSide()
+export function Side({ tour = false }: { tour?: boolean }) {
+  const open = useSide() || tour
   // It stays for a moment after closing, to slide out.
   const [here, setHere] = useState(open)
   if (open && !here) setHere(true)
-  return here ? <Panel open={open} onGone={() => setHere(false)} /> : null
+  return here ? <Panel open={open} tour={tour} onGone={() => setHere(false)} /> : null
 }
 
 const TITLE = 'Settings · Nudgeling'
 
-function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
+function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: () => void }) {
   const el = useRef<HTMLDialogElement>(null)
   const [asking, setAsking] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -57,7 +58,7 @@ function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
     if (open) {
       const before = document.title
       document.title = TITLE
-      if (!d.open) d.showModal()
+      if (!d.open) tour ? d.show() : d.showModal()
       const part = sidePart()
       if (part) document.getElementById(`side-${part}`)?.scrollIntoView()
       // A tool that was put away took its screen with it. Then the new one has its own title already.
@@ -89,10 +90,10 @@ function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
           <Day />
           <Things onStartOver={() => setAsking(true)} />
         </div>
-        {open && (
+        {open && !tour && (
           <>
             <Toasts />
-            <Edge at="top" colour="var(--top)" again={light} late={450} />
+            <Edge at="top" colour="var(--side-top)" again={light} late={450} />
             <Edge at="bottom" colour="var(--near)" again={light} late={450} />
           </>
         )}
@@ -399,7 +400,7 @@ function Things({ onStartOver }: { onStartOver: () => void }) {
     <Group name="Your things">
       <ul className="settings card">
         <li>
-          <Action label="How it works" hint="Meet Biscuit again" onClick={() => go('hello')} />
+          <Action label="How it works" hint="Biscuit shows you everything" onClick={() => go('hello', 'around')} />
         </li>
         {phone === 'ask' && (
           <li>

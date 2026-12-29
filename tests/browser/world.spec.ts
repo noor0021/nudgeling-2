@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { button, demo, expect, PLAY, saved, silent, test, title } from './app.ts'
-import { SCREENS, to } from './eyes.ts'
+import { edges, hold, SCREENS, to } from './eyes.ts'
 
 /** Biscuit, not his friend. */
 const him = (page: Page) =>
@@ -71,7 +71,9 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], 
     await page.setViewportSize({ width, height })
     await page.goto('/?light=day#/hello')
     for (const tap of [null, ...PLAY]) {
-      if (tap) await button(page, tap).click()
+      // What comes before his own turn is the tour, which has its own tests.
+      if (tap === PLAY.at(-1)) await page.evaluate(() => (location.hash = '#/hello/yours'))
+      else if (tap) await button(page, tap).click()
       await expect(page.locator('.screen:not(.ghost) .tip[data-on]'), tap ?? 'at first').toBeVisible({ timeout: 9000 })
       await expect.poll(() => bubble(page), { message: tap ?? 'at first' }).toEqual({ near: true, inside: true, covers: [] })
     }
@@ -304,33 +306,6 @@ test('with less motion the hint is simply there, and nothing flies', async ({ pa
 
 /* ---------- a phone shows the page behind its clock and behind the bar of its browser ---------- */
 
-/** What the browser goes on with at both edges, and what is really painted there, as [red, green, blue]. */
-async function edges(page: Page, end: 'top' | 'bottom') {
-  await page.evaluate((e) => scrollTo(0, e === 'top' ? 0 : 1e6), end)
-  await page.waitForTimeout(40)
-  const { width, height } = page.viewportSize()!
-  const line = (await page.screenshot({ clip: { x: 0, y: end === 'top' ? 0 : height - 1, width, height: 1 } })).toString('base64')
-  return page.evaluate(
-    async ({ line, end }) => {
-      const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
-      const strip = [...document.querySelectorAll<HTMLElement>(`.edge-${end}`)].filter((el) => getComputedStyle(el).display !== 'none').pop()
-      c.fillStyle = getComputedStyle(strip ?? document.documentElement).backgroundColor
-      c.fillRect(0, 0, 1, 1)
-      const says = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3)
-      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(line), (x) => x.charCodeAt(0))]))
-      // The very last line of a sharp screen: a page may end in the middle of a pixel.
-      const d = new OffscreenCanvas(image.width, 1).getContext('2d')!
-      d.drawImage(image, 0, end === 'top' ? 0 : 1 - image.height)
-      const px = d.getImageData(0, 0, image.width, 1).data
-      // A flower or a cloud may touch the edge. Most of the line is sky, or grass. In the settings cards end there, so what counts is beside them.
-      const paint = [0, 1, 2].map((i) => (document.querySelector('.side') ? px[4 * 5 + i] : [...px].filter((_, n) => n % 4 === i).sort((a, b) => a - b)[Math.floor(image.width / 2)]))
-      const b = strip?.getBoundingClientRect()
-      return { says, paint, off: Math.max(...says.map((v, i) => Math.abs(v - paint[i]))), fits: !b || (b.width >= innerWidth * 0.9 && b.height > 10 && (end === 'top' ? b.top === 0 : Math.abs(b.bottom - innerHeight) < 0.5)), strip: !!strip }
-    },
-    { line, end },
-  )
-}
-
 test.describe('the colours at both edges of the window go on around the page', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   for (const light of ['day', 'evening', 'night'])
@@ -340,7 +315,7 @@ test.describe('the colours at both edges of the window go on around the page', (
         await page.setViewportSize({ width, height })
         await demo(page, 'today', (s) => s, `?demo&light=${light}`)
         // Colours change slowly. Here nobody waits for them.
-        await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important }' })
+        await hold(page)
         await page.waitForTimeout(150)
         const wrong: string[] = []
         for (const name of SCREENS) {

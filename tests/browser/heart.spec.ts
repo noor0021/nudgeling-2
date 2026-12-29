@@ -1,4 +1,4 @@
-import { breath, button, demo, expect, play, PLAY, real, saved, silent, test, title, today, twice } from './app.ts'
+import { breath, button, demo, expect, inTour, play, PLAY, real, saved, silent, test, title, today, twice } from './app.ts'
 
 test('a double tap on the first page and in the introduction is still one tap', async ({ page }) => {
   await silent(page)
@@ -15,6 +15,9 @@ test('a double tap on the first page and in the introduction is still one tap', 
     // Nor is the pile cut short, which a second tap could do on purpose.
     if (i === 1) expect(await title(page).textContent()).toBe(name)
   }
+  // And he does not leave without showing everything.
+  await expect(page.locator('.tour .tip[data-on]')).toContainText('Come along!')
+  await twice(page, inTour(page, 'Skip'))
   await expect(title(page)).toHaveText('What are you putting off?')
 })
 
@@ -135,17 +138,19 @@ test('Biscuit plays how it works: a pile, one nudge, a tiny step, a bone, and da
   await expect(dog).toHaveAttribute('data-bone')
   await expect(dog).toHaveAttribute('data-pose', 'sit')
 
-  await button(page, 'Let’s try it').click()
+  await button(page, 'Show me around').click()
+  await inTour(page, 'Skip').click()
   await expect(says).toContainText('You only have to begin it.')
   await expect(page.locator('.w-pile')).toHaveCount(0)
 })
 
 test('nobody has to wait for the play: the next tap goes on, and nothing is left behind', async ({ page }) => {
   await page.goto('/?light=evening#/hello')
-  for (let i = 0; i < 8 && (await title(page).textContent()) !== 'What are you putting off?'; i++) {
+  for (let i = 0; i < 8 && !(await page.locator('.tour').count()); i++) {
     await page.locator('.screen:not(.ghost) .btn-main').click()
     await breath(page)
   }
+  await inTour(page, 'Skip').click()
   await expect(title(page)).toHaveText('What are you putting off?')
   await expect(page.locator('.screen:not(.ghost) .tip[data-on]')).toContainText('Just one thing.')
   await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')

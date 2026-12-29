@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { beforeLeaving, currentPlace, direction, go, href, usePlace, useSide, type Route } from './ui/route.ts'
 import { leaveGhost } from './ui/motion.ts'
+import { useView } from './ui/tour.ts'
 import { say } from './ui/toast.ts'
 import { Toasts } from './ui/Toasts.tsx'
 import { chime } from './ui/sounds.ts'
@@ -35,6 +36,7 @@ import { Side } from './screens/Side.tsx'
 import { Care } from './screens/Care.tsx'
 import { AskFirst } from './screens/Ai.tsx'
 import { DemoBar } from './screens/DemoBar.tsx'
+import { Tour } from './screens/Tour.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
   door: Landing, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
@@ -54,9 +56,14 @@ export function App() {
   const asked = useApp((s) => !s.asks || energyToday(s, now()) !== null)
   const back = useApp((s) => s.back)
   const away = useApp((s) => s.away)
+  // While Biscuit shows everything, he turns the pages, and nothing in them can be touched.
+  const around = place.name === 'hello' && place.arg === 'around'
+  const view = useView()
+  const shown = around ? view : null
   // The day begins with one question, and after some days away with a hello. A tool that was put away has no screen.
-  const name: Route = place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : away.includes(place.name as ToolId) ? 'tools' : place.name
-  const key = `${name}/${(place.arg ?? '').split('~')[0]}`
+  const name: Route = shown ? shown.on : place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : away.includes(place.name as ToolId) ? 'tools' : place.name
+  const arg = shown ? shown.arg : place.arg
+  const key = `${name}/${(arg ?? '').split('~')[0]}`
   const Screen = SCREENS[name]
 
   useEffect(() => {
@@ -91,19 +98,22 @@ export function App() {
     window.scrollTo(0, 0)
     document.querySelector<HTMLElement>('.screen:not(.ghost)')?.setAttribute('data-way', String(direction()))
     if (direction() !== 0) document.querySelector<HTMLElement>('.screen:not(.ghost) h1')?.focus({ preventScroll: true })
-  }, [key])
+  }, [key, around])
 
   return (
-    <div className="app" data-demo={DEMO || undefined}>
-      <Screen key={key} arg={place.arg} />
-      <Nav at={name} />
-      {!side && <Toasts />}
-      <World />
-      <Side />
-      <Care />
-      <AskFirst />
-      {DEMO && <DemoBar />}
-    </div>
+    <>
+      <div className="app" data-demo={(DEMO && !around) || undefined} data-tour={around ? (shown?.tabs ? 'tabs' : '') : undefined} inert={around}>
+        {(shown || !around) && <Screen key={key} arg={arg} />}
+        <Nav at={name} />
+        {!side && !around && <Toasts />}
+        <World />
+        <Side tour={shown?.side} />
+        <Care />
+        <AskFirst />
+        {DEMO && !around && <DemoBar />}
+      </div>
+      {around && <Tour />}
+    </>
   )
 }
 
