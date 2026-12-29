@@ -24,23 +24,25 @@ There is also a toolbox: focus timer, study buddy, music, a place to park though
 - **No guilt, by design.** No “overdue”, no red, no streaks to break. Missed days change nothing. After some days away it says “Good to see you”.
 - **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one.
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
-- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, and day, evening and night follow your clock.
-- **Yours.** No account, no tracking, works offline, can be installed. What you write stays in your browser, unless you ask Claude.
+- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock.
+- **Biscuit explains it himself.** There is no manual. He says one short thing at the moment you need it, and never twice.
+- **Yours.** No account, no tracking, works offline, can be installed. What you write stays in your browser, unless you ask the AI.
 
 ## Where AI helps, and where it doesn’t
 
-Claude (`claude-opus-5-6`) helps in three places. Each one also works without it. Only reading a photo needs Claude.
+An AI helps in three places. Each one also works without it. Only reading a photo needs the AI.
 
-| | With Claude | Without |
+| | With the AI | Without |
 |---|---|---|
 | Empty your head | Understands a messy pile or a photo, finds dates, tells tasks from worries | Rules on the phone cut the pile into pieces |
 | Smaller, please | Four steps for exactly this task | A smaller step that fits any task |
 | I’m stuck, in your own words | Understands what is in the way, and answers to that | Eight reasons to tap |
 
+- Who answers depends on the key the server has: an open model at [Groq](https://groq.com) (`openai/gpt-oss-120b`, for photos `qwen/qwen3.8-27b`), or Claude (`claude-opus-5-6`). The app says which one, and a yes for one company is no yes for another.
 - It is **off** until someone who is 18 or older turns it on, after reading what is sent. Safe Corner, habits and the rest of the list are never sent.
 - It helps to begin. It is told never to do the homework.
-- Every answer is checked before it is shown, and labelled “From Claude, an AI. It can be wrong.” You choose what stays.
-- No key, no internet, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
+- Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
+- No key, no internet, a used-up limit, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
 - The only server code is [`api/biscuit.ts`](api/biscuit.ts). It stores nothing and never logs what anyone wrote.
 
 ## Why we chose it this way
@@ -60,7 +62,7 @@ npm run dev        # http://localhost:5180
 ```
 
 - [`/?demo`](http://localhost:5180/?demo) opens a sample day with its own storage. On wide windows it has buttons for “Next morning” and “Come back after 5 days”.
-- Claude is optional: copy `.env.example` to `.env.local` and add a key. On Vercel it is the environment variable `ANTHROPIC_API_KEY`.
+- The AI is optional: copy `.env.example` to `.env.local` and add one key, `GROQ_API_KEY` or `ANTHROPIC_API_KEY`. On Vercel it is an environment variable with the same name.
 - To put it online, import the repository on Vercel. Nothing else has to be set.
 
 ```bash
@@ -70,7 +72,7 @@ npm test             # the same, plus real browsers: Chrome and the engine of Sa
 npm run test:built   # the finished site: offline, installing, security policy
 ```
 
-The browser tests use a stand-in for Claude, so they need no key and cost nothing. They also look at every screen on 17 window sizes, and measure each word against the pixels behind it, by day and by night.
+The browser tests use a stand-in for the AI, so they need no key and cost nothing. They also look at every screen on 17 window sizes, and measure each word against the pixels behind it, by day and by night.
 
 ## How it is built
 

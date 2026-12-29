@@ -214,7 +214,7 @@ export const MOMENTS: Moment[] = [
   { name: 'the wardrobe', hash: 'bones', tap: (p) => button(p, 'Dress up').click() },
   { name: 'inviting a friend', hash: 'buddy', tap: (p) => button(p, 'Invite').click() },
   { name: 'the code', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: null } }), tap: (p) => button(p, 'Show code').click() },
-  { name: 'asking about Claude', hash: 'settings', tap: (p) => p.getByText('Help from Claude').click() },
+  { name: 'asking about the AI', hash: 'settings', tap: (p) => p.getByText('Help from an AI').click() },
   { name: 'Spotify', hash: 'music', tap: (p) => button(p, 'Connect Spotify').click() },
   { name: 'someone to talk to', hash: 'music', tap: (p) => button(p, 'Tell someone you trust.').click() },
   { name: 'breathing', hash: 'safe', tap: (p) => button(p, 'Breathe with Biscuit').click() },

@@ -12,7 +12,7 @@ import { play } from '../ui/music.ts'
 import { unlock } from '../ui/sounds.ts'
 import { say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
-import { allowed, useAi } from './Ai.tsx'
+import { allowed, helper, useAi } from './Ai.tsx'
 import { careFirst, openCare } from './Care.tsx'
 
 /** Starting is rarely about planning. First the feeling gets a name, then it gets a way in. */
@@ -80,7 +80,7 @@ export function Stuck({ arg }: { arg: string | null }) {
     } else if (a.why === 'care') openCare('care', () => void tell(true))
     else {
       choose('where')
-      say('Claude is out of reach. Here’s Biscuit’s own idea.')
+      say('The AI is out of reach. Here’s Biscuit’s own idea.')
     }
   }
 
@@ -165,7 +165,7 @@ export function Stuck({ arg }: { arg: string | null }) {
           </div>
         )}
       </Stage>
-      {heard && asked === 0 && <p className="note center by-claude">From Claude, an AI. It can be wrong.</p>}
+      {heard && asked === 0 && <p className="note center by-ai">From {helper().by}. It can be wrong.</p>}
       {why === 'later' || why === 'low' ? (
         <Button className="btn-big" onClick={() => later(tomorrow, null, 'It rests until tomorrow. So can you.')}>
           Let it rest until tomorrow

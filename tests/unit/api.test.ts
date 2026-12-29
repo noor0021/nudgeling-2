@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Server } from 'node:http'
 import { GET, POST, tidy } from '../../api/biscuit.ts'
-import { asked, standIn } from '../claude.ts'
+import { asked, standIn } from '../standin.ts'
 
 let server: Server
 const quiet = console.error
@@ -12,6 +12,8 @@ before(async () => {
   const s = await standIn()
   server = s.server
   process.env.ANTHROPIC_BASE_URL = s.url
+  process.env.GROQ_BASE_URL = `${s.url}/openai/v1`
+  delete process.env.GROQ_API_KEY
   process.env.ANTHROPIC_API_KEY = 'a-key-for-tests'
   console.error = (...x: unknown[]) => void logged.push(x.join(' '))
 })
@@ -24,16 +26,16 @@ after(() => {
 let visitor = 0
 /** Every question comes from another visitor, unless `from` says otherwise. */
 const post = (body: unknown, head: Record<string, string> = {}, from = `10.0.0.${++visitor}`) =>
-  POST(new Request('https://nudgeling.test/api/biscuit', { method: 'POST', headers: { origin: 'https://nudgeling.test', host: 'nudgeling.test', 'content-type': 'application/json', 'x-real-ip': from, ...head }, body: typeof body === 'string' ? body : JSON.stringify(body) }))
+  POST(new Request('https://nudgeling.test/api/biscuit', { method: 'POST', headers: { origin: 'https://nudgeling.test', host: 'nudgeling.test', 'content-type': 'application/json', 'x-real-ip': from, ...head }, body: typeof body === 'string' ? body : JSON.stringify(Array.isArray(body) || !body ? body : { by: 'claude', ...body }) }))
 const sort = (text: string, more = {}) => ({ ask: 'sort', text, today: '2026-12-29', weekday: 'Tuesday', ...more })
 
 test('without a key it says so, and the app uses the phone', async () => {
   const key = process.env.ANTHROPIC_API_KEY
   delete process.env.ANTHROPIC_API_KEY
-  assert.deepEqual(await GET().json(), { ready: false })
+  assert.deepEqual(await GET().json(), { ready: false, by: null })
   assert.equal((await post(sort('essay'))).status, 503)
   process.env.ANTHROPIC_API_KEY = key
-  assert.deepEqual(await GET().json(), { ready: true })
+  assert.deepEqual(await GET().json(), { ready: true, by: 'claude' })
 })
 
 test('a messy head becomes a short list', async () => {
@@ -83,6 +85,42 @@ test('whatever goes wrong, half an answer never reaches the app', async () => {
   }
   assert.ok(logged.length > 0)
   assert.equal(logged.join('\n').includes('secret'), false, 'no words of anyone in the log')
+})
+
+test('with a key of Groq an open model answers, and Claude is left alone', async (t) => {
+  process.env.GROQ_API_KEY = 'a-groq-key-for-tests'
+  t.after(() => delete process.env.GROQ_API_KEY)
+  assert.deepEqual(await GET().json(), { ready: true, by: 'groq' })
+  const groq = (body: object) => post({ ...body, by: 'groq' })
+
+  const a = await (await groq(sort('history essay for thursday, call mum'))).json()
+  assert.equal(a.tasks.length, 3)
+  const { body, headers, words } = asked.at(-1)!
+  assert.equal(headers.authorization, 'Bearer a-groq-key-for-tests')
+  assert.equal(body.model, 'openai/gpt-oss-120b')
+  assert.equal(body.response_format.json_schema.strict, true)
+  assert.equal(body.messages[0].role, 'system')
+  assert.match(words, /^Today is Tuesday 2026-12-29\.\n<words>\n/)
+  assert.ok(!JSON.stringify(body).includes('key-for-tests'))
+
+  assert.equal((await groq(sort('', { photo: { type: 'image/jpeg', data: 'aGVsbG8=' } }))).status, 200)
+  assert.equal(asked.at(-1)!.body.messages[1].content[1].image_url.url, 'data:image/jpeg;base64,aGVsbG8=')
+  assert.match(asked.at(-1)!.body.messages[0].content, /JSON schema: \{/)
+
+  assert.equal((await (await groq({ ask: 'steps', text: 'Read chapter 4' })).json()).steps.length, 4)
+  assert.equal((await (await groq({ ask: 'stuck', text: 'what if it is bad' })).json()).why, 'scared')
+  assert.deepEqual(await (await groq(sort('test-care'))).json(), { care: true })
+  for (const [word, status] of [['test-declined', 502], ['test-cut', 502], ['test-shape', 502], ['test-nonsense', 502], ['test-empty', 502], ['test-broken', 502], ['test-key', 502], ['test-busy', 429]] as const) assert.equal((await groq(sort(`secret words ${word}`))).status, status, word)
+  assert.equal(logged.join('\n').includes('secret'), false, 'no words of anyone in the log')
+})
+
+test('a yes for one company sends nothing to another', async (t) => {
+  process.env.GROQ_API_KEY = 'a-groq-key-for-tests'
+  t.after(() => delete process.env.GROQ_API_KEY)
+  const before = asked.length
+  assert.equal((await post({ ...sort('essay'), by: 'claude' })).status, 409)
+  assert.equal((await post({ ...sort('essay'), by: null })).status, 409)
+  assert.equal(asked.length, before)
 })
 
 test('only our own page may ask, and only sensible questions', async () => {

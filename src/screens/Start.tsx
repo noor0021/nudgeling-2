@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { smaller } from '../app/steps.ts'
-import { askSteps } from '../app/ask.ts'
+import { aiReady, askSteps, mayAskSoon } from '../app/ask.ts'
 import { clockFace, now } from '../app/time.ts'
 import { Button, Page, Stage, To } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
@@ -11,7 +11,7 @@ import { unlock } from '../ui/sounds.ts'
 import { offerUndo, say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
 import { Bone } from '../world/Biscuit.tsx'
-import { useAi } from './Ai.tsx'
+import { helper } from './Ai.tsx'
 import { openCare } from './Care.tsx'
 
 /** "Just 2 minutes": one task, one tiny step. Before, during and after those two minutes. */
@@ -21,10 +21,9 @@ export function Start({ arg }: { arg: string | null }) {
   const x = r.findTask(s, id)
   const mine = s.start?.task === id ? s.start : null
   const [asked, setAsked] = useState(how === 'tiny' ? 1 : 0)
-  /** steps from Claude for exactly this task, if it was allowed to help */
+  /** steps from the AI for exactly this task, if it was allowed to help */
   const [found, setFound] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
-  const ai = useAi()
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
@@ -32,6 +31,8 @@ export function Start({ arg }: { arg: string | null }) {
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
+    // Asked early, so that the first "Smaller, please" does not have to wait for it.
+    if (get().ai === 'on') void aiReady()
     return () => {
       alive.current = false
     }
@@ -67,13 +68,13 @@ export function Start({ arg }: { arg: string | null }) {
   }
   const less = async () => {
     if (busy) return
-    if (ai === 'on') {
+    if (s.ai === 'on') {
       setBusy(true)
-      const a = await askSteps(x.title, x.note, step)
+      const a = (await mayAskSoon()) ? await askSteps(x.title, x.note, step) : null
       if (!alive.current || get().start?.task === x.id) return
       setBusy(false)
-      if (a.ok) return setFound(a.value.steps)
-      if (a.why === 'care' && !x.fine) openCare('care', () => {})
+      if (a?.ok) return setFound(a.value.steps)
+      if (a?.why === 'care' && !x.fine) openCare('care', () => {})
     }
     setFound(null)
     setAsked((n) => n + 1)
@@ -168,7 +169,7 @@ export function Start({ arg }: { arg: string | null }) {
           </Button>
         </div>
       </Stage>
-      {found && <p className="note center by-claude">From Claude, an AI. It can be wrong.</p>}
+      {found && <p className="note center by-ai">From {helper().by}. It can be wrong.</p>}
       <Button className="btn-big" onClick={once(begin)}>
         {has ? 'Start 2 minutes' : 'Start and fetch a bone'}
       </Button>

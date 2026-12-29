@@ -1,22 +1,28 @@
 import Anthropic from '@anthropic-ai/sdk'
 
 /**
- * The only server code of Nudgeling. It passes one question from the app to Claude and one small,
+ * The only server code of Nudgeling. It passes one question from the app to an AI and one small,
  * checked answer back. It saves nothing and writes no words of anyone into a log. Only when a
  * visitor asked stays in memory, for up to an hour, so that nobody can ask without end.
  *
- * The key is an environment variable of the server: ANTHROPIC_API_KEY. Without it the app uses
- * the list on the phone.
+ * Who answers depends on the key among the environment variables of the server:
+ * GROQ_API_KEY: an open model at Groq, free to start. ANTHROPIC_API_KEY: Claude. Both: Groq.
+ * Without a key the app uses the list on the phone.
  */
 export const config = { maxDuration: 30 }
 
-const MODEL = 'claude-opus-5-6'
+type By = 'groq' | 'claude'
+const by = (): By | null => (process.env.GROQ_API_KEY ? 'groq' : process.env.ANTHROPIC_API_KEY ? 'claude' : null)
+
+const CLAUDE = 'claude-opus-5-6'
+/** The one for words cannot see. The one that can is a preview at Groq: if it goes away, only photos stop working. */
+const GROQ = { words: 'openai/gpt-oss-120b', photo: 'qwen/qwen3.8-27b' }
 
 type Ask = 'sort' | 'steps' | 'stuck'
 type Photo = { type: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }
-type Body = { ask: Ask; text: string; title: string; step: string; note: string; tried: string; today: string; weekday: string; photo: Photo | null }
+type Body = { ask: Ask; by: unknown; text: string; title: string; step: string; note: string; tried: string; today: string; weekday: string; photo: Photo | null }
 
-/* ---------- what Claude is told ---------- */
+/* ---------- what the AI is told ---------- */
 
 const VOICE = `You help inside Nudgeling, a gentle planner for students who find it hard to START things. A puppy called Biscuit sits with them. Your words are shown on small cards in the app.
 
@@ -87,6 +93,7 @@ function read(raw: unknown): Body | null {
   }
   const body: Body = {
     ask: r.ask,
+    by: r.by,
     text: line(r.text, MOST),
     title: line(r.title, 80),
     step: line(r.step, 90),
@@ -99,17 +106,14 @@ function read(raw: unknown): Body | null {
   return body.text || photo ? body : null
 }
 
-function question(b: Body): Anthropic.Beta.BetaContentBlockParam[] {
+function question(b: Body): string {
   const words = b.text ? `<words>\n${b.text}\n</words>` : 'There are no words, only the photo.'
-  if (b.ask === 'sort') {
-    const ask = { type: 'text' as const, text: `Today is ${b.weekday} ${b.today}.\n${words}` }
-    return b.photo ? [{ type: 'image', source: { type: 'base64', media_type: b.photo.type, data: b.photo.data } }, ask] : [ask]
-  }
+  if (b.ask === 'sort') return `Today is ${b.weekday} ${b.today}.\n${words}`
   const more = b.ask === 'steps' ? [b.note && `A detail: <words>${b.note}</words>`, b.tried && `Already tried: <words>${b.tried}</words>`] : [b.title && `The task: <words>${b.title}</words>`, b.step && `The step they were looking at: <words>${b.step}</words>`]
-  return [{ type: 'text', text: [words, ...more].filter(Boolean).join('\n') }]
+  return [words, ...more].filter(Boolean).join('\n')
 }
 
-/* ---------- checking what Claude sent ---------- */
+/* ---------- checking what came back ---------- */
 
 const say = (v: unknown, max: number) => {
   const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
@@ -167,15 +171,69 @@ function fromHere(request: Request): boolean {
   }
 }
 
+/* ---------- asking ---------- */
+
+/** The words of the answer, or what to tell the app. The log gets only the kind of trouble, never what somebody wrote. */
+type Said = { words: string } | { status: 429 | 502; error: string }
+const trouble = (kind: string | number, busy = false): Said => {
+  console.error('biscuit:', kind)
+  return busy ? { status: 429, error: 'busy' } : { status: 502, error: 'away' }
+}
+
 let client: Anthropic | null = null
-const claude = () => (client ??= new Anthropic({ timeout: 22_000, maxRetries: 1 }))
+
+async function askClaude(b: Body): Promise<Said> {
+  client ??= new Anthropic({ timeout: 22_000, maxRetries: 1 })
+  try {
+    const message = await client.beta.messages.create({
+      model: CLAUDE,
+      max_tokens: 4000,
+      // If the model declines because it misread something harmless, a second one has a look.
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: SHAPE[b.ask] } },
+      system: PROMPT[b.ask],
+      messages: [{ role: 'user', content: [...(b.photo ? [{ type: 'image' as const, source: { type: 'base64' as const, media_type: b.photo.type, data: b.photo.data } }] : []), { type: 'text', text: question(b) }] }],
+    })
+    // Declined, cut off or out of shape: no answer is better than half of one.
+    if (message.stop_reason !== 'end_turn') return { status: 502, error: message.stop_reason ?? 'none' }
+    return { words: message.content.flatMap((c) => (c.type === 'text' ? [c.text] : [])).join('') }
+  } catch (e) {
+    return trouble(e instanceof Anthropic.APIError ? (e.status ?? 'network') : 'unknown', e instanceof Anthropic.RateLimitError)
+  }
+}
+
+async function askGroq(b: Body): Promise<Said> {
+  const seeing = b.photo !== null
+  // The one that can see does not keep to a form by itself, so the form is part of the question.
+  const system = seeing ? `${PROMPT[b.ask]}\n\nAnswer with one JSON object and nothing else, in the form of this JSON schema: ${JSON.stringify(SHAPE[b.ask])}` : PROMPT[b.ask]
+  const how = seeing
+    ? { model: GROQ.photo, reasoning_effort: 'none', response_format: { type: 'json_object' } }
+    : { model: GROQ.words, reasoning_effort: 'low', include_reasoning: false, response_format: { type: 'json_schema', json_schema: { name: b.ask, strict: true, schema: SHAPE[b.ask] } } }
+  const content = b.photo ? [{ type: 'text', text: question(b) }, { type: 'image_url', image_url: { url: `data:${b.photo.type};base64,${b.photo.data}` } }] : question(b)
+  try {
+    const r = await fetch(`${process.env.GROQ_BASE_URL ?? 'https://api.groq.com/openai/v1'}/chat/completions`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...how, temperature: 0.5, max_completion_tokens: 1800, messages: [{ role: 'system', content: system }, { role: 'user', content }] }),
+      signal: AbortSignal.timeout(22_000),
+    })
+    if (!r.ok) return trouble(r.status, r.status === 429)
+    const choice = (await r.json())?.choices?.[0]
+    if (choice?.finish_reason !== 'stop') return { status: 502, error: String(choice?.finish_reason ?? 'none') }
+    return { words: String(choice.message?.content ?? '') }
+  } catch (e) {
+    return trouble(e instanceof Error && e.name === 'TimeoutError' ? 'slow' : 'network')
+  }
+}
 
 export function GET(): Response {
-  return reply(200, { ready: Boolean(process.env.ANTHROPIC_API_KEY) })
+  return reply(200, { ready: by() !== null, by: by() })
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!process.env.ANTHROPIC_API_KEY) return reply(503, { error: 'off' })
+  const helper = by()
+  if (!helper) return reply(503, { error: 'off' })
   if (!fromHere(request)) return reply(403, { error: 'origin' })
   if (Number(request.headers.get('content-length') ?? 0) > MOST_PHOTO + 20_000) return reply(413, { error: 'big' })
   const who = (request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for') ?? 'someone').split(',')[0].trim()
@@ -188,27 +246,16 @@ export async function POST(request: Request): Promise<Response> {
     body = null
   }
   if (!body) return reply(400, { error: 'words' })
+  // The yes was for one company. Nobody's words go to another one.
+  if (body.by !== helper) return reply(409, { error: 'other' })
 
+  const said = await (helper === 'groq' ? askGroq : askClaude)(body)
+  if ('error' in said) return reply(said.status, { error: said.error })
   try {
-    const message = await claude().beta.messages.create({
-      model: MODEL,
-      max_tokens: 4000,
-      // If the model declines because it misread something harmless, a second one has a look.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SHAPE[body.ask] } },
-      system: PROMPT[body.ask],
-      messages: [{ role: 'user', content: question(body) }],
-    })
-    // Declined, cut off or out of shape: no answer is better than half of one.
-    if (message.stop_reason !== 'end_turn') return reply(502, { error: message.stop_reason ?? 'none' })
-    const words = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    const answer = tidy(body.ask, JSON.parse(words))
+    const answer = tidy(body.ask, JSON.parse(said.words))
     return answer ? reply(200, answer) : reply(502, { error: 'empty' })
-  } catch (e) {
-    // Only what kind of trouble it was. Never what somebody wrote.
-    const kind = e instanceof Anthropic.APIError ? `${e.status ?? 'network'}` : e instanceof SyntaxError ? 'shape' : 'unknown'
-    console.error('biscuit:', kind)
-    return e instanceof Anthropic.RateLimitError ? reply(429, { error: 'busy' }) : reply(502, { error: 'away' })
+  } catch {
+    trouble('shape')
+    return reply(502, { error: 'away' })
   }
 }

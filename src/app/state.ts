@@ -64,8 +64,10 @@ export type State = {
   helped: Partial<Record<Why, number>>
   wears: string | null
   sounds: boolean
-  /** asking Claude: not asked yet, allowed, or turned down */
+  /** help from an AI: not asked yet, allowed, or turned down */
   ai: 'new' | 'on' | 'off'
+  /** whom the yes was for */
+  aiBy: 'groq' | 'claude' | null
   /** hints already shown */
   tips: string[]
   /** only in the demo: how far its clock is ahead */
@@ -109,6 +111,7 @@ export const fresh = (today: string): State => ({
   wears: null,
   sounds: true,
   ai: 'new',
+  aiBy: null,
   tips: [],
   ahead: 0,
 })
@@ -217,6 +220,7 @@ export function clean(raw: unknown, today: string): State {
     wears: text(raw.wears, 20) || null,
     sounds: raw.sounds !== false,
     ai: oneOf(raw.ai, ['new', 'on', 'off'] as const) ?? 'new',
+    aiBy: oneOf(raw.aiBy, ['groq', 'claude'] as const) ?? null,
     tips: texts(raw.tips, 40, 20),
     ahead: count(raw.ahead, 1e13),
   }

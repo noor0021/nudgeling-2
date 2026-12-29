@@ -11,16 +11,22 @@ type Api = typeof import('./api/biscuit.ts')
 const api = (): Plugin => {
   const answer =
     (load: () => Promise<Api>): Connect.NextHandleFunction =>
-    async (req, res) => {
-      const { GET, POST } = await load()
-      const parts: Buffer[] = []
-      for await (const part of req) parts.push(part as Buffer)
-      const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])))
-      const url = `http://${req.headers.host}/api/biscuit`
-      const reply = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : GET()
-      res.statusCode = reply.status
-      reply.headers.forEach((v, k) => res.setHeader(k, v))
-      res.end(Buffer.from(await reply.arrayBuffer()))
+    async (req, res, next) => {
+      try {
+        const { GET, POST } = await load()
+        const parts: Buffer[] = []
+        for await (const part of req) parts.push(part as Buffer)
+        const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])))
+        const url = `http://${req.headers.host}/api/biscuit`
+        const reply = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : GET()
+        res.statusCode = reply.status
+        reply.headers.forEach((v, k) => res.setHeader(k, v))
+        res.end(Buffer.from(await reply.arrayBuffer()))
+      } catch (e) {
+        // Someone left in the middle of a question: nobody waits for an answer, and the server goes on.
+        if (!req.complete) return void res.destroy()
+        next(e)
+      }
     }
   return {
     name: 'api',
@@ -63,7 +69,7 @@ const finish = (): Plugin => {
 
 export default defineConfig(({ mode }) => {
   // The key stays on the server: only names that start with VITE_ ever reach the page.
-  Object.assign(process.env, loadEnv(mode, process.cwd(), 'ANTHROPIC_'), process.env)
+  Object.assign(process.env, loadEnv(mode, process.cwd(), ['GROQ_', 'ANTHROPIC_']), process.env)
   return {
     plugins: [react(), api(), finish()],
     server: { port: Number(process.env.PORT ?? 5180), strictPort: true },

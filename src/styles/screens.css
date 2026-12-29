@@ -93,7 +93,7 @@
 .after { margin-top: 10px }
 .earned { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; margin-top: 14px; font-weight: 700; font-size: .9375rem; animation: earned .6s var(--spring) .9s both }
 @keyframes earned { from { opacity: 0; transform: translateY(10px) } }
-.by-claude { margin-bottom: 10px }
+.by-ai { margin-bottom: 10px }
 
 /* ---------- the collection (4) ---------- */
 .s-bones { --top: 55 }

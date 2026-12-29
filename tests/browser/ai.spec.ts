@@ -1,9 +1,9 @@
 import { button, expect, real, saved, test, title } from './app.ts'
 
-const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const })
+const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const, aiBy: 'claude' as const })
 const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
 
-test('Claude is asked for only after a clear yes', async ({ page }) => {
+test('an AI is asked only after a clear yes', async ({ page }) => {
   let sent = 0
   page.on('request', (r) => r.method() === 'POST' && r.url().includes('/api/') && sent++)
   await real(page, 'empty')
@@ -22,7 +22,7 @@ test('Claude is asked for only after a clear yes', async ({ page }) => {
   await expect(page.locator('.task')).toHaveCount(2)
   await expect(page.locator('.task').first()).toContainText('About the harbour')
   const s = await saved(page)
-  expect(s.ai).toBe('on')
+  expect([s.ai, s.aiBy]).toEqual(['on', 'claude'])
   expect(s.tasks[0].steps[0]).toBe('Open a document and type the title')
   expect(s.thoughts.map((x) => x.text)).toEqual(['I never answered Sam'])
 })
@@ -45,7 +45,7 @@ test('a no is a no: the phone sorts it, and nothing is sent, now or later', asyn
 })
 
 for (const trouble of ['declined', 'cut', 'shape', 'nonsense', 'busy', 'broken'])
-  test(`when Claude is ${trouble}, the phone takes over`, async ({ page }) => {
+  test(`when the AI is ${trouble}, the phone takes over`, async ({ page }) => {
     await real(page, 'empty', on)
     await page.getByLabel('What’s in there?').fill(`call mum, buy milk, test-${trouble}`)
     await button(page, 'Sort it for me').click()
@@ -54,7 +54,7 @@ for (const trouble of ['declined', 'cut', 'shape', 'nonsense', 'busy', 'broken']
     await expect(page.locator('.found-one').first()).toContainText('Call mum')
   })
 
-test('at one in the morning it is still tonight, for Claude too', async ({ page }) => {
+test('at one in the morning it is still tonight, for the AI too', async ({ page }) => {
   let body: Record<string, string> = {}
   page.on('request', (r) => r.method() === 'POST' && (body = r.postDataJSON()))
   await page.clock.setFixedTime(new Date('2027-01-01T01:00:00'))
@@ -79,7 +79,7 @@ test('a slow answer shows that Biscuit is busy, and leaving is fine', async ({ p
 
 test('when it takes long, nobody has to wait', async ({ page }) => {
   await page.route('**/api/biscuit', async (r) => {
-    if (r.request().method() === 'GET') return r.fulfill({ json: { ready: true } })
+    if (r.request().method() === 'GET') return r.fulfill({ json: { ready: true, by: 'claude' } })
     await new Promise((done) => setTimeout(done, 12_000))
     await r.abort().catch(() => {})
   })
@@ -91,7 +91,7 @@ test('when it takes long, nobody has to wait', async ({ page }) => {
   await expect(page.locator('.found-one')).toHaveCount(2)
 })
 
-test('a reason can still be tapped while Claude thinks, and a late answer changes nothing', async ({ page }) => {
+test('a reason can still be tapped while the AI thinks, and a late answer changes nothing', async ({ page }) => {
   await real(page, 'stuck/a', (s) => on({ ...s, tasks: [ONE] }))
   await page.getByLabel('Or in your own words').fill('test-slow')
   await button(page, 'Tell Biscuit').click()
@@ -126,7 +126,7 @@ test('a photo of a worksheet goes along, made small first', async ({ page }) => 
   expect(body.photo!.data.length).toBeLessThan(700_000)
 })
 
-test('in your own words: Claude understands what is in the way', async ({ page }) => {
+test('in your own words: the AI understands what is in the way', async ({ page }) => {
   await real(page, 'today', (s) => on({ ...s, tasks: [{ id: 'a', title: 'History essay', note: '', steps: ['Open the file'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }] }))
   await page.locator('.task-main').click()
   await button(page, 'I’m stuck').click()
@@ -151,7 +151,7 @@ test('smaller steps that fit this very task, and the old ones wait behind them',
   await expect(step).toHaveText('Put the book on the desk')
   await expect(page.getByText('From Claude, an AI. It can be wrong.')).toBeVisible()
   // Only this one task was sent, and the step that was too much.
-  expect(body).toEqual({ ask: 'steps', text: 'Read chapter 4', note: '', tried: 'Open the book' })
+  expect(body).toEqual({ ask: 'steps', by: 'claude', text: 'Read chapter 4', note: '', tried: 'Open the book' })
   // Looking changes nothing. Starting does.
   expect((await saved(page)).tasks[0].steps).toEqual(['Open the book', 'Read a page'])
   await button(page, 'Start and fetch a bone').click()
@@ -162,7 +162,18 @@ test('smaller steps that fit this very task, and the old ones wait behind them',
   await expect(step).toHaveText('Open it anywhere')
 })
 
-test('without Claude the phone finds a smaller step, and sends nothing', async ({ page }) => {
+test('a very quick tap waits a moment for the server, instead of missing the AI', async ({ page }) => {
+  await page.route('**/api/biscuit', async (r) => {
+    if (r.request().method() === 'GET') await new Promise((done) => setTimeout(done, 900))
+    await r.fallback()
+  })
+  await real(page, 'start/a', (s) => on({ ...s, tasks: [ONE] }))
+  await button(page, 'Smaller, please').click()
+  await expect(button(page, 'Thinking…')).toBeDisabled()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Put the book on the desk')
+})
+
+test('without the AI the phone finds a smaller step, and sends nothing', async ({ page }) => {
   let sent = 0
   page.on('request', (r) => r.method() === 'POST' && sent++)
   await real(page, 'start/a', (s) => ({ ...s, tasks: [ONE] }))
@@ -172,16 +183,16 @@ test('without Claude the phone finds a smaller step, and sends nothing', async (
 })
 
 for (const trouble of ['declined', 'broken', 'nonsense'])
-  test(`a smaller step comes from the phone when Claude is ${trouble}`, async ({ page }) => {
+  test(`a smaller step comes from the phone when the AI is ${trouble}`, async ({ page }) => {
     await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: `Read test-${trouble}` }] }))
     await button(page, 'Smaller, please').click()
     await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sit down where you would do it')
     await expect(page.getByText('From Claude')).toHaveCount(0)
   })
 
-test('nobody has to wait: starting while Claude still thinks keeps the step on the card', async ({ page }) => {
+test('nobody has to wait: starting while the AI still thinks keeps the step on the card', async ({ page }) => {
   await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: 'Read test-slow' }] }))
-  // With the keyboard: the focus stays where it is while Claude thinks. (Safari never focuses a button on a click.)
+  // With the keyboard: the focus stays where it is while the AI thinks. (Safari never focuses a button on a click.)
   await button(page, 'Smaller, please').focus()
   await page.keyboard.press('Enter')
   await expect(button(page, 'Thinking…')).toBeDisabled()
@@ -195,7 +206,7 @@ test('nobody has to wait: starting while Claude still thinks keeps the step on t
 
 test('it can be turned off again in the settings', async ({ page }) => {
   await real(page, 'settings', on)
-  const help = page.getByRole('switch', { name: /Help from Claude/ })
+  const help = page.getByRole('switch', { name: /Help from an AI/ })
   await expect(help).toHaveAttribute('aria-checked', 'true')
   await help.click()
   expect((await saved(page)).ai).toBe('off')
@@ -203,4 +214,25 @@ test('it can be turned off again in the settings', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Shall Claude help?' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(help).toHaveAttribute('aria-checked', 'false')
+})
+
+test('with Groq the app names Groq, and a yes for Claude does not count for it', async ({ page }) => {
+  const sent: Record<string, unknown>[] = []
+  await page.route('**/api/biscuit', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { ready: true, by: 'groq' } })
+    sent.push(r.request().postDataJSON())
+    return r.fulfill({ json: { care: false, tasks: [{ title: 'Call mum', step: 'Find her name in your phone', note: '', due: null }], thoughts: [], say: 'One small call.' } })
+  })
+  await real(page, 'empty', on)
+  await expect(page.getByText('Nothing is sent before you say so.')).toBeVisible()
+  await page.getByLabel('What’s in there?').fill('call mum')
+  await button(page, 'Sort it for me').click()
+  const ask = page.getByRole('dialog', { name: 'Shall an AI help?' })
+  await expect(ask).toContainText('sent to Groq')
+  await expect(ask).not.toContainText('Claude')
+  expect(sent).toHaveLength(0)
+  await ask.getByRole('button', { name: 'I’m 18 or older, turn it on' }).click()
+  await expect(page.getByText('Sorted by an AI at Groq. It can be wrong')).toBeVisible()
+  expect(sent.map((x) => x.by)).toEqual(['groq'])
+  expect((await saved(page)).aiBy).toBe('groq')
 })

@@ -1,6 +1,6 @@
 /**
  * A first step for the things students put off, found on the phone itself. It answers at once,
- * without the internet, and stands in whenever Claude is off, slow or not needed.
+ * without the internet, and stands in whenever the AI is off, slow or not needed.
  *
  * Every first step is something the hands can do in under two minutes, with nothing to decide.
  */

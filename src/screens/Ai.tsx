@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { aiKnown, aiReady, mayAsk } from '../app/ask.ts'
+import { aiKnown, aiReady, aiWish, mayAsk, type By } from '../app/ask.ts'
 import { get, set, useApp } from '../app/store.ts'
 import { Button, Sheet } from '../ui/kit.tsx'
 
@@ -11,10 +11,32 @@ let asking: ((yes: boolean) => void) | null = null
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((f) => f())
 
-/** Answers whether Claude may be asked now, after asking the person if that was never settled. */
+const CAN = 'It can sort a messy pile, find smaller steps, and understand what is in the way.'
+/** What people are told. It has to be true for whoever answers. */
+const WHO: Record<By, { ask: string; what: string; sent: string; name: string; by: string }> = {
+  groq: {
+    ask: 'Shall an AI help?',
+    what: `It is an open model that runs at Groq, a company in the USA. ${CAN}`,
+    sent: 'Groq. They don’t train on it. They may store it for up to 30 days, to find errors and misuse.',
+    name: 'An AI',
+    by: 'an AI at Groq',
+  },
+  claude: {
+    ask: 'Shall Claude help?',
+    what: `Claude is an AI made by Anthropic. ${CAN}`,
+    sent: 'Anthropic. They don’t train on it and delete it within 30 days, unless a safety rule or the law needs it longer.',
+    name: 'Claude',
+    by: 'Claude, an AI',
+  },
+}
+export const helper = () => WHO[aiKnown() ?? 'claude']
+
+/** Answers whether the AI may be asked now, after asking the person if that was never settled. */
 export async function allowed(): Promise<boolean> {
-  if (get().ai === 'off' || !(await aiReady())) return false
-  if (get().ai === 'on') return mayAsk()
+  if (get().ai === 'off') return false
+  const by = await aiReady()
+  if (!by) return false
+  if (aiWish(get(), by) === 'on') return mayAsk()
   return new Promise((done) => {
     asking = done
     tell()
@@ -32,16 +54,17 @@ export function AskFirst() {
   const open = useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => asking)
   if (!open) return null
   const answer = (ai: 'on' | 'off' | null) => {
-    if (ai) set((s) => ({ ...s, ai }))
+    if (ai) set((s) => ({ ...s, ai, aiBy: aiKnown() }))
     asking = null
     tell()
     open(ai === 'on')
   }
+  const { ask, what, sent } = helper()
   return (
-    <Sheet title="Shall Claude help?" onClose={() => answer(null)}>
-      <p>Claude is an AI made by Anthropic. It can sort a messy pile, find smaller steps, and understand what is in the way.</p>
+    <Sheet title={ask} onClose={() => answer(null)}>
+      <p>{what}</p>
       <ul className="facts">
-        <li>What you type for it, or the one task you ask about, is sent to Anthropic. They don’t train on it and delete it within 30 days, unless a safety rule or the law needs it longer.</li>
+        <li>What you type for it, or the one task you ask about, is sent to {sent}</li>
         <li>Your Safe Corner, your habits and the rest of your list are never sent.</li>
         <li>It can be wrong. You always have the last word.</li>
         <li>Please leave out full names, addresses and secrets.</li>
@@ -59,10 +82,10 @@ export function AskFirst() {
 
 /** For small print: who does the thinking on this screen. */
 export function useAi(): 'on' | 'new' | 'off' | 'none' {
-  const wish = useApp((s) => s.ai)
-  const [ready, setReady] = useState(aiKnown())
+  const wish = useApp((s) => aiWish(s, aiKnown()))
+  const [by, setBy] = useState(aiKnown())
   useEffect(() => {
-    if (wish !== 'off') void aiReady().then(setReady)
+    if (wish !== 'off') void aiReady().then(setBy)
   }, [wish])
-  return ready ? wish : 'none'
+  return by ? wish : 'none'
 }

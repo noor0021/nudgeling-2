@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import { expect, test, type Page } from '@playwright/test'
 
 const SCREENS = ['energy', 'today', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
@@ -52,14 +53,14 @@ test('a script or a page from elsewhere is not let in', async ({ page }) => {
   expect(ran).toEqual({ intruder: false, out: 'blocked' })
 })
 
-test('Claude answers through the finished server function', async ({ page }) => {
+test('the AI answers through the finished server function', async ({ page }) => {
   await page.goto('/')
   const answer = await page.evaluate(async () => {
     const ready = await fetch('/api/biscuit').then((r) => r.json())
-    const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ask: 'steps', title: 'History essay', text: 'History essay', today: '2026-12-29', weekday: 'Tuesday' }) })
+    const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ask: 'steps', by: ready.by, title: 'History essay', text: 'History essay', today: '2026-12-29', weekday: 'Tuesday' }) })
     return { ready, status: r.status, body: await r.json() }
   })
-  expect(answer.ready).toEqual({ ready: true })
+  expect(answer.ready).toEqual({ ready: true, by: 'claude' })
   expect(answer.status).toBe(200)
   expect(answer.body.steps).toHaveLength(4)
 })
@@ -120,9 +121,21 @@ test('the pictures it names are there, in the size it says', async ({ page, requ
   expect((await request.get('/icon.svg')).headers()['content-type']).toContain('svg')
 })
 
-test('the key and the words for Claude stay on the server', () => {
+test('someone who leaves in the middle of a question does not stop the server', async ({ baseURL }) => {
+  const { hostname, port, host } = new URL(baseURL!)
+  await new Promise<void>((done) => {
+    const line = connect(Number(port), hostname, () => {
+      line.write(`POST /api/biscuit HTTP/1.1\r\nHost: ${host}\r\nOrigin: ${baseURL}\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{"ask":"steps"`)
+      setTimeout(() => line.destroy(), 150)
+    })
+    line.on('close', () => setTimeout(done, 300))
+  })
+  expect(await (await fetch(`${baseURL}/api/biscuit`)).json()).toEqual({ ready: true, by: 'claude' })
+})
+
+test('the key and the words for the AI stay on the server', () => {
   const list = JSON.parse(readFileSync('dist/sw.js', 'utf8').match(/const FILES = (\[.*\])/)![1]) as string[]
   const script = list.find((f) => f.endsWith('.js'))!
   const text = readFileSync(`dist${script}`, 'utf8')
-  for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'You help inside Nudgeling', 'claude-opus']) expect(text).not.toContain(secret)
+  for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'GROQ', 'You help inside Nudgeling', 'claude-opus', 'gpt-oss']) expect(text).not.toContain(secret)
 })

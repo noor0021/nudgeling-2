@@ -9,7 +9,7 @@ import { offerUndo, say } from '../ui/toast.ts'
 import { stop } from '../ui/music.ts'
 import { bark, unlock } from '../ui/sounds.ts'
 import { install, useInstall } from '../ui/install.ts'
-import { openConsent, useAi } from './Ai.tsx'
+import { helper, openConsent, useAi } from './Ai.tsx'
 
 export function Settings() {
   const sounds = useApp((s) => s.sounds)
@@ -59,12 +59,12 @@ export function Settings() {
           {ai === 'none' ? (
             <div className="setting">
               <span>
-                <b>Help from Claude</b>
+                <b>Help from an AI</b>
                 <span className="note">Not reachable right now. Biscuit does it all on your phone.</span>
               </span>
             </div>
           ) : (
-            <Switch on={ai === 'on'} label="Help from Claude" hint="An AI that sorts, shrinks and listens. Off unless you say so" onChange={(on) => (on ? void openConsent() : set((s) => ({ ...s, ai: 'off' })))} />
+            <Switch on={ai === 'on'} label="Help from an AI" hint={`${helper().name === 'Claude' ? 'Claude' : 'It'} sorts, shrinks and listens. Off unless you say so`} onChange={(on) => (on ? void openConsent() : set((s) => ({ ...s, ai: 'off' })))} />
           )}
         </li>
         <li>

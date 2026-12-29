@@ -10,18 +10,18 @@ import { Button, Page, Stage } from '../ui/kit.tsx'
 import { go } from '../ui/route.ts'
 import { say } from '../ui/toast.ts'
 import { shrink } from '../ui/photo.ts'
-import { allowed, useAi } from './Ai.tsx'
+import { allowed, helper, useAi } from './Ai.tsx'
 import { careFirst, openCare } from './Care.tsx'
 import { forWhen } from './Today.tsx'
 import { biscuit } from '../world/stage.ts'
 
-type Found = Sorted & { by: 'claude' | 'phone' }
+type Found = Sorted & { by: 'ai' | 'phone' }
 type Photo = { type: string; data: string; url: string }
 
 /** What was typed survives a look at another screen, but never a closed tab. */
 let kept = ''
 
-/** Everything out of the head at once. Biscuit (or Claude, if allowed) makes a short list of it. */
+/** Everything out of the head at once. Biscuit (or an AI, if allowed) makes a short list of it. */
 export function Empty() {
   const [text, setText] = useState(kept)
   const [photo, setPhoto] = useState<Photo | null>(null)
@@ -30,7 +30,7 @@ export function Empty() {
   const [left, setLeft] = useState<Set<number>>(new Set())
   const field = useRef<HTMLTextAreaElement>(null)
   const alive = useRef(true)
-  /** ends the wait for Claude, when it takes long */
+  /** ends the wait for the AI, when it takes long */
   const enough = useRef<() => void>(() => {})
   const [slow, setSlow] = useState(false)
   const ai = useAi()
@@ -52,15 +52,15 @@ export function Empty() {
   }
 
   const sort = async (meant: boolean) => {
-    const withClaude = !meant && (await allowed())
+    const withAi = !meant && (await allowed())
     if (!alive.current) return
     setBusy(true)
     let answer: Found | null = null
-    if (withClaude) {
+    if (withAi) {
       const waited = new Promise<{ ok: false; why: 'away' }>((done) => (enough.current = () => done({ ok: false, why: 'away' })))
       const a = await Promise.race([askSort(text, photo ? { type: photo.type, data: photo.data } : undefined), waited])
       if (!alive.current) return
-      if (a.ok) answer = { ...a.value, by: 'claude' }
+      if (a.ok) answer = { ...a.value, by: 'ai' }
       else if (a.why === 'care') {
         setBusy(false)
         return openCare('care', () => void sort(true))
@@ -70,7 +70,7 @@ export function Empty() {
       }
     } else if (photo && !text.trim()) {
       setBusy(false)
-      return say('A photo needs Claude’s help. You can also type a few words.')
+      return say('A photo needs the AI’s help. You can also type a few words.')
     }
     if (!answer) {
       // Biscuit has a good sniff at it. Long enough to see, short enough not to wait.
@@ -155,7 +155,7 @@ export function Empty() {
         <Button look="text" onClick={() => setFound(null)}>
           Back to my words
         </Button>
-        <p className="note center">{found.by === 'claude' ? 'Sorted by Claude, an AI. It can be wrong: tap away what doesn’t fit.' : 'Sorted on your phone. Tap away what doesn’t fit.'}</p>
+        <p className="note center">{found.by === 'ai' ? `Sorted by ${helper().by}. It can be wrong: tap away what doesn’t fit.` : 'Sorted on your phone. Tap away what doesn’t fit.'}</p>
         <Stage />
       </Page>
     )
@@ -185,7 +185,7 @@ export function Empty() {
         </Button>
       )}
       <p className="note center gap-s" role="status">
-        {ai === 'on' ? 'Claude helps with this. You choose what stays.' : ai === 'new' ? 'Nothing is sent before you say so.' : 'This happens on your phone.'}
+        {ai === 'on' ? `${helper().name} helps with this. You choose what stays.` : ai === 'new' ? 'Nothing is sent before you say so.' : 'This happens on your phone.'}
       </p>
       <Stage>
         {(ai === 'on' || ai === 'new') && !photo && !busy && (

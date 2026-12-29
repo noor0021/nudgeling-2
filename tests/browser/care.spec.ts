@@ -16,7 +16,7 @@ for (const [where, field, press] of [
   ['dump', 'New thought', 'Park it'],
 ] as const)
   test(`people first: ${where}`, async ({ page }) => {
-    await real(page, where, (s) => ({ ...s, ai: 'on' }))
+    await real(page, where, (s) => ({ ...s, ai: 'on', aiBy: 'claude' }))
     if (where === 'hello') {
       await button(page, 'Hi, Biscuit').click()
       await button(page, 'Let’s try it').click()
@@ -36,7 +36,7 @@ for (const [where, field, press] of [
 const ONE = { id: 'a', title: 'Kill them with my presentation', note: '', steps: ['Open the slides', 'Read one'], at: 0, done: null, by: null, rests: null, moment: null, fine: true }
 
 test('a task that only sounds heavy is helped by the phone, and still never sent', async ({ page }) => {
-  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', tasks: [ONE] }))
+  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', aiBy: 'claude', tasks: [ONE] }))
   await button(page, 'Smaller, please').click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Sit down where you would do it')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -47,13 +47,13 @@ test('a task that only sounds heavy is helped by the phone, and still never sent
 })
 
 test('heavy words in a first step stay on the phone too', async ({ page }) => {
-  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', tasks: [{ ...ONE, title: 'Essay', steps: [HEAVY], fine: false }] }))
+  await real(page, 'start/a', (s) => ({ ...s, ai: 'on', aiBy: 'claude', tasks: [{ ...ONE, title: 'Essay', steps: [HEAVY], fine: false }] }))
   await button(page, 'Smaller, please').click()
   await expect(page.getByRole('dialog', { name: 'That sounds really heavy' })).toBeVisible()
 })
 
 test('it can be wrong: then the words mean what they mean', async ({ page }) => {
-  await real(page, 'task/new', (s) => ({ ...s, ai: 'on' }))
+  await real(page, 'task/new', (s) => ({ ...s, ai: 'on', aiBy: 'claude' }))
   await page.getByLabel('What is it?').fill('Kill them with my presentation')
   await button(page, 'Add it').click()
   await button(page, 'I meant something else').click()
