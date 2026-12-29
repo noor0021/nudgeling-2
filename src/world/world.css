@@ -7,6 +7,10 @@
   contain: layout paint;
 }
 .world[data-wide] { position: fixed }
+/* only Safari looks at these: Edge.tsx */
+.edge { position: fixed; z-index: 40; left: 0; right: 0; height: 12px; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent) }
+.edge-top { top: 0 }
+.edge-bottom { bottom: 0 }
 .world > * { position: absolute }
 
 .w-sky { inset: 0; background: var(--sky); transition: background-color .7s ease }

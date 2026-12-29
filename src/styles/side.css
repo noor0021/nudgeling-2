@@ -1,6 +1,8 @@
 /* ---------- the settings: a sidebar over the screen, with a piece of the world on top ---------- */
 .side {
   --sky: #eaf4f8;
+  /* the first line of its sky */
+  --top: var(--sky);
   --far: #dcebd9;
   --near: #c9dfc8;
   --sun: #f8e3a1;
@@ -29,8 +31,8 @@
 .side::backdrop { background: rgb(61 64 91 / 0); transition: background-color .22s, overlay .28s allow-discrete, display .28s allow-discrete }
 .side[open]::backdrop { background: rgb(61 64 91 / .34); transition-duration: .36s }
 @starting-style { .side[open]::backdrop { background: rgb(61 64 91 / 0) } }
-[data-light='evening'] .side { --sky: #f2dcd3; --far: #ccd0be; --near: #afc2ac; --sun: #f9bd83; --halo: #fcd9b0 }
-[data-light='night'] .side { --sky: #414670; --far: #4e6a7d; --near: #3f5b6b; --sun: #fdf6dc; --halo: #6a6c9c; color: #fffdf8 }
+[data-light='evening'] .side { --sky: #f2dcd3; --top: color-mix(in srgb, #a492d6 62%, var(--sky)); --far: #ccd0be; --near: #afc2ac; --sun: #f9bd83; --halo: #fcd9b0 }
+[data-light='night'] .side { --sky: #414670; --top: color-mix(in srgb, #1e214e 50%, var(--sky)); --far: #4e6a7d; --near: #3f5b6b; --sun: #fdf6dc; --halo: #6a6c9c; color: #fffdf8 }
 
 .side-top { position: absolute; z-index: 1; inset: 0 0 auto; height: calc(140px + env(safe-area-inset-top)); pointer-events: none }
 .side-top > * { position: absolute }
@@ -109,7 +111,7 @@
   @starting-style { .side[open] { transform: translateX(calc(-100% - 20px)) } }
   .side[open]::backdrop { background: rgb(61 64 91 / .12) }
   @starting-style { .side[open]::backdrop { background: rgb(61 64 91 / 0) } }
-  .side-dog { display: none }
+  .side-dog, .side .edge { display: none }
   .side-sun { right: 40px; bottom: 28px }
 }
 @media (max-height: 500px) {

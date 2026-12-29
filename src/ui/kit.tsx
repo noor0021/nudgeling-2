@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, t
 import { back, go, href, type Address, type Route } from './route.ts'
 import { leaveFrom } from './motion.ts'
 import { useWorld, type Look } from '../world/stage.ts'
+import { Edge } from '../world/Edge.tsx'
 import type { SceneId } from '../world/scenes.ts'
 
 /* The parts every screen is made of. */
@@ -226,6 +227,8 @@ export function Sheet({ title, onClose, children, className = '' }: { title: str
         </div>
         {children}
       </div>
+      <Edge at="top" colour="color-mix(in srgb, #3d405b 34%, var(--around))" late={300} />
+      <Edge at="bottom" colour="var(--paper)" late={430} />
     </dialog>
   )
 }

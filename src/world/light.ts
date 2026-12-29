@@ -28,6 +28,9 @@ const HOUR = {
   night: { sky: ['#262a5a', 0.86], far: ['#2a4a66', 0.8], near: ['#213e57', 0.82] },
 } as const
 export const lit = (light: Light, what: 'sky' | 'far' | 'near', colour: string) => (light === 'day' ? colour : mix(colour, ...(HOUR[light][what] as readonly [string, number])))
+/** The first and the last line of the sky. In the evening and at night a second colour runs over it (world.css). */
+export const skyEnds = (light: Light, sky: string) =>
+  light === 'day' ? [sky, sky] : light === 'evening' ? [mix(sky, '#a492d6', 0.5), mix(sky, '#ffdeb4', 0.55)] : [mix(sky, '#1e214e', 0.5), mix(sky, '#8680be', 0.34)]
 
 /** Days that go by in seconds, in the introduction: the light of the moment, and who is up in the sky. */
 type Passing = { light: Light; moon: boolean } | null

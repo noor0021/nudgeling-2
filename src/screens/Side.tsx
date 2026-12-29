@@ -15,6 +15,8 @@ import { install, useInstall } from '../ui/install.ts'
 import { askNotify, mayNotify } from '../ui/notify.ts'
 import { Biscuit } from '../world/Biscuit.tsx'
 import { biscuit } from '../world/stage.ts'
+import { Edge } from '../world/Edge.tsx'
+import { useLight } from '../world/light.ts'
 import { helper, openConsent, useAi } from './Ai.tsx'
 
 /**
@@ -37,6 +39,7 @@ function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
   const [asking, setAsking] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const turn = useRef(0)
+  const light = useLight()
   useSwipe(el)
 
   const reply = async (a: Answer) => {
@@ -86,7 +89,13 @@ function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
           <Day />
           <Things onStartOver={() => setAsking(true)} />
         </div>
-        {open && <Toasts />}
+        {open && (
+          <>
+            <Toasts />
+            <Edge at="top" colour="var(--top)" again={light} late={450} />
+            <Edge at="bottom" colour="var(--near)" again={light} late={450} />
+          </>
+        )}
       </dialog>
       {asking && (
         <Sheet title="Start over?" onClose={() => setAsking(false)}>

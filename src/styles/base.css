@@ -34,7 +34,8 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
-  background: #eaf4f8;
+  /* A page can end in the middle of a pixel. The ground goes on a little, so that no line of sky shows under it. */
+  background: linear-gradient(var(--below, transparent), var(--below, transparent)) 0 calc(100% + 2px) / 100% 8px repeat-x var(--around, #eaf4f8);
   color: var(--ink);
   font: 500 1rem/1.4 var(--text);
 }

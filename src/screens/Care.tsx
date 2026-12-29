@@ -4,6 +4,7 @@ import { Button } from '../ui/kit.tsx'
 import { go } from '../ui/route.ts'
 import { still, wait } from '../ui/motion.ts'
 import { Biscuit } from '../world/Biscuit.tsx'
+import { Edge } from '../world/Edge.tsx'
 import { helpNear } from '../app/helplines.ts'
 
 /**
@@ -95,6 +96,8 @@ function Layer({ view: first, said, meant }: Open) {
       ) : (
         <Breathe onDone={() => (first === 'breathe' ? void leave() : setView('care'))} />
       )}
+      <Edge at="top" colour="var(--top)" />
+      <Edge at="bottom" colour="var(--ground)" />
     </dialog>
   )
 }

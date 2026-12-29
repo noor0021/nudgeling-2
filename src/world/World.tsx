@@ -11,7 +11,8 @@ import { SCENES, type Scene } from './scenes.ts'
 import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
-import { lit, mix, passTo, useLight, usePassing, type Light } from './light.ts'
+import { Edges } from './Edge.tsx'
+import { lit, mix, passTo, skyEnds, useLight, usePassing, type Light } from './light.ts'
 
 /** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
 const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
@@ -713,86 +714,97 @@ export function World() {
     }
   }
 
-  // The bar of the browser takes the colour of the sky.
   const sky = lit(light, 'sky', scene.sky)
+  const back = lit(light, 'far', scene.land[0])
+  const front = lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1])
+  // Around the page the browser goes on with its colour: the first line of the sky, which changes as slowly as the sky does.
+  const [top, low] = skyEnds(light, sky)
+  const bottom = isWide || scene.hills[1] !== null ? front : scene.hills[0] < 100 ? back : low
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sky)
-    document.documentElement.style.background = sky
-  }, [sky])
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
+    const { style } = document.documentElement
+    style.setProperty('--around', top)
+    style.setProperty('--below', bottom)
+    const t = setTimeout(() => (style.transition = 'background-color .7s ease'), 60)
+    return () => clearTimeout(t)
+  }, [top, bottom])
 
   // He falls asleep once he lies, not on the way there.
   const mood = extra.mood ?? (gait && look.mood === 'asleep' ? 'sleepy' : look.mood)
   const says = word ?? (gait ? null : look.says)
   return (
-    <div ref={root} className="world" data-light={light} data-passing={passing ? (passing.moon ? 'moon' : 'sun') : undefined} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': lit(light, 'far', scene.land[0]), '--near': lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1]), '--far-grass': lit(light, 'far', mix(scene.land[0], '#6f9f80', 0.34)), '--near-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.36)), '--fore-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.6)) } as React.CSSProperties}>
-      <div className="w-sky" />
-      <div className="w-night" aria-hidden="true">
-        {STARS.map(([x, y, r], i) => (
-          <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: r, height: r, animationDelay: `${(i * 0.7) % 4}s` }} />
-        ))}
-        <b />
-      </div>
-      <div ref={sun} className="w-sun" aria-hidden="true">
-        <i />
-      </div>
-      <div className="w-clouds" aria-hidden="true">
-        <Cloud />
-        <Cloud />
-        <Cloud />
-      </div>
-      <Hill at={far} on="far" path={isWide ? FAR : HILL} wide={isWide} />
-      <Hill at={near} on="near" path={isWide ? NEAR : HILL} wide={isWide} />
-      <Drift />
-      <div ref={cast} className="w-cast" aria-hidden="true">
-        <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="back" />
-      </div>
-      <div ref={pal} className="w-actor" aria-hidden="true">
-        {look.friend && (
-          <>
-            <Shade pose={look.pose} />
-            <Biscuit pose={look.pose} mood={look.mood} wears={look.friend.wears} />
-          </>
-        )}
-      </div>
-      <div ref={dog} className="w-actor" data-lies={(gait?.pose ?? look.pose) === 'lie' || undefined}>
-        <Shade pose={gait?.pose ?? look.pose} right={side.right} />
-        <div ref={air} className="w-air">
-          <div ref={hop} className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as React.CSSProperties) : undefined}>
-            <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? look.bone} wears={wears} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
-          </div>
+    <>
+      <div ref={root} className="world" data-light={light} data-passing={passing ? (passing.moon ? 'moon' : 'sun') : undefined} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': back, '--near': front, '--far-grass': lit(light, 'far', mix(scene.land[0], '#6f9f80', 0.34)), '--near-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.36)), '--fore-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.6)) } as React.CSSProperties}>
+        <div className="w-sky" />
+        <div className="w-night" aria-hidden="true">
+          {STARS.map(([x, y, r], i) => (
+            <i key={i} style={{ left: `${x}%`, top: `${y}%`, width: r, height: r, animationDelay: `${(i * 0.7) % 4}s` }} />
+          ))}
+          <b />
         </div>
-        {says && (
-          <p key={says} className="w-says" aria-hidden="true">
-            {says}
-          </p>
-        )}
-        {hearts.map((id) => (
-          <svg key={id} className="w-heart" viewBox="-12 -11 24 22" aria-hidden="true">
-            <path d="M0 9C-16-2-9-12 0-5C9-12 16-2 0 9Z" />
-          </svg>
-        ))}
-        <button className="w-pet" aria-label="Pet Biscuit" onClick={() => void biscuit(getLook().scene === 'door' ? 'bark' : 'pet')} />
+        <div ref={sun} className="w-sun" aria-hidden="true">
+          <i />
+        </div>
+        <div className="w-clouds" aria-hidden="true">
+          <Cloud />
+          <Cloud />
+          <Cloud />
+        </div>
+        <Hill at={far} on="far" path={isWide ? FAR : HILL} wide={isWide} />
+        <Hill at={near} on="near" path={isWide ? NEAR : HILL} wide={isWide} />
+        <Drift />
+        <div ref={cast} className="w-cast" aria-hidden="true">
+          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="back" />
+        </div>
+        <div ref={pal} className="w-actor" aria-hidden="true">
+          {look.friend && (
+            <>
+              <Shade pose={look.pose} />
+              <Biscuit pose={look.pose} mood={look.mood} wears={look.friend.wears} />
+            </>
+          )}
+        </div>
+        <div ref={dog} className="w-actor" data-lies={(gait?.pose ?? look.pose) === 'lie' || undefined}>
+          <Shade pose={gait?.pose ?? look.pose} right={side.right} />
+          <div ref={air} className="w-air">
+            <div ref={hop} className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as React.CSSProperties) : undefined}>
+              <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? look.bone} wears={wears} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
+            </div>
+          </div>
+          {says && (
+            <p key={says} className="w-says" aria-hidden="true">
+              {says}
+            </p>
+          )}
+          {hearts.map((id) => (
+            <svg key={id} className="w-heart" viewBox="-12 -11 24 22" aria-hidden="true">
+              <path d="M0 9C-16-2-9-12 0-5C9-12 16-2 0 9Z" />
+            </svg>
+          ))}
+          <button className="w-pet" aria-label="Pet Biscuit" onClick={() => void biscuit(getLook().scene === 'door' ? 'bark' : 'pet')} />
+        </div>
+        {look.pile && <Pile at={pile} bursts={look.pile === 'bursts'} />}
+        <Fore />
+        <Butterfly
+          air={openAir}
+          rest={rest && !telling && !scene.calm}
+          watch={(at) => eyes.current(at)}
+          onNose={(on) => {
+            setGuest(on)
+            eyes.current(null, on)
+            if (!on) {
+              // It tickles.
+              setIdle('ear')
+              window.setTimeout(() => setIdle(null), IDLE.ear)
+            }
+          }}
+        />
+        <div className="w-cast w-front" aria-hidden="true" ref={useFollow(cast)}>
+          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="front" />
+        </div>
       </div>
-      {look.pile && <Pile at={pile} bursts={look.pile === 'bursts'} />}
-      <Fore />
-      <Butterfly
-        air={openAir}
-        rest={rest && !telling && !scene.calm}
-        watch={(at) => eyes.current(at)}
-        onNose={(on) => {
-          setGuest(on)
-          eyes.current(null, on)
-          if (!on) {
-            // It tickles.
-            setIdle('ear')
-            window.setTimeout(() => setIdle(null), IDLE.ear)
-          }
-        }}
-      />
-      <div className="w-cast w-front" aria-hidden="true" ref={useFollow(cast)}>
-        <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="front" />
-      </div>
-    </div>
+      <Edges top={top} bottom={bottom} wide={isWide} />
+    </>
   )
 }
 
