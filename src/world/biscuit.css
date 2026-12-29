@@ -260,7 +260,7 @@
 /* ---------- things to wear ---------- */
 .g-wool { fill: #9c8fc4 }
 .g-cuff { fill: none; stroke: #b7acd6; stroke-width: 8; stroke-linecap: round }
-.g-puff { fill: #f4f0fb }
+.g-puff { fill: #e3daf6 }
 .g-glasses { fill: rgb(255 253 248 / .35); stroke: #4f6f5a; stroke-width: 2.2; stroke-linecap: round }
 .g-glasses path { fill: none }
 .g-bandana path { fill: #e39a8b }

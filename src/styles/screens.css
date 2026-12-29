@@ -128,6 +128,8 @@
 .wear .card[data-later] { background: none }
 .wear .card[data-later]:not([aria-pressed='true'], :focus-visible) { outline: 2px dashed #ddd6c6; outline-offset: -2px }
 .wear [data-later]:not([aria-pressed='true']) .biscuit { opacity: .55 }
+/* only the one in the mirror moves: fifteen more would be restless, and too much for a slow phone */
+.wear .biscuit * { animation: none !important }
 .wear button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--green) }
 
 /* ---------- safe corner (5) ---------- */

@@ -166,6 +166,10 @@ test('the wardrobe: what is still to come can be tried on, but only in the mirro
   await expect(page.locator('.wear button')).toHaveCount(15)
   expect(await page.locator('.wear .biscuit').evaluateAll((all) => all.filter((el) => !el.querySelector('[class^="g-"]')).map((el) => (el as SVGElement).dataset.wears))).toEqual([])
 
+  const moves = (where: string) => page.evaluate((q) => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(q)).length, where)
+  await expect.poll(() => moves('.mirror')).toBeGreaterThan(0)
+  await expect.poll(() => moves('.wear .biscuit')).toBe(0)
+
   await thing('Woolly scarf').click()
   await expect(thing('Woolly scarf')).toContainText('Wearing it')
   await expect(mirror).toHaveAttribute('data-wears', 'scarf')
