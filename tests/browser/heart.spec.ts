@@ -1,4 +1,4 @@
-import { button, demo, expect, real, saved, test, title, today } from './app.ts'
+import { breath, button, demo, expect, real, saved, test, title, today } from './app.ts'
 
 test('a new student is through the first start within a minute', async ({ page }) => {
   await page.goto('/')
@@ -22,6 +22,7 @@ test('a new student is through the first start within a minute', async ({ page }
   await expect(page.getByRole('timer')).toContainText(/1:5\d|2:00/)
   expect((await saved(page)).bones).toBe(1)
 
+  await breath(page)
   await button(page, 'Did it').click()
   await expect(title(page)).toHaveText('You started')
   await button(page, 'Stop here').click()
@@ -76,10 +77,13 @@ test('one start is one bone, once a day for each task', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Open your book to chapter 4')
   await button(page, 'Start and fetch a bone').click()
   await expect(page.getByText('One bone, for starting')).toBeVisible()
+  await breath(page)
   await button(page, 'Did it').click()
+  await breath(page)
   await button(page, 'Keep going').click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Read just the first paragraph')
   await expect(page.getByText('One bone, for starting')).toHaveCount(0)
+  await breath(page)
   await button(page, 'Did it').click()
   await button(page, 'It’s finished').click()
   await expect(page.getByRole('checkbox', { name: 'Read 2 pages: done' })).toHaveAttribute('aria-checked', 'true')
@@ -136,6 +140,8 @@ test('adding, changing and deleting a task', async ({ page }) => {
   await button(page, 'Add a task').click()
   await page.getByLabel('What is it?').fill('Email Priya about the slides')
   await expect(page.getByLabel('First tiny step')).toHaveAttribute('placeholder', 'Open a message to Priya')
+  await button(page, 'Add a note or a day').click()
+  await expect(page.getByLabel('A little more, if you like')).toBeFocused()
   await page.getByRole('radio', { name: 'Tomorrow' }).click()
   await button(page, 'Add it').click()
   await expect(page.locator('.task')).toContainText('For tomorrow')
@@ -202,6 +208,7 @@ test('what is in the way has a way in', async ({ page }) => {
   await button(page, /It’s too big/).click()
   await button(page, 'Start and fetch a bone').click()
   await expect(title(page)).toHaveText('You’re doing it')
+  await breath(page)
   await button(page, 'Did it').click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Open your book to chapter 4')
   expect((await saved(page, 'nudgeling2.demo')).helped).toMatchObject({ big: expect.any(Number) })

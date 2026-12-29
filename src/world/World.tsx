@@ -8,7 +8,7 @@ import { Props } from './Props.tsx'
 import { SCENES, type Scene } from './scenes.ts'
 import { biscuit, castAs, getLook, nowHere, useLook, type Act } from './stage.ts'
 import { boop } from './boop.ts'
-import { useLight } from './light.ts'
+import { lit, useLight } from './light.ts'
 
 /** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
 export const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
@@ -64,7 +64,8 @@ function measure(): Plan {
   const box = slot ?? new DOMRect(0, H - 200, W, 120)
   const land = document.querySelector('.screen:not(.ghost) [data-land]')?.getBoundingClientRect()
   const column = Math.min(W, 520)
-  const scale = clamp(0.62, box.height / scene.room, W >= 600 ? 1.7 : (scene.most ?? 1.4) * Math.min(1.1, W / 390))
+  const sides = (scene.most ?? 1.4) * (W < 600 ? Math.min(1.1, W / 390) : W / 390)
+  const scale = clamp(0.5, box.height / scene.room, Math.min(sides, 1.87 / (hasDog?.k ?? 1)))
   const base = box.bottom + scroll
   const landBase = land ? land.bottom + scroll : base
   const anchor = { x: box.left + box.width / 2, y: base }
@@ -74,7 +75,7 @@ function measure(): Plan {
   return {
     wide: false,
     scale,
-    sun: wide.matches ? { x: W * scene.wide.sun[0], y: H * scene.wide.sun[1], on: true } : scene.sun ? { x: W - scene.sun[0] - (W - column) / 2, y: scene.sun[1], on: true } : null,
+    sun: wide.matches ? { x: W * scene.wide.sun[0], y: H * scene.wide.sun[1], on: true } : scene.sun ? { x: W - scene.sun[0] - (W - column) / 2 + Math.max(0, 390 - W) * 0.8, y: scene.sun[1], on: true } : null,
     far: landBase + scene.hills[0] * (land ? 1 : scale),
     near: scene.hills[1] === null ? Math.max(page.scrollHeight, H) + 60 : landBase + scene.hills[1] * scale,
     anchor,
@@ -365,10 +366,17 @@ export function World() {
     return () => castAs(null)
   }, [])
 
+  // The bar of the browser takes the colour of the sky.
+  const sky = lit(light, 'sky', scene.sky)
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sky)
+    document.documentElement.style.background = sky
+  }, [sky])
+
   const mood = extra.mood ?? look.mood
   const says = word ?? look.says
   return (
-    <div ref={root} className="world" data-light={light} data-wide={isWide || undefined} data-scene={look.scene} style={{ '--sky': scene.sky, '--far': scene.land[0], '--near': isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1] } as React.CSSProperties}>
+    <div ref={root} className="world" data-light={light} data-wide={isWide || undefined} data-scene={look.scene} style={{ '--sky': sky, '--far': lit(light, 'far', scene.land[0]), '--near': lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1]) } as React.CSSProperties}>
       <div className="w-sky" />
       <div className="w-night" aria-hidden="true">
         {STARS.map(([x, y, r], i) => (
@@ -418,7 +426,6 @@ export function World() {
       <div className="w-cast w-front" aria-hidden="true" ref={useFollow(cast)}>
         <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="front" />
       </div>
-      <div className="w-tint" />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { get, set } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { heavy } from '../app/care.ts'
@@ -18,6 +18,12 @@ export function Task({ arg }: { arg: string | null }) {
   const [step, setStep] = useState(old ? r.stepOf(old) : '')
   const [by, setBy] = useState<string | null>(old?.by ?? null)
   const [asking, setAsking] = useState(false)
+  // Two lines are enough to begin with. The rest waits behind a button.
+  const [more, setMore] = useState(old !== null)
+  const extra = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (more && !old) extra.current?.focus({ preventScroll: true })
+  }, [more, old])
   const field = useRef<HTMLTextAreaElement>(null)
   const today = dayOf(now())
   const days = useMemo(
@@ -62,13 +68,21 @@ export function Task({ arg }: { arg: string | null }) {
       <section className="form card">
         <Grow label="What is it?" value={title} onText={setTitle} onEnter={save} max={LIMITS.title} placeholder="Read 2 pages" field={field} enterKeyHint="done" />
         <Grow label="First tiny step" value={step} onText={setStep} onEnter={save} max={LIMITS.step} placeholder={idea || 'Biscuit finds one for you'} enterKeyHint="done" />
-        <Grow label="A little more, if you like" value={note} onText={setNote} onEnter={save} max={LIMITS.note} placeholder="Biology, chapter 4" enterKeyHint="done" />
-        <div>
-          <p className="label" aria-hidden="true">
-            Is it for a day?
-          </p>
-          <Choices label="Is it for a day?" options={days} value={days.some((d) => d.value === by) ? by : null} onPick={setBy} />
-        </div>
+        {more ? (
+          <>
+            <Grow label="A little more, if you like" value={note} onText={setNote} onEnter={save} max={LIMITS.note} placeholder="Biology, chapter 4" field={extra} enterKeyHint="done" />
+            <div>
+              <p className="label" aria-hidden="true">
+                Is it for a day?
+              </p>
+              <Choices label="Is it for a day?" options={days} value={days.some((d) => d.value === by) ? by : null} onPick={setBy} />
+            </div>
+          </>
+        ) : (
+          <Button look="chip" onClick={() => setMore(true)}>
+            Add a note or a day
+          </Button>
+        )}
       </section>
       <Button className="gap-m" onClick={save}>
         {old ? 'Save' : 'Add it'}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { button, demo, expect, real, test, title } from './app.ts'
+import { breath, button, demo, expect, real, test, title } from './app.ts'
 
 const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
 const SIZES = [
@@ -100,6 +100,27 @@ test.describe('@chrome every screen on every window', () => {
     })
 })
 
+test('@chrome on a short phone the main button is in view at once', async ({ page }) => {
+  await demo(page)
+  for (const [width, height] of [[360, 640], [375, 553], [390, 664]]) {
+    await page.setViewportSize({ width, height })
+    for (const name of SCREENS.filter((n) => !['stuck', 'settings', 'back', 'tools', 'habits', 'bones', 'safe', 'energy'].includes(n))) {
+      await to(page, name)
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const nav = document.querySelector('.nav:not([data-off])')
+              const end = nav ? nav.getBoundingClientRect().top : innerHeight
+              return Math.round(document.querySelector('.screen:not(.ghost) .btn-main')!.getBoundingClientRect().bottom - end)
+            }),
+          { message: `${name} at ${width} by ${height}: how far the main button hangs below the edge` },
+        )
+        .toBeLessThanOrEqual(2)
+    }
+  }
+})
+
 test('@chrome long words and large letters still fit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 360, height: 740 })
@@ -154,6 +175,9 @@ test('with the keyboard alone', async ({ page, browserName }) => {
   await until(/^$/)
   await page.getByLabel('What is it?').focus()
   await page.keyboard.type('Water the plant')
+  await until(/^Add a note or a day/)
+  await press('Enter')
+  await expect(page.getByLabel('A little more, if you like')).toBeFocused()
   await until(/^No day/)
   await press('ArrowRight', 2)
   await expect(page.getByRole('radio', { name: 'Tomorrow' })).toBeFocused()
@@ -198,6 +222,7 @@ test('less motion: nothing travels, everything works', async ({ page }) => {
   await button(page, 'Start and fetch a bone').click()
   await expect(title(page)).toHaveText('You’re doing it')
   await page.waitForTimeout(500)
+  await breath(page)
   await button(page, 'Did it').click()
   await button(page, 'Stop here').click()
   await page.getByRole('link', { name: 'Tools' }).click()

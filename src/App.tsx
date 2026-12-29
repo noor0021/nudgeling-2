@@ -82,7 +82,7 @@ export function App() {
   }, [key])
 
   return (
-    <div className="app">
+    <div className="app" data-demo={DEMO || undefined}>
       <Screen key={key} arg={place.arg} />
       <Nav at={name} />
       <Toasts />

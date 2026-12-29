@@ -31,7 +31,7 @@ function Back({ prop, took }: { prop: Prop; took: boolean }) {
         <g transform="translate(97 -14)">
           <path fill="#f4d3c6" d="M-44 0V-46L0-82L44-46V0Z" />
           <path fill="none" stroke="#a98572" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" d="M-54-42L0-88L54-42" />
-          <path fill="#8c6f61" d="M-16 0V-26A16 16 0 0 1 16-26V0Z" />
+          <path className="w-door" d="M-16 0V-26A16 16 0 0 1 16-26V0Z" />
         </g>
       )
     case 'notes':

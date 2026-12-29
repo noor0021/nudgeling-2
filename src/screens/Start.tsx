@@ -21,7 +21,7 @@ export function Start({ arg }: { arg: string | null }) {
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
-  const begun = useRef(-1000)
+  const last = useRef(-1000)
 
   useLayoutEffect(() => growFrom('step', card.current), [])
   useEffect(() => {
@@ -47,11 +47,14 @@ export function Start({ arg }: { arg: string | null }) {
     unlock()
     const first = !r.hasBone(get(), now(), x.id)
     set((y) => r.begin(y, now(), x.id, step))
-    begun.current = performance.now()
     void biscuit(first ? 'fetch' : 'hop')
   }
-  // "Did it" comes up right under the finger that just tapped "Start".
-  const did = () => performance.now() - begun.current > 600 && set(r.stepDone)
+  // The next button comes up right under the finger: a double tap is still one tap.
+  const once = (f: () => void) => () => {
+    if (performance.now() - last.current < 450) return
+    last.current = performance.now()
+    f()
+  }
   const finish = () => {
     set((y) => r.tick(y, now(), x.id))
     offerUndo('Finished. Well done, you.', (y) => r.untick(y, now(), x.id))
@@ -73,7 +76,7 @@ export function Start({ arg }: { arg: string | null }) {
           <p>{next ? 'Want two more minutes?' : 'Is it finished, or good enough?'}</p>
         </div>
         <Stage />
-        <Button className="btn-big" onClick={() => (next ? set((y) => r.keepGoing(y, now())) : finish())}>
+        <Button className="btn-big" onClick={once(() => (next ? set((y) => r.keepGoing(y, now())) : finish()))}>
           {next ? 'Keep going' : 'It’s finished'}
         </Button>
         <div className="pair after">
@@ -110,7 +113,7 @@ export function Start({ arg }: { arg: string | null }) {
             </p>
           )}
         </Stage>
-        <Button className="btn-big" onClick={did}>
+        <Button className="btn-big" onClick={once(() => set(r.stepDone))}>
           Did it
         </Button>
         <Button look="text" className="start-later" onClick={stop}>
@@ -136,7 +139,7 @@ export function Start({ arg }: { arg: string | null }) {
           </Button>
         </div>
       </Stage>
-      <Button className="btn-big" onClick={begin}>
+      <Button className="btn-big" onClick={once(begin)}>
         {has ? 'Start 2 minutes' : 'Start and fetch a bone'}
       </Button>
       <Button look="text" className="start-later" onClick={() => back('today')}>

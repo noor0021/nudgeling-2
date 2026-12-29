@@ -10,12 +10,12 @@
 .world > * { position: absolute }
 
 .w-sky { inset: 0; background: var(--sky); transition: background-color .7s ease }
-.world[data-wide] .w-sky::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgb(255 255 255 / 0) 24%, rgb(255 255 255 / .6) 82%);
-}
+.w-sky::before, .w-sky::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s }
+.world[data-wide] .w-sky::after { opacity: 1; background: linear-gradient(rgb(255 255 255 / 0) 24%, rgb(255 255 255 / .6) 82%) }
+/* a sunset runs from lilac down to peach, and a night is lighter where it meets the land */
+[data-light='evening'] .w-sky::before { opacity: 1; background: linear-gradient(rgb(164 146 214 / .5), rgb(246 178 170 / .3) 46%, rgb(255 222 180 / .55) 78%) }
+[data-light='night'] .w-sky::before { opacity: 1; background: linear-gradient(rgb(30 33 78 / .5), rgb(108 104 170 / .1) 40%, rgb(134 128 190 / .34) 85%) }
+.world[data-light='evening'][data-wide] .w-sky::after, .world[data-light='night'][data-wide] .w-sky::after { opacity: 0 }
 
 /* ---------- sun and moon ---------- */
 .w-sun { left: 0; top: 0; width: 0; height: 0; transition: opacity .4s ease }
@@ -25,19 +25,16 @@
 .world[data-wide] .w-sun::before { width: 176px; height: 176px; left: -88px; top: -88px; animation: w-glow 6s ease-in-out infinite alternate }
 .world[data-wide] .w-sun i { width: 108px; height: 108px; left: -54px; top: -54px }
 @keyframes w-glow { from { transform: scale(.96) } to { transform: scale(1.06) } }
-[data-light='night'] .w-sun i { background: #fbf6e3; box-shadow: inset -9px -5px 0 #ece4cb }
-[data-light='night'] .w-sun::before { background: #f4f1ff; opacity: .5 }
-.world[data-wide][data-light='night'] .w-sun i { box-shadow: inset -20px -10px 0 #ece4cb }
+[data-light='evening'] .w-sun i { background: #f9bd83 }
+[data-light='evening'] .w-sun::before { background: #fcd9b0; opacity: .7 }
+[data-light='night'] .w-sun i { background: #fdf6dc; box-shadow: inset -9px -5px 0 #efe3bd }
+[data-light='night'] .w-sun::before { background: #d9d3f4; opacity: .2 }
+.world[data-wide][data-light='night'] .w-sun i { box-shadow: inset -20px -10px 0 #efe3bd }
 
 .w-night { inset: 0; opacity: 0; transition: opacity 1.4s }
 [data-light='night'] .w-night { opacity: 1 }
 .w-night i { position: absolute; border-radius: 50%; background: #fffdf8; animation: w-twinkle 3.6s ease-in-out infinite alternate }
 @keyframes w-twinkle { from { opacity: .35 } to { opacity: 1 } }
-
-/* the light of the hour lies over land and puppy alike */
-.w-tint { inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s; background: linear-gradient(#f3b98f, #e9b4c4 45%, #a99bd0) }
-[data-light='evening'] .w-tint { opacity: .2 }
-[data-light='night'] .w-tint { opacity: .24; background: linear-gradient(#4b5496, #5d5a99) }
 
 /* ---------- clouds, where there is room for them ---------- */
 .w-clouds { inset: 0; display: none; pointer-events: none }
@@ -47,7 +44,8 @@
 .w-clouds svg:nth-child(3) { width: 150px; top: 7%; opacity: .6; animation-duration: 112s; animation-delay: -76s }
 @keyframes w-drift { from { transform: translateX(-240px) } to { transform: translateX(calc(100vw + 40px)) } }
 @media (min-width: 600px) { .w-clouds { display: block } }
-[data-light='night'] .w-clouds svg { opacity: .28 }
+[data-light='evening'] .w-clouds svg { fill: #fff0e4; opacity: .6 }
+[data-light='night'] .w-clouds svg { fill: #8f93c9; opacity: .22 }
 
 /* ---------- land ---------- */
 .w-hill { left: 0; top: 0; width: 100%; height: 0; will-change: transform }
@@ -73,6 +71,8 @@
   animation: w-appear .5s cubic-bezier(.22, 1, .36, 1) .12s both;
 }
 @keyframes w-appear { from { opacity: 0; transform: translateY(14px) } }
+.w-door { fill: #8c6f61; transition: fill 1.4s }
+[data-light='night'] .w-door { fill: #f7d58a }
 .w-lies { transition: opacity .08s }
 .w-lies[data-took] { opacity: 0 }
 .w-note { animation: w-sway 1.88s ease-in-out infinite alternate }
@@ -97,6 +97,7 @@
 .w-shade[data-pose='walk'][data-right], .w-shade[data-pose='run'][data-right], .w-shade[data-pose='sniff'][data-right] { transform: translateX(calc(var(--size) * -.11)) scaleX(1.4) }
 .w-shade[data-pose='lie'] { transform: translateX(calc(var(--size) * .05)) scaleX(1.7) }
 .w-shade[data-pose='desk'] { opacity: 0 }
+[data-light='night'] .w-shade { background: rgb(16 20 48 / .28) }
 .w-air { position: absolute; width: 0; height: 0 }
 .w-turn { position: absolute; width: 0; height: 0 }
 .w-turn[data-right] { transform: scaleX(-1) }

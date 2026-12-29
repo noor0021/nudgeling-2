@@ -17,7 +17,7 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    max(calc(env(safe-area-inset-top) + 14px), min(var(--top) * 1px, var(--top) / 844 * 100dvh))
+    calc(max(env(safe-area-inset-top) + 14px, min(var(--top) * 1px, var(--top) / 844 * 100dvh)) + var(--strip, 0px))
     max(var(--side), env(safe-area-inset-right))
     calc(var(--foot) + env(safe-area-inset-bottom) * .4)
     max(var(--side), env(safe-area-inset-left));
@@ -38,7 +38,8 @@
 .stage[data-at='over'] > .chips { margin-top: 14px; justify-content: center }
 .stage[data-at='under'] > .chips { padding: 4px 0 8px }
 .stage[data-at='beside'] > .room { position: absolute; inset: 0; min-height: 0 }
-.stage[data-at='beside'] > .chips { margin-top: auto; padding: 20px 96px 16px 0 }
+.stage[data-at='beside'] > .chips { margin-top: auto; padding: 20px 78px 16px 0 }
+@media (max-width: 380px) { .stage[data-at='beside'] > .chips > * { padding-inline: 12px } }
 .grass { height: 56px }
 
 .ghost { position: fixed !important; margin: 0 !important; min-height: 0 !important; z-index: 2; pointer-events: none }
@@ -225,4 +226,12 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   .brand { left: max(24px, env(safe-area-inset-left)) }
   .nav { height: 48px; border-radius: 24px; width: 330px; right: max(20px, env(safe-area-inset-right)) }
   .nav i { height: 36px }
+}
+
+/* ---------- at night the words on the sky are light, the ones on paper stay dark ---------- */
+.card, .tile, .tip, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
+[data-light='night'] :is(.screen, .brand) { color: #fffdf8 }
+[data-light='night'] { --paper: #fbf7f1 }
+@media (hover: hover) and (pointer: fine) {
+  [data-light='night'] :is(.back, .head-action, .btn-text, .resting):hover { background: rgb(255 253 248 / .14) }
 }

@@ -46,3 +46,6 @@ async function seed(page: Page, key: string, state: State) {
 export const saved = (page: Page, key = 'nudgeling2'): Promise<State> => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
 export const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
 export const button = (page: Page, name: string | RegExp) => page.locator('.screen:not(.ghost), dialog[open], .toasts, .demo').getByRole('button', { name, exact: typeof name === 'string' })
+
+/** Nobody reads a new button and taps it within half a second. */
+export const breath = (page: Page) => page.waitForTimeout(500)
