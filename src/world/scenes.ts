@@ -42,6 +42,9 @@ const GRASS: [string, string] = ['#dcebd9', '#c9dfc8']
 const DUSK: [string, string] = ['#d3dce8', '#c3d3cf']
 const SKY = { sky: '#eaf4f8', meadow: '#f3f7ef', cream: '#fbf6e9', linen: '#f6f4ec', safe: '#e9e6f4', down: '#eeeaf6' }
 
+/** Two at one desk are a little smaller, and so are their laptops. */
+export const PAIR = 0.86
+
 export const SCENES: Record<SceneId, Scene> = {
   door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.6 }, sun: [62, 90], room: 366, big: 2.6, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   hello: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, big: 2.3, says: 'right', roomy: { from: 390, room: 372, most: 1.65, hills: [-128, -62], dog: { x: 0, y: -68, k: 1.4 }, says: 'above' }, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } },

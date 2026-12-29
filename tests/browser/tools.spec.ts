@@ -145,7 +145,6 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await button(page, 'Dress up').click()
   await page.getByRole('button', { name: /reading glasses/i }).click()
   expect((await saved(page, DEMO)).wears).toBe('glasses')
-  await expect(page.getByRole('button', { name: /cap/i })).toBeDisabled()
   await button(page, 'Close').click()
   await page.getByRole('link', { name: 'Today' }).click()
   await page.locator('.task-main').first().click()
@@ -156,6 +155,45 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await expect(page.locator('.box-count')).toContainText('0 of 12 bones')
   await expect(page.getByText('1 full kennel')).toBeVisible()
   await expect(page.getByText('A new kennel. All your bones are safe.')).toBeVisible()
+})
+
+test('the wardrobe: what is still to come can be tried on, but only in the mirror', async ({ page, browserName }) => {
+  await demo(page, 'bones', (s) => ({ ...s, bones: 12 }))
+  await button(page, 'Dress up').click()
+  const thing = (name: string) => page.locator('.wear button', { hasText: name })
+  const mirror = page.locator('.mirror .biscuit')
+  const he = page.locator('.w-actor').nth(1).locator('.biscuit')
+  await expect(page.locator('.wear button')).toHaveCount(15)
+  expect(await page.locator('.wear .biscuit').evaluateAll((all) => all.filter((el) => !el.querySelector('[class^="g-"]')).map((el) => (el as SVGElement).dataset.wears))).toEqual([])
+
+  await thing('Woolly scarf').click()
+  await expect(thing('Woolly scarf')).toContainText('Wearing it')
+  await expect(mirror).toHaveAttribute('data-wears', 'scarf')
+  await expect(he).toHaveAttribute('data-wears', 'scarf')
+
+  await thing('Hero cape').click()
+  await expect(mirror).toHaveAttribute('data-wears', 'cape')
+  // The list is long. The mirror stays in view.
+  await expect(mirror).toBeInViewport({ ratio: 0.99 })
+  await expect(page.getByText('Just trying it on. Yours in 38 more bones.')).toBeAttached()
+  await expect(thing('Hero cape')).toContainText('At 50 bones')
+  // With the keyboard, the ring around the next thing is the same as everywhere. Safari skips buttons with Tab unless a setting is on.
+  if (browserName !== 'webkit') {
+    await page.keyboard.press('Shift+Tab')
+    await expect(thing('Crown').last()).toBeFocused()
+    await expect(thing('Crown').last()).toHaveCSS('outline-style', 'solid')
+  }
+  await expect(he).toHaveAttribute('data-wears', 'scarf')
+  expect((await saved(page, DEMO)).wears).toBe('scarf')
+
+  // Back to his own scarf, and then without it.
+  await thing('Woolly scarf').click()
+  await expect(mirror).toHaveAttribute('data-wears', 'scarf')
+  expect((await saved(page, DEMO)).wears).toBe('scarf')
+  await breath(page)
+  await thing('Woolly scarf').click()
+  await expect(mirror).not.toHaveAttribute('data-wears')
+  expect((await saved(page, DEMO)).wears).toBe(null)
 })
 
 test('looking back tells only what happened', async ({ page }) => {

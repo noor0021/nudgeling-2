@@ -1,4 +1,4 @@
-import { button, expect, real, saved, test, title } from './app.ts'
+import { breath, button, expect, real, saved, test, title } from './app.ts'
 
 test('two phones, one clock, no server', async ({ page, browser }) => {
   await real(page, 'buddy', (s) => ({ ...s, bones: 9, wears: 'glasses' }))
@@ -42,10 +42,12 @@ test('a seat can be left empty, and an old one says so', async ({ page }) => {
       await page.reload()
       await expect(title(page)).toHaveText('That one is over')
     }
+    await breath(page)
     await button(page, 'Just look around').click()
     await expect(page.locator('.name')).toBeVisible()
   }
   await page.evaluate(() => (location.hash = '#with=x'))
+  await breath(page)
   await button(page, 'Start a new one').click()
   await expect(title(page)).toHaveText('Study buddy')
 })

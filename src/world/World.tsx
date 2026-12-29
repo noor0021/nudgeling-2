@@ -8,7 +8,7 @@ import { Biscuit, type Mood, type Pose } from './Biscuit.tsx'
 import { SPEED, stepFor, trot, whereNow, type Gait, type Spot } from './gait.ts'
 import { Props } from './Props.tsx'
 import { Pile } from './Pile.tsx'
-import { SCENES, type Scene } from './scenes.ts'
+import { PAIR, SCENES, type Scene } from './scenes.ts'
 import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useGuide, useLook, useTelling, wide, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
@@ -52,7 +52,7 @@ function measure(): Plan {
     const asOne = Boolean(scene.props?.length || scene.pile)
     const k = scene.wide.k * scale
     const spread = k / dog.k
-    const size = DRAWN * k * (friend ? 0.86 : 1)
+    const size = DRAWN * k * (friend ? PAIR : 1)
     const own = (friend ? -66 : asOne ? dog.x : 0) * spread
     // Where it gets narrow, all of it moves over, so that he never stands behind the words.
     const anchor = { x: Math.max(left + free * scene.wide.at, left + 14 + (50 * size) / DRAWN - own), y: ground - dog.y * spread }
@@ -106,7 +106,7 @@ function measure(): Plan {
   const feet = hasDog ? base + hasDog.y * scale : base
   // His ears and his tail stay on the page, also when he steps aside.
   const dog = hasDog ? { x: clamp(8 + 48 * k, anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
-  const size = DRAWN * k * (friend ? 0.86 : 1)
+  const size = DRAWN * k * (friend ? PAIR : 1)
   // Below the last words. What flies stays under this line, and so does the pile.
   const sky = Math.max(50, all.top + 16)
   const pile = scene.pile && { x: anchor.x + scene.pile.x * scale, y: base + scene.pile.y * scale }

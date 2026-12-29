@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { set, useApp } from '../app/store.ts'
 import { KENNEL, plural } from '../app/rules.ts'
-import { GIFTS, earned, nextGift } from '../app/gifts.ts'
+import { GIFTS, nextGift, type Gift } from '../app/gifts.ts'
 import { Button, Page, Sheet, Stage } from '../ui/kit.tsx'
 import { Tip } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
@@ -53,39 +53,44 @@ export function Bones() {
   )
 }
 
-/** Things to wear come with the bones and are never taken away. */
+/** Things to wear come with the bones and are never taken away. What is still to come can be tried on in the mirror. */
 function Wardrobe({ onClose }: { onClose: () => void }) {
   const bones = useApp((s) => s.bones)
   const wears = useApp((s) => s.wears)
-  const [glad, setGlad] = useState(false)
+  const [tries, setTries] = useState<Gift | null>(null)
+  /** he hops for everything somebody picks for him */
+  const [glad, setGlad] = useState({ hops: 0, now: false })
+  const calm = useRef(0)
+  /** only what is still to come is just tried on */
+  const trying = GIFTS.find((g) => g.id === tries && bones < g.at)
   const next = nextGift(bones)
-  const has = earned(bones)
+  const pick = (id: Gift, mine: boolean) => {
+    if (mine) set((s) => ({ ...s, wears: s.wears === id && !trying ? null : id }))
+    setTries(mine || tries === id ? null : id)
+    setGlad((x) => ({ hops: x.hops + 1, now: true }))
+    clearTimeout(calm.current)
+    calm.current = window.setTimeout(() => setGlad((x) => ({ ...x, now: false })), 1200)
+  }
   return (
     <Sheet title="Biscuit’s wardrobe" onClose={onClose}>
-      <div className="mirror">
-        <Biscuit size={168} wears={wears} mood={glad ? 'joy' : 'happy'} />
+      <div className="mirror-top">
+        <div className="mirror">
+          <Biscuit key={glad.hops} className={glad.now ? 'hops' : ''} size={158} wears={trying?.id ?? wears} mood={glad.now ? 'joy' : 'happy'} />
+        </div>
       </div>
-      <p className="note center">{next ? `${plural(next.at - bones, 'more bone')} until the ${next.name.toLowerCase()}.` : 'He has everything a puppy could wish for.'}</p>
+      <p className="note center" role="status">
+        {trying ? `Just trying it on. Yours in ${plural(trying.at - bones, 'more bone')}.` : next ? `${plural(next.at - bones, 'more bone')} until the ${next.name.toLowerCase()}.` : 'He has everything a puppy could wish for.'}
+      </p>
       <ul className="wear">
         {GIFTS.map((g) => {
-          const mine = has.includes(g)
-          const on = wears === g.id
+          const mine = bones >= g.at
+          const on = (trying?.id ?? wears) === g.id
           return (
             <li key={g.id}>
-              <button
-                type="button"
-                className="card pressable"
-                disabled={!mine}
-                aria-pressed={on}
-                onClick={() => {
-                  set((s) => ({ ...s, wears: on ? null : g.id }))
-                  setGlad(true)
-                  setTimeout(() => setGlad(false), 1200)
-                }}
-              >
-                <Biscuit size={66} wears={g.id} mood={mine ? 'happy' : 'calm'} />
+              <button type="button" className="card pressable" data-later={!mine || undefined} aria-pressed={on} onClick={() => pick(g.id, mine)}>
+                <Biscuit size={76} wears={g.id} mood={mine ? 'happy' : 'calm'} />
                 <b>{g.name}</b>
-                <span className="note">{on ? 'Wearing it' : mine ? 'Put it on' : `At ${g.at} bones`}</span>
+                <span className="note">{!mine ? `At ${plural(g.at, 'bone')}` : on ? 'Wearing it' : 'Put it on'}</span>
               </button>
             </li>
           )

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { heavy } from '../../src/app/care.ts'
 import { detail, smaller, suggest } from '../../src/app/steps.ts'
 import { WHY_IDS, WHYS, wayIn } from '../../src/app/stuck.ts'
+import { GIFTS, nextGift } from '../../src/app/gifts.ts'
 import { codeIn, fromCode, linkTo, toCode, wholeSecond } from '../../src/app/together.ts'
 import { qr } from '../../src/app/qr.ts'
 import { clean, fresh, sample } from '../../src/app/state.ts'
@@ -54,12 +55,27 @@ test('a link holds the same second for everyone, and nothing made up', () => {
   const code = codeIn(new URL(link).hash)!
   assert.deepEqual(fromCode(code, now), seat)
   assert.deepEqual(fromCode(toCode({ ...seat, hat: null }), now), { ...seat, hat: null })
-  for (const bad of ['', 'x', `${code}!`, code.replace('-25', '-26'), code.replace('-25', '-2'), code.replace('beanie', 'crown'), '<script>', 'zzzzzz-25']) {
+  for (const bad of ['', 'x', `${code}!`, code.replace('-25', '-26'), code.replace('-25', '-2'), code.replace('beanie', 'beard'), '<script>', 'zzzzzz-25']) {
     const s = fromCode(bad, now)
     assert.ok(s === null || s.hat === null, bad)
   }
   assert.equal(fromCode('zzzzzz-25', now), null)
   assert.equal(codeIn('#/today'), null)
+})
+
+test('things to wear: the first bone brings one, the next is never far, and none moves further away', () => {
+  const at = GIFTS.map((g) => g.at)
+  assert.equal(GIFTS.length, 15)
+  assert.equal(new Set(GIFTS.map((g) => g.id)).size, 15)
+  assert.equal(at[0], 1)
+  for (const [i, n] of at.entries()) assert.ok(n > (at[i - 1] ?? 0) && n - (at[i - 1] ?? 0) <= 5, GIFTS[i].name)
+  // Somebody may have these already. They must never have to give them back.
+  for (const [id, most] of [['bandana', 3], ['glasses', 8], ['beanie', 15], ['flower', 24], ['cap', 40]] as const) assert.ok(GIFTS.find((g) => g.id === id)!.at <= most, id)
+  assert.equal(nextGift(0)!.id, 'bow')
+  assert.equal(nextGift(50), null)
+  // And a friend sees every one of them.
+  const now = Date.now()
+  for (const { id } of GIFTS) assert.equal(fromCode(codeIn(new URL(linkTo({ endsAt: wholeSecond(now + 60_000), minutes: 25, hat: id }, 'https://example.org/')).hash)!, now)?.hat, id)
 })
 
 test('a QR code has the right size and corners', () => {

@@ -12,7 +12,7 @@ with you is a puppy called Biscuit.
 
 1. **Empty your head.** Type everything in one messy go, or take a photo of the worksheet. Biscuit makes a short list of it. Worries stay thoughts, they don’t become tasks.
 2. **Just 2 minutes.** Every task shows only its first tiny step, something your hands can do. Too much? “Smaller, please.”
-3. **Start, and Biscuit fetches a bone.** You keep it, even if you stop early. Bones never reset.
+3. **Start, and Biscuit fetches a bone.** You keep it, even if you stop early. Bones never reset, and they bring him fifteen things to wear, from a bow tie to a hero cape.
 
 Can’t begin at all? **“I’m stuck”** asks what is in the way: too big, scared it will be bad, boring, too tired. Each answer has its own way in.
 

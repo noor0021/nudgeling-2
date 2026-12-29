@@ -1,4 +1,4 @@
-import type { Prop } from './scenes.ts'
+import { PAIR, SCENES, type Prop } from './scenes.ts'
 import { BonePath } from './Biscuit.tsx'
 
 /**
@@ -56,7 +56,7 @@ function Front({ prop, friend }: { prop: Prop; friend: boolean }) {
   return (
     <>
       {(friend ? [-66, 66] : [0]).map((x) => (
-        <g key={x} transform={`translate(${x} 0)`}>
+        <g key={x} transform={friend ? `translate(${x} ${SCENES.buddy.dog!.y * (1 - PAIR)}) scale(${PAIR})` : undefined}>
           <path fill="#9c8fc4" d="M-45-150L-35-194H35L45-150Z" />
           <circle fill="#fffdf8" cy="-172" r="6" />
         </g>

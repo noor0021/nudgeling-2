@@ -106,7 +106,7 @@ const TOOLS: Part[] = [
 const BONES: Part[] = [
   { on: 'bones', tabs: true, via: tab('bones'), at: tab('bones'), all: true, mood: 'joy', bone: true, says: 'My favourite place! Every bone here is a time you started.' },
   { on: 'bones', at: '.box', says: 'Twelve bones fill a kennel, and then a new one begins. They never go away.' },
-  { on: 'bones', at: chip(1), mood: 'joy', taps: ['bandana', 'glasses', 'flower', 'beanie', 'cap'].map(wearing), says: 'With the bones come things for me to wear. How do I look?' },
+  { on: 'bones', at: chip(1), mood: 'joy', taps: ['shades', 'scarf', 'frog', 'pack', 'cape'].map(wearing), says: 'With the bones come things for me to wear. How do I look?' },
   { on: 'bones', at: chip(2), says: 'Here you see what you did in the last days. Never what you missed.' },
 ]
 

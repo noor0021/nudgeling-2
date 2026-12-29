@@ -197,7 +197,7 @@ const begun = (s: State, over: boolean) => ({ task: first(s).id, step: first(s).
 const PILE = 'history essay due friday, call mum, clean my room, I never answered Sam, am I even good at this'
 
 export const MOMENTS: Moment[] = [
-  { name: 'two minutes running', hash: (s) => `start/${first(s).id}`, change: (s) => ({ timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }) },
+  { name: 'two minutes running', hash: (s) => `start/${first(s).id}`, change: (s) => ({ bones: 40, timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }) },
   { name: 'two minutes over', hash: (s) => `start/${first(s).id}`, change: (s) => ({ start: begun(s, true) }) },
   { name: 'focus running', hash: 'focus', change: () => ({ timer: { kind: 'focus', minutes: 25, endsAt: inMinutes(17), left: null } }) },
   { name: 'break running', hash: 'focus', change: () => ({ timer: { kind: 'break', minutes: 5, endsAt: inMinutes(3), left: null } }) },
@@ -231,6 +231,7 @@ export const MOMENTS: Moment[] = [
   },
   { name: 'resting tasks', hash: 'today', tap: (p) => p.getByText('tasks are resting').click() },
   { name: 'the wardrobe', hash: 'bones', tap: (p) => button(p, 'Dress up').click() },
+  { name: 'a full wardrobe', hash: 'bones', change: () => ({ bones: 60, wears: 'cape' }), tap: (p) => button(p, 'Dress up').click() },
   { name: 'inviting a friend', hash: 'buddy', tap: (p) => button(p, 'Invite').click() },
   { name: 'the code', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: null } }), tap: (p) => button(p, 'Show code').click() },
   { name: 'asking about the AI', hash: 'settings', tap: (p) => p.getByText('Help from an AI').click() },

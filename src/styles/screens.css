@@ -92,6 +92,8 @@
 .step .bar { position: absolute; left: 30px; right: 30px; bottom: 15px }
 .after { margin-top: 10px }
 .earned { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; margin-top: 14px; font-weight: 700; font-size: .9375rem; animation: earned .6s var(--spring) .9s both }
+.earned:has(small) { height: auto; min-height: 44px; margin-bottom: 10px }
+.earned small { display: block; font-size: .875rem; font-weight: 500 }
 @keyframes earned { from { opacity: 0; transform: translateY(10px) } }
 .by-ai { margin-bottom: 10px }
 
@@ -114,12 +116,18 @@
   .s-bones:has(.tip) .room { min-height: 104px }
 }
 .box-line { margin-top: 14px; text-align: center; font-size: .9375rem; line-height: 1.25rem }
-.mirror { display: grid; place-items: center; height: 172px; margin: 4px 0 12px; border-radius: 24px; background: linear-gradient(#eaf4f8 62%, var(--mint) 62%) }
+.mirror { display: grid; place-items: end center; padding-bottom: 7px; height: 172px; border-radius: 24px; background: linear-gradient(#eaf4f8 62%, var(--mint) 62%) }
+/* it stays while the clothes scroll by under it */
+.mirror-top { position: sticky; z-index: 1; top: 0; margin: -6px 0 -2px; padding: 10px 0 14px; background: linear-gradient(var(--paper) calc(100% - 14px), rgb(255 253 248 / 0)) }
+@media (max-height: 560px) { .mirror-top { position: static } }
 .wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 14px }
-.wear button { width: 100%; height: 100%; padding: 12px 6px 14px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; border-radius: 20px }
+.wear button { scroll-margin: 196px 0 20px; width: 100%; height: 100%; padding: 12px 6px 14px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; border-radius: 20px }
 .wear b { font-size: .9375rem; line-height: 1.1875rem; margin-top: 6px }
-.wear button:disabled { cursor: default; transform: none; background: rgb(255 253 248 / .55) }
-.wear button:disabled .biscuit { opacity: .45 }
+.wear .card { background: #f3f7ef }
+/* what is still to come looks like a bone that is still to come */
+.wear .card[data-later] { background: none }
+.wear .card[data-later]:not([aria-pressed='true'], :focus-visible) { outline: 2px dashed #ddd6c6; outline-offset: -2px }
+.wear [data-later]:not([aria-pressed='true']) .biscuit { opacity: .55 }
 .wear button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--green) }
 
 /* ---------- safe corner (5) ---------- */

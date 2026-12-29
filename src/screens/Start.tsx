@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
+import { giftAt } from '../app/gifts.ts'
 import { smaller } from '../app/steps.ts'
 import { askEarly, askSteps, mayAskSoon } from '../app/ask.ts'
 import { clockFace, now } from '../app/time.ts'
@@ -117,6 +118,7 @@ export function Start({ arg }: { arg: string | null }) {
 
   if (running) {
     const left = r.leftOf(s.timer, t)
+    const gift = giftAt(s.bones)
     return (
       <Page scene="start" nav={false} title="You’re doing it" name={clockFace(left)} biscuit={{ mood: 'happy', bone: true }} className="start start-on">
         <div ref={card} className="step card">
@@ -131,7 +133,11 @@ export function Start({ arg }: { arg: string | null }) {
         <Stage>
           {mine.bone && (
             <p className="earned">
-              <Bone size={30} turn={-12} /> One bone, for starting
+              <Bone size={30} turn={-12} />
+              <span>
+                One bone, for starting
+                {gift && <small>New to wear: {gift.name.toLowerCase()}</small>}
+              </span>
             </p>
           )}
         </Stage>
