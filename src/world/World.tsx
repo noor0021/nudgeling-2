@@ -65,12 +65,16 @@ function measure(): Plan {
   const land = document.querySelector('.screen:not(.ghost) [data-land]')?.getBoundingClientRect()
   const column = Math.min(W, 520)
   const sides = (scene.most ?? 1.4) * (W < 600 ? Math.min(1.1, W / 390) : W / 390)
-  const scale = clamp(0.5, box.height / scene.room, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
+  // More space than in the design makes the picture grow. With less, he only shrinks once his ears would touch what is above.
+  const tall = Math.min(scene.room, hasDog ? 12 - hasDog.y + 126 * hasDog.k : scene.room)
+  const fits = box.height >= scene.room ? box.height / scene.room : Math.min(1, box.height / tall)
+  const scale = clamp(0.5, fits, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
   const base = box.bottom + scroll
   const landBase = land ? land.bottom + scroll : base
   const anchor = { x: box.left + box.width / 2, y: base }
   // On the first page the sun stays above the name, however short the window is.
-  const high = look.scene === 'door' ? Math.min(scene.sun?.[1] ?? 0, H * 0.085) : (scene.sun?.[1] ?? 0)
+  const [, top = 0, low = top] = scene.sun ?? []
+  const high = look.scene === 'door' ? Math.min(top, H * 0.085) : H <= 750 ? low : top
   const k = hasDog ? hasDog.k * scale : 0
   const side = (column / 390) * (Math.abs(hasDog?.x ?? 0) > 100 ? 1 : scale)
   const feet = hasDog ? base + hasDog.y * scale : base

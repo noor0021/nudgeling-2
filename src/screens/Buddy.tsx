@@ -30,6 +30,7 @@ export function Buddy() {
       name={timer ? `${clockFace(left)} together` : 'Study buddy'}
       sub={seat ? 'Two puppies, one clock. Start wherever you are.' : 'You work, Biscuit works beside you.'}
       biscuit={{ pose: 'desk', mood: running ? 'calm' : 'happy', friend: seat ? { wears: seat.hat } : null }}
+      className={seat ? 'with-friend' : ''}
       action={
         <button type="button" className="head-action" onClick={() => setInviting(true)}>
           {seat ? 'Show code' : 'Invite'}
@@ -45,12 +46,12 @@ export function Buddy() {
           Leave the desk
         </Button>
       ) : (
-        <>
+        <div className="desk-do">
           <Button onClick={main}>{!timer ? 'Study together' : running ? 'Pause' : 'Go on'}</Button>
-          <Button look="paper" className="btn-small gap-12" onClick={() => set(r.clearTimer)}>
+          <Button look="paper" className="btn-small" onClick={() => set(r.clearTimer)}>
             Reset
           </Button>
-        </>
+        </div>
       )}
       {inviting && <Invite seat={seat} onClose={() => setInviting(false)} />}
     </Page>

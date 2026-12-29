@@ -1,89 +1,13 @@
 import { readFileSync } from 'node:fs'
-import type { Page } from '@playwright/test'
-import { breath, button, demo, expect, real, test, title } from './app.ts'
+import { breath, button, demo, expect, real, saved, test, title } from './app.ts'
+import { at, calm, faint, MOMENTS, SCREENS, to } from './eyes.ts'
 
-const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
 const SIZES = [
   [320, 568], [360, 640], [360, 800], [375, 667], [390, 844], [430, 932], // phones
   [667, 375], [844, 390], [932, 430], // phones held sideways
   [600, 960], [768, 1024], [820, 1180], // tablets
   [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1300], // laptops and large screens
 ] as const
-
-async function to(page: Page, name: string) {
-  await page.evaluate((n) => {
-    const s = JSON.parse(localStorage.getItem('nudgeling2.demo')!)
-    location.hash = n === 'start' ? `#/start/${s.tasks[0].id}` : n === 'stuck' ? `#/stuck/${s.tasks[0].id}` : `#/${n}`
-  }, name)
-  await page.waitForTimeout(90)
-}
-
-/** Runs in the page: whatever is cut off, pushed out or lying on top of something else. */
-function wrong(): string[] {
-  const out: string[] = []
-  const root = document.querySelector('.screen:not(.ghost)')!
-  const W = document.documentElement.clientWidth
-  if (document.documentElement.scrollWidth > W) out.push(`scrolls sideways: ${document.documentElement.scrollWidth} in ${W}`)
-  const seen = (el: Element) => {
-    const s = getComputedStyle(el)
-    const b = el.getBoundingClientRect()
-    return s.visibility !== 'hidden' && s.display !== 'none' && b.width > 1 && b.height > 1 && !el.closest('.sr, [aria-hidden="true"]')
-  }
-  const say = (el: Element) => `<${el.className || el.tagName}> ${(el.textContent || (el as HTMLInputElement).placeholder || '').trim().slice(0, 30)}`
-  const controls = [...root.querySelectorAll('button, a, input, textarea')].filter(seen)
-  // The words themselves, not the boxes around them.
-  const words = [...root.querySelectorAll('h1, h2, p, b, span, label, li')].filter((el) => seen(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
-  const box = (el: Element) => {
-    if (controls.includes(el)) return el.getBoundingClientRect()
-    const r = document.createRange()
-    r.selectNodeContents(el)
-    return r.getBoundingClientRect()
-  }
-  for (const el of [...controls, ...words]) {
-    const b = box(el)
-    if (b.left < -0.5 || b.right > W + 0.5) out.push(`out at the side: ${say(el)}`)
-    if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') out.push(`cut: ${say(el)}`)
-  }
-  const all = [...new Set([...controls, ...words])]
-  for (let i = 0; i < all.length; i++)
-    for (let j = i + 1; j < all.length; j++) {
-      if (all[i].contains(all[j]) || all[j].contains(all[i])) continue
-      const a = box(all[i])
-      const b = box(all[j])
-      const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
-      const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
-      if (x > 3 && y > 5) out.push(`${say(all[i])} lies on ${say(all[j])}`)
-    }
-  // Biscuit never sits on words or buttons: his body, without the soft edges of ears and tail.
-  const dog = document.querySelector('.w-actor:not(.away) .b-all')?.getBoundingClientRect()
-  const actor = document.querySelectorAll('.w-actor')[1] as HTMLElement
-  if (dog && actor.style.opacity !== '0') {
-    const d = { left: dog.left + dog.width * 0.24, right: dog.right - dog.width * 0.24, top: dog.top + dog.height * 0.14, bottom: dog.bottom - 2 }
-    for (const el of all) {
-      const b = box(el)
-      if (Math.min(d.right, b.right) - Math.max(d.left, b.left) > 2 && Math.min(d.bottom, b.bottom) - Math.max(d.top, b.top) > 3) out.push(`Biscuit sits on ${say(el)}`)
-    }
-  }
-  // At the very end, the last button is clear of the navigation and of the edge.
-  scrollTo(0, 1e6)
-  const nav = document.querySelector('.nav:not([data-off])')?.getBoundingClientRect()
-  const floor = nav && nav.top > innerHeight / 2 ? nav.top : innerHeight
-  for (const el of controls) if (el.getBoundingClientRect().bottom > floor + 1) out.push(`hidden below: ${say(el)}`)
-  scrollTo(0, 0)
-  if (nav && nav.top < innerHeight / 2) for (const el of all) if (box(el).top < nav.bottom && box(el).right > nav.left) out.push(`under the navigation: ${say(el)}`)
-  return [...new Set(out)]
-}
-
-/** What is still wrong once everything has come to rest. */
-async function calm(page: Page): Promise<string[]> {
-  let found: string[] = []
-  for (let i = 0; i < 8; i++) {
-    found = await page.evaluate(wrong)
-    if (found.length === 0) break
-    await page.waitForTimeout(120)
-  }
-  return found
-}
 
 test.describe('@chrome every screen on every window', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
@@ -98,6 +22,45 @@ test.describe('@chrome every screen on every window', () => {
       }
       expect(found).toEqual([])
     })
+})
+
+test.describe('@chrome every moment in between', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 844], [412, 785], [844, 390], [820, 1180], [1280, 720], [1920, 1080]] as const)
+    test(`${width} by ${height}`, async ({ page }) => {
+      test.setTimeout(45_000)
+      await page.setViewportSize({ width, height })
+      await demo(page)
+      const base = await saved(page, 'nudgeling2.demo')
+      const found: string[] = []
+      for (const m of MOMENTS) {
+        await at(page, m, base)
+        for (const w of await calm(page)) found.push(`${m.name}: ${w}`)
+      }
+      expect(found).toEqual([])
+    })
+})
+
+test.describe('@chrome every word stands out from what is behind it', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  for (const light of ['day', 'evening', 'night'])
+    for (const [width, height] of [[390, 844], [1280, 760]] as const)
+      test(`${light}, ${width} by ${height}`, async ({ page }) => {
+        test.setTimeout(60_000)
+        await page.setViewportSize({ width, height })
+        await demo(page, 'today', (s) => ({ ...s, tips: [] }), `?demo&light=${light}`)
+        const base = await saved(page, 'nudgeling2.demo')
+        const found: string[] = []
+        for (const name of SCREENS) {
+          await to(page, name)
+          for (const w of await faint(page)) found.push(`${name}: ${w}`)
+        }
+        for (const m of MOMENTS) {
+          await at(page, m, base)
+          for (const w of await faint(page)) found.push(`${m.name}: ${w}`)
+        }
+        expect(found).toEqual([])
+      })
 })
 
 for (const [width, height] of [[390, 844], [1280, 760]] as const) {

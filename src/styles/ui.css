@@ -139,6 +139,19 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 .nav a:active { transform: scale(.95) }
 .nav i { position: absolute; left: 6px; top: 6px; width: calc((100% - 12px) / 4); height: 48px; padding: 0 1.7px; border-radius: 24px; transition: transform .42s var(--spring) }
 .nav i::before { content: ''; display: block; height: 100%; border-radius: 24px; background: var(--mint) }
+/* what scrolls behind it goes soft instead of being cut off */
+.app:has(.nav:not([data-off]))::after {
+  content: '';
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 0;
+  height: calc(82px + env(safe-area-inset-bottom) * .4);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask-image: linear-gradient(transparent, #000 22px);
+  mask-image: linear-gradient(transparent, #000 22px);
+  pointer-events: none;
+}
 .brand { display: none }
 
 /* ---------- a word at the edge ---------- */
@@ -204,8 +217,10 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   .wide-side .head { padding-inline: 0 }
   .nav { left: auto; right: clamp(20px, 4vw, 56px); top: clamp(12px, 3vh, 28px); bottom: auto; translate: none; width: 380px }
   .nav[data-off] { transform: translateY(-110px) }
+  .app:has(.nav:not([data-off]))::after { content: none }
+  /* it scrolls away with the page: the words of a long screen never run through it */
   .brand {
-    position: fixed;
+    position: absolute;
     z-index: 5;
     left: clamp(28px, 9vw - 20px, 190px);
     top: clamp(12px, 3vh, 28px);
@@ -232,7 +247,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 }
 
 /* ---------- at night the words on the sky are light, the ones on paper stay dark ---------- */
-.card, .tile, .tip, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
+.card, .ring, .tile, .tip, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
 [data-light='night'] :is(.screen, .brand) { color: #fffdf8 }
 [data-light='night'] { --paper: #fbf7f1 }
 @media (hover: hover) and (pointer: fine) {

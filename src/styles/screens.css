@@ -199,6 +199,7 @@
 .clock { align-self: center; margin-top: min(48px, 5.7dvh); width: 198px; height: 83px; display: grid; place-items: center; border-radius: 18px }
 .clock .fraunces { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums }
 .s-buddy { --end: 108 }
+.desk-do { display: grid; gap: 12px }
 .code { width: min(248px, 70vw); margin: 4px auto 14px; padding: 6px; background: #fff; border-radius: 20px }
 .code svg { width: 100%; height: auto }
 
@@ -369,16 +370,46 @@
 }
 
 /* ---------- how much room Biscuit needs at least, where he sits in the column ---------- */
-@media (max-height: 600px) {
-  .task, .tick, .task-main { min-height: 66px }
-  .head-dump { height: 176px !important }
-}
 @media not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px))) {
   .s-today .stage { min-height: 132px }
   .s-music .stage { flex: 0 0 auto; height: min(202px, 25dvh); min-height: 150px }
   .s-plain .room { min-height: clamp(76px, 100dvh - 594px, 150px) }
-  .start .room { min-height: clamp(116px, 100dvh - 436px, 184px) }
+  .start .room { min-height: clamp(136px, 100dvh - 436px, 184px) }
+  .slots { grid-template-columns: repeat(4, min((100% - 30px) / 4, max(56px, (100dvh - 604px) / 3))); justify-content: space-between }
   .s-safe .room { min-height: 130px }
-  .s-empty .room, .s-focus .room { min-height: clamp(96px, 100dvh - 534px, 130px) }
+  .s-safe .diary textarea { height: clamp(110px, 100dvh - 580px, 220px) }
+  .s-empty .room { min-height: clamp(96px, 100dvh - 534px, 130px) }
+  .s-focus .room { min-height: clamp(92px, 21.5dvh - 39px, 130px) }
+  .ring { width: clamp(150px, 76dvh - 327px, 270px) }
   .s-buddy .room { min-height: clamp(184px, 100dvh - 376px, 280px) }
+  .with-friend .room { min-height: clamp(150px, 100dvh - 420px, 280px) }
+}
+/* a phone with the bars of its browser: a little less of everything, so that all of it stays in view */
+@media (max-height: 750px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
+  .s-today { --top: 44 }
+  .task, .tick, .task-main { min-height: 64px }
+  .task-main { padding-block: 10px }
+  .resting { margin-top: 0 }
+  .s-today .stage { min-height: 114px }
+  .s-today .stage > .chips { padding: 10px 78px 8px 0 }
+  .s-bones .box { margin-top: 20px; padding: 18px 22px }
+  .s-safe { --top: 71 }
+  .s-safe .diary { margin-top: 30px }
+  .s-safe .diary textarea { height: clamp(110px, 100dvh - 492px, 220px) }
+  .s-music .stage { height: clamp(140px, 22dvh, 202px); min-height: 0 }
+  .playlist { margin: 6px 0 }
+  .tracks { gap: 8px; margin-bottom: 8px }
+  .track { min-height: 46px }
+  .trust { margin-top: 4px }
+  .s-empty .diary { margin-top: 24px }
+  .s-empty .room { min-height: clamp(96px, 100dvh - 568px, 130px) }
+  .head-dump { height: 130px !important }
+  .desk-do { grid-template-columns: 1fr auto; gap: 10px }
+  .desk-do .btn-small { min-height: 56px; border-radius: 28px }
+  .s-buddy .room { min-height: clamp(184px, 100dvh - 396px, 280px) }
+  .with-friend .room { min-height: clamp(150px, 100dvh - 420px, 280px) }
+}
+@media (max-height: 620px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
+  .ring { width: 124px; margin-top: 16px }
+  .s-focus .room { min-height: 84px }
 }
