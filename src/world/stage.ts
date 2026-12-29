@@ -18,9 +18,11 @@ export type Look = {
   says: string | null
   /** not here yet: on the first screen he still has to come running */
   away: boolean
+  /** the pile of the introduction: next to him, or flying apart */
+  pile: 'stands' | 'bursts' | null
 }
 
-const PLAIN: Omit<Look, 'scene'> = { mood: 'happy', pose: 'sit', bone: false, friend: null, says: null, away: false }
+const PLAIN: Omit<Look, 'scene'> = { mood: 'happy', pose: 'sit', bone: false, friend: null, says: null, away: false, pile: null }
 
 let look: Look = { scene: 'door', ...PLAIN }
 const listeners = new Set<() => void>()
@@ -44,19 +46,19 @@ export const useLook = () =>
 
 /** For a screen: its scene, and how Biscuit is while it is open. */
 export function useWorld(scene: SceneId, how: Partial<Omit<Look, 'scene'>> = {}) {
-  const { mood, pose, bone, friend, says, away } = { ...PLAIN, ...how }
-  useLayoutEffect(() => setLook({ scene, mood, pose, bone, friend, says, away }), [scene, mood, pose, bone, friend, says, away])
+  const { mood, pose, bone, friend, says, away, pile } = { ...PLAIN, ...how }
+  useLayoutEffect(() => setLook({ scene, mood, pose, bone, friend, says, away, pile }), [scene, mood, pose, bone, friend, says, away, pile])
 }
 
 /* ---------- things he does once ---------- */
 
-export type Act = 'arrive' | 'hop' | 'fetch' | 'bark' | 'pet' | 'tell'
+export type Act = 'arrive' | 'hop' | 'fetch' | 'bark' | 'pet' | 'tell' | 'nudge' | 'nights'
 type Actor = (act: Act, ms: number) => Promise<void>
 let actor: Actor | null = null
 export const castAs = (f: Actor | null) => {
   actor = f
 }
-/** `ms` is how long he talks. */
+/** `ms` is how long he talks. `nudge` is done when his head meets the pile, `nights` when it is morning again. */
 export const biscuit = (act: Act, ms = 0): Promise<void> => actor?.(act, ms) ?? Promise.resolve()
 
 /** Whether he is on the picture already. Then he does not need to arrive again. */
@@ -72,9 +74,9 @@ export type Side = 'left' | 'right' | 'above' | 'below'
 /**
  * Where his mouth is once he sits, how large he is, and on which side of him a bubble has room.
  * Counted on the page, or in the window (`fixed`) where the picture stands still.
- * `from` is where the words of the page end, on wide windows.
+ * `from` is where the words of the page end, on wide windows. `to` is where something stands in the way.
  */
-export type Mouth = { x: number; y: number; k: number; side: Side; fixed: boolean; from: number }
+export type Mouth = { x: number; y: number; k: number; side: Side; fixed: boolean; from: number; to: number }
 
 let mouth: Mouth | null = null
 let telling = false
@@ -85,7 +87,7 @@ const listen = (f: () => void) => {
 }
 
 export function setMouth(m: Mouth | null) {
-  if (m && mouth && m.side === mouth.side && m.fixed === mouth.fixed && Math.abs(m.x - mouth.x) + Math.abs(m.y - mouth.y) + Math.abs(m.from - mouth.from) + 100 * Math.abs(m.k - mouth.k) < 0.5) return
+  if (m && mouth && m.side === mouth.side && m.fixed === mouth.fixed && Math.abs(m.x - mouth.x) + Math.abs(m.y - mouth.y) + Math.abs(m.from - mouth.from) + Math.abs(m.to - mouth.to) + 100 * Math.abs(m.k - mouth.k) < 0.5) return
   mouth = m
   for (const f of hearing) f()
 }
@@ -99,3 +101,12 @@ export function setTelling(on: boolean) {
 }
 export const isTelling = () => telling
 export const useTelling = () => useSyncExternalStore(listen, isTelling)
+
+/* ---------- what he looks at ---------- */
+
+let gaze: ((at: Element | null) => void) | null = null
+export const castEyes = (f: typeof gaze) => {
+  gaze = f
+}
+/** While nothing moves, he looks at this. */
+export const lookAt = (at: Element | null) => gaze?.(at)

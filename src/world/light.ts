@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { DEMO } from '../app/store.ts'
 import { now } from '../app/time.ts'
 
-type Light = 'day' | 'evening' | 'night'
+export type Light = 'day' | 'evening' | 'night'
 
 /** The sky outside. The sample day is always daytime, unless the address asks for another. */
 function lightNow(): Light {
@@ -27,8 +27,20 @@ const HOUR = {
 } as const
 export const lit = (light: Light, what: 'sky' | 'far' | 'near', colour: string) => (light === 'day' ? colour : mix(colour, ...(HOUR[light][what] as readonly [string, number])))
 
+/** Days that go by in seconds, in the introduction: the light of the moment, and who is up in the sky. */
+type Passing = { light: Light; moon: boolean } | null
+let passing: Passing = null
+const watching = new Set<() => void>()
+export function passTo(next: Passing) {
+  if (passing === next) return
+  passing = next
+  for (const f of watching) f()
+}
+export const usePassing = () => useSyncExternalStore((f) => (watching.add(f), () => void watching.delete(f)), () => passing)
+
 export function useLight(): Light {
-  const [light, set] = useState(lightNow)
+  const [real, set] = useState(lightNow)
+  const light = usePassing()?.light ?? real
   useEffect(() => {
     const t = setInterval(() => set(lightNow()), 30_000)
     return () => clearInterval(t)

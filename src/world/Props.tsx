@@ -26,6 +26,10 @@ function Back({ prop, took }: { prop: Prop; took: boolean }) {
       return (
         <g className="w-lies" data-took={took || undefined} transform="translate(67 -134) rotate(-12) scale(1.2)"><BonePath /></g>
       )
+    case 'treat':
+      return (
+        <g className="w-lies" data-took={took || undefined} transform="translate(67 -83) rotate(-12) scale(1.2)"><BonePath /></g>
+      )
     case 'kennel':
       return (
         <g transform="translate(97 -14)">

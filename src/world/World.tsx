@@ -6,29 +6,30 @@ import { bark, pling } from '../ui/sounds.ts'
 import { beforeLeaving } from '../ui/route.ts'
 import { Biscuit, type Mood, type Pose } from './Biscuit.tsx'
 import { Props } from './Props.tsx'
+import { Pile } from './Pile.tsx'
 import { SCENES, type Scene } from './scenes.ts'
-import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
+import { biscuit, castAs, castEyes, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
-import { lit, mix, useLight } from './light.ts'
+import { lit, mix, passTo, useLight, usePassing, type Light } from './light.ts'
 
 /** Wide screens, and phones held sideways: content on the left, the picture fills the window. */
 const WIDE = '(min-width: 900px), (min-width: 560px) and (max-height: 500px)'
 const wide = matchMedia(WIDE)
 
 /** The hill of the design. It starts at the left edge, at height 0, and is 390 wide. */
-const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V70H0Z'
+const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
 /** Rolling land for wide windows, highest where Biscuit stands. */
-const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-30C1510-18 1560-4 1600 8V120H0Z'
-const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V120H0Z'
+const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-30C1510-18 1560-4 1600 8V3200H0Z'
+const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V3200H0Z'
 
 type Spot = { x: number; y: number }
-type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
+type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
 
 const DRAWN = 160
 
 /** His mouth is 79 above his feet on his drawing. */
-const mouthOf = (dog: Spot, size: number, side: Side, fixed: boolean, from = 0): Mouth => ({ x: dog.x, y: dog.y - (79 * size) / DRAWN, k: size / DRAWN, side, fixed, from })
+const mouthOf = (dog: Spot, size: number, side: Side, fixed: boolean, from: number, to: number): Mouth => ({ x: dog.x, y: dog.y - (79 * size) / DRAWN, k: size / DRAWN, side, fixed, from, to })
 
 function measure(): Plan {
   const look = getLook()
@@ -47,13 +48,15 @@ function measure(): Plan {
     const x = left + free * scene.wide.at
     const dog = hasDog ?? { x: 0, y: -60, k: 0.7 }
     // The things around him keep their distance from him, so the drawing is moved as one.
-    const own = scene.props?.length ? dog.x : 0
+    const asOne = Boolean(scene.props?.length || scene.pile)
+    const own = asOne ? dog.x : 0
     const k = scene.wide.k * scale
     const spread = k / dog.k
-    const anchor = { x: x - (scene.props?.length ? 0 : own), y: ground - dog.y * spread }
+    const anchor = { x: x - (asOne ? 0 : own), y: ground - dog.y * spread }
     const at = { x: anchor.x + (friend ? -66 * spread : own * spread), y: ground }
     const size = DRAWN * k * (friend ? 0.86 : 1)
     const beside = at.x - (46 * size) / DRAWN - 10 - (left + 20) >= 236
+    const pile = scene.pile && { x: anchor.x + scene.pile.x * spread, y: anchor.y + scene.pile.y * spread }
     return {
       wide: true,
       scale: spread,
@@ -65,7 +68,9 @@ function measure(): Plan {
       dog: at,
       friend: friend ? { x: anchor.x + 66 * spread, y: ground } : null,
       size,
-      mouth: mouthOf(at, size, beside ? 'left' : 'above', true, left + 20),
+      mouth: mouthOf(at, size, beside ? 'left' : 'above', true, left + 20, pile ? pile.x - (scene.pile!.half + 8) * spread : W - 20),
+      // It may grow out of the window: that is how big it feels.
+      pile: pile ? { ...pile, high: pile.y / spread + 60 } : null,
       way: 'wide',
       sky: H * 0.2,
     }
@@ -99,9 +104,12 @@ function measure(): Plan {
   const k = hasDog ? hasDog.k * scale : 0
   const side = (column / 390) * (Math.abs(hasDog?.x ?? 0) > 100 ? 1 : scale)
   const feet = hasDog ? base + hasDog.y * scale : base
-  // His tail stays on the page, also when he steps aside.
-  const dog = hasDog ? { x: Math.min(anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
+  // His ears and his tail stay on the page, also when he steps aside.
+  const dog = hasDog ? { x: clamp(8 + 48 * k, anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
   const size = DRAWN * k * (friend ? 0.86 : 1)
+  // Below the last words. What flies stays under this line, and so does the pile.
+  const sky = Math.max(50, all.top + scroll + 16)
+  const pile = scene.pile && { x: anchor.x + scene.pile.x * scale, y: base + scene.pile.y * scale }
   return {
     wide: false,
     scale,
@@ -112,10 +120,10 @@ function measure(): Plan {
     dog,
     friend: friend && hasDog ? { x: anchor.x + 66 * scale, y: feet } : null,
     size,
-    mouth: dog && mouthOf(dog, size, roomy?.says ?? scene.says ?? 'above', false),
+    mouth: dog && mouthOf(dog, size, roomy?.says ?? scene.says ?? 'above', false, 0, pile ? pile.x - (scene.pile!.half + 7) * scale : W),
+    pile: pile ? { ...pile, high: (pile.y - sky) / scale } : null,
     way: `${roomy ? 'middle' : 'corner'}${aside}`,
-    // Below the last words. What flies stays under this line.
-    sky: Math.max(50, all.top + scroll + 16),
+    sky,
   }
 }
 
@@ -164,6 +172,9 @@ export function World() {
   const scene = SCENES[look.scene]
   const wears = useApp((s) => s.wears)
   const light = useLight()
+  const passing = usePassing()
+  const now = useRef<Light>(light)
+  now.current = light
   const telling = useTelling()
   const root = useRef<HTMLDivElement>(null)
   const sun = useRef<HTMLDivElement>(null)
@@ -174,6 +185,7 @@ export function World() {
   const pal = useRef<HTMLDivElement>(null)
   const hop = useRef<HTMLDivElement>(null)
   const air = useRef<HTMLDivElement>(null)
+  const pile = useRef<HTMLDivElement>(null)
 
   const [isWide, setWide] = useState(wide.matches)
   const [gait, setGait] = useState<Gait>(null)
@@ -262,7 +274,9 @@ export function World() {
     const s = sun.current
     if (s) {
       const now = whereNow(s)
-      glide(s, p.sun ?? { x: now.x, y: now.y - shift }, ms * 1.25, EASE.travel)
+      // It was not there: then it comes up where it belongs, and does not cross the title on its way.
+      if (p.sun && s.style.opacity === '0') s.style.transform = `translate3d(${p.sun.x}px, ${p.sun.y}px, 0)`
+      else glide(s, p.sun ?? { x: now.x, y: now.y - shift }, ms * 1.25, EASE.travel)
       s.style.opacity = p.sun ? '1' : '0'
     }
     if (cast.current) {
@@ -270,6 +284,13 @@ export function World() {
       cast.current.style.setProperty('--s', String(p.scale))
       cast.current.dataset.way = p.way
       document.querySelector<HTMLElement>('.screen:not(.ghost) .stage')?.setAttribute('data-way', p.way)
+    }
+    // Once it flies apart, it no longer belongs to any screen.
+    if (pile.current && p.pile && getLook().pile === 'stands') {
+      const { style } = pile.current
+      style.transform = `translate3d(${p.pile.x}px, ${p.pile.y}px, 0) scale(${p.scale})`
+      style.setProperty('--high', p.pile.high.toFixed(0))
+      pile.current.querySelectorAll<HTMLElement>('.w-piece').forEach((el) => el.toggleAttribute('data-out', Number(el.dataset.top) > p.pile!.high))
     }
     if (p.wide) {
       const words = document.querySelector('.screen:not(.ghost)')?.getBoundingClientRect()
@@ -342,8 +363,11 @@ export function World() {
     setExtra({})
     setWord(null)
     setTalking(false)
+    sun.current?.getAnimations().forEach((a) => a.id === 'days' && a.cancel())
+    passTo(null)
     settle(700, true)
   }, [look.scene, look.friend !== null, isWide])
+  useEffect(() => () => passTo(null), [])
 
   // He steps aside for his bubble, and back when it is gone.
   const told = useRef(telling)
@@ -387,7 +411,11 @@ export function World() {
     }
   }, [])
 
-  const eyes = useGaze(root, dog)
+  const [eyes, ahead] = useGaze(root, dog)
+  // The pile is so high that he has to look up to it.
+  useEffect(() => {
+    ahead.current(look.pile === 'stands' ? { lx: 0.95, ly: -0.95 } : null)
+  }, [look.pile])
 
   /* ---------- things he does once ---------- */
   useEffect(() => {
@@ -400,7 +428,7 @@ export function World() {
       await wait(620)
       el.querySelector('.b-all')?.classList.remove('b-hop')
     }
-    const walkTo = async (x: number, ms: number) => {
+    const walkTo = async (x: number, ms: number, pose: 'walk' | 'run' = 'walk') => {
       const el = dog.current
       const p = plan.current
       if (!el || !p?.dog) return
@@ -415,9 +443,69 @@ export function World() {
       const a = trot(el, from, to, ms, lag)
       const turned = face(right)
       const way = Math.abs(x - from.x) / (p.size / DRAWN)
-      if (!lag) step('walk', way, ms)
-      else void turned.then(() => mine === walks.current && step('walk', way, ms))
+      if (!lag) step(pose, way, ms)
+      else void turned.then(() => mine === walks.current && step(pose, way, ms))
       await a.finished.catch(() => {})
+    }
+    /** Two nights in a few seconds. Sun and moon take turns, and the one that was up comes back to its place. */
+    const passNights = async (p: Plan, gone: () => boolean) => {
+      const el = sun.current
+      if (!el || !p.sun) return
+      const home = p.sun
+      const left = p.wide ? (p.mouth?.from ?? 0) : 0
+      const width = root.current!.clientWidth - left
+      const middle = left + width / 2
+      const reach = width * 0.43
+      // They rise and set behind the hills, and stay below the words.
+      const low = p.far + 90 * (p.wide ? 1.8 : 1)
+      const high = Math.max(home.y, p.sky + 34)
+      const at = (t: number) => ({ x: middle - Math.cos(t * Math.PI) * reach, y: low - Math.sin(t * Math.PI) * (low - high) })
+      const start = Math.acos(clamp(-0.98, (middle - home.x) / reach, 0.98)) / Math.PI
+      const off = { x: home.x - at(start).x, y: home.y - at(start).y }
+      const DAY = 800
+      const arcs = [
+        { from: start, to: 1, ms: Math.max(420, (1 - start) * DAY) },
+        { from: 0, to: 1, ms: DAY },
+        { from: 0, to: 1, ms: DAY },
+        { from: 0, to: 1, ms: DAY },
+        { from: 0, to: start, ms: Math.max(520, start * DAY) },
+      ]
+      const all = arcs.reduce((n, a) => n + a.ms, 0)
+      const frames: Keyframe[] = []
+      let before = 0
+      arcs.forEach(({ from, to, ms }, i) => {
+        for (let n = 0; n <= 14; n++) {
+          const u = n / 14
+          const t = from + (to - from) * u
+          const { x, y } = at(t)
+          const near = i === 0 ? 1 - u : i === 4 ? u : 0
+          // The last one stays up: from the top of the sky it goes straight to its own place.
+          const stays = i === 4 && start > 0.5
+          const over = !stays ? y + off.y * near - home.y : t < 0.5 ? y - home.y : (high - home.y) * (1 - ((t - 0.5) / (start - 0.5)) ** 2)
+          frames.push({ translate: `${(x + off.x * near - home.x).toFixed(1)}px ${over.toFixed(1)}px`, offset: Math.min(1, (before + ms * u) / all) })
+        }
+        before += ms
+      })
+      const real = now.current
+      const nightFirst = real === 'night'
+      const days = el.animate(frames, { duration: all })
+      days.id = 'days'
+      for (const [i, { ms }] of arcs.entries()) {
+        const moon = i % 2 === 0 ? nightFirst : !nightFirst
+        // It gets light or dark while one of them is low.
+        const [rise, set] = i === 0 ? [0, 0.3] : [i === 4 ? 0.12 : 0.06, 0.76]
+        await wait(ms * rise)
+        if (gone()) return
+        passTo({ light: i === 0 || i === 4 ? real : moon ? 'night' : 'day', moon })
+        await wait(ms * (i === 4 ? 1 - rise : set - rise))
+        if (gone()) return
+        if (i < 4) {
+          passTo({ light: 'evening', moon })
+          await wait(ms * (1 - set))
+          if (gone()) return
+        }
+      }
+      passTo(null)
     }
     castAs(async (act: Act, ms: number) => {
       if (act === 'tell') {
@@ -508,8 +596,38 @@ export function World() {
         if (!gone()) setExtra((e) => ({ ...e, mood: undefined }))
         return
       }
-      // fetch: off to the bone, nose down, and proudly back
       const p = plan.current
+      if (act === 'nights') {
+        // He has to lie down first.
+        for (let i = 0; i < 40 && !gone() && (onHisWay.current || onFours.current); i++) await wait(50)
+        if (!gone() && !still() && p) await passNights(p, gone)
+        return
+      }
+      if (act === 'nudge') {
+        // A run-up, a leap, and his head meets the pile. That is the moment this is done; he lands by himself.
+        if (!p?.dog || !p.pile || still()) return
+        const k = p.size / DRAWN
+        setExtra({ mood: 'joy' })
+        await walkTo(p.pile.x - (SCENES[getLook().scene].pile!.half + 4) * p.scale - 56 * k, 330, 'run')
+        if (gone()) return
+        const leap = 640
+        air.current?.animate(
+          [
+            { transform: 'none', easing: 'cubic-bezier(.2, .6, .35, 1)' },
+            { transform: `translate(${26 * k}px, ${-58 * k}px) rotate(9deg)`, offset: 0.4, easing: 'cubic-bezier(.6, 0, .85, .5)' },
+            { transform: `translate(${-6 * k}px, 0) scale(1.05, .93)`, offset: 0.86, easing: 'ease-out' },
+            { transform: 'none' },
+          ],
+          { duration: leap },
+        )
+        dog.current?.querySelector('.w-shade')?.animate([{ opacity: 1 }, { opacity: 0.35, scale: '.7 1', offset: 0.4 }, { opacity: 1, offset: 0.86 }, { opacity: 1 }], { duration: leap })
+        await wait(leap * 0.36)
+        if (gone()) return
+        if (get().sounds) void bark()
+        void wait(leap * 0.5).then(() => !gone() && sitDown())
+        return
+      }
+      // fetch: off to the bone, nose down, and proudly back
       const treat = () => {
         setExtra({ bone: true, took: true, mood: 'joy' })
         if (get().sounds) void pling()
@@ -592,10 +710,11 @@ export function World() {
     document.documentElement.style.background = sky
   }, [sky])
 
-  const mood = extra.mood ?? look.mood
-  const says = word ?? look.says
+  // He falls asleep once he lies, not on the way there.
+  const mood = extra.mood ?? (gait && look.mood === 'asleep' ? 'sleepy' : look.mood)
+  const says = word ?? (gait ? null : look.says)
   return (
-    <div ref={root} className="world" data-light={light} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': lit(light, 'far', scene.land[0]), '--near': lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1]), '--far-grass': lit(light, 'far', mix(scene.land[0], '#6f9f80', 0.34)), '--near-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.36)), '--fore-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.6)) } as React.CSSProperties}>
+    <div ref={root} className="world" data-light={light} data-passing={passing ? (passing.moon ? 'moon' : 'sun') : undefined} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': lit(light, 'far', scene.land[0]), '--near': lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1]), '--far-grass': lit(light, 'far', mix(scene.land[0], '#6f9f80', 0.34)), '--near-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.36)), '--fore-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.6)) } as React.CSSProperties}>
       <div className="w-sky" />
       <div className="w-night" aria-hidden="true">
         {STARS.map(([x, y, r], i) => (
@@ -625,7 +744,7 @@ export function World() {
           </>
         )}
       </div>
-      <div ref={dog} className="w-actor">
+      <div ref={dog} className="w-actor" data-lies={(gait?.pose ?? look.pose) === 'lie' || undefined}>
         <Shade pose={gait?.pose ?? look.pose} right={side.right} />
         <div ref={air} className="w-air">
           <div ref={hop} className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as React.CSSProperties) : undefined}>
@@ -644,6 +763,7 @@ export function World() {
         ))}
         <button className="w-pet" aria-label="Pet Biscuit" onClick={() => void biscuit(getLook().scene === 'door' ? 'bark' : 'pet')} />
       </div>
+      {look.pile && <Pile at={pile} bursts={look.pile === 'bursts'} />}
       <Fore />
       <Butterfly
         air={openAir}
@@ -689,7 +809,6 @@ const Hill = ({ at, on, path, wide }: { at: RefObject<HTMLDivElement | null>; on
     <svg className="w-land" viewBox={`0 -60 ${wide ? 1600 : 390} 130`} preserveAspectRatio="none">
       <path d={path} />
     </svg>
-    <i />
     <Plants on={on} path={path} wide={wide} />
   </div>
 )
@@ -712,8 +831,11 @@ const STARS: [x: number, y: number, size: number][] = [
  */
 function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivElement | null>) {
   const eyes = useRef<(at: Spot | null, hold?: boolean) => void>(() => {})
+  /** where he looks while there is nothing else to see */
+  const ahead = useRef<(way: { lx: number; ly: number } | null) => void>(() => {})
   useEffect(() => {
     if (still()) return
+    let home = { lx: 0, ly: 0 }
     let frame = 0
     let rest = 0
     let moved = -1e4
@@ -724,23 +846,36 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
       dog.current?.style.setProperty('--lx', lx.toFixed(2))
       dog.current?.style.setProperty('--ly', ly.toFixed(2))
     }
-    const look = (to: Spot) => {
+    const rested = () => turn(home.lx, home.ly)
+    const toward = (to: Spot) => {
       const el = dog.current
-      if (!el) return
+      if (!el) return { lx: 0, ly: 0 }
       const box = el.getBoundingClientRect()
       const size = Number(el.style.getPropertyValue('--size').replace('px', '')) || DRAWN
       const dx = to.x - box.left
       const dy = to.y - (box.top - size * 0.62)
       const far = Math.hypot(dx, dy) || 1
       const pull = Math.min(1, far / 160)
-      turn((dx / far) * pull, (dy / far) * pull)
+      return { lx: (dx / far) * pull, ly: (dy / far) * pull }
     }
+    const look = (to: Spot) => {
+      const { lx, ly } = toward(to)
+      turn(lx, ly)
+    }
+    ahead.current = (way) => {
+      home = way ?? { lx: 0, ly: 0 }
+      if (!held) rested()
+    }
+    castEyes((at) => {
+      const box = at?.getBoundingClientRect()
+      ahead.current(box ? toward({ x: box.left + box.width / 2, y: box.top + box.height / 2 }) : null)
+    })
     eyes.current = (at, hold = false) => {
       held = hold
       if (hold) turn(0, 0)
       else if (performance.now() - moved < 2500) return
       else if (at) look({ x: at.x, y: at.y - (root.current?.dataset.wide === undefined ? scrollY : 0) })
-      else turn(0, 0)
+      else rested()
     }
     const aim = () => {
       frame = 0
@@ -753,7 +888,7 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
       moved = performance.now()
       frame ||= requestAnimationFrame(aim)
       clearTimeout(rest)
-      if (e.pointerType !== 'mouse') rest = window.setTimeout(() => turn(0, 0), 1400)
+      if (e.pointerType !== 'mouse') rest = window.setTimeout(rested, 1400)
     }
     addEventListener('pointermove', at, { passive: true })
     addEventListener('pointerdown', at, { passive: true })
@@ -762,7 +897,8 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
       removeEventListener('pointerdown', at)
       cancelAnimationFrame(frame)
       clearTimeout(rest)
+      castEyes(null)
     }
   }, [root, dog])
-  return eyes
+  return [eyes, ahead] as const
 }

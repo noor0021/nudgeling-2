@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { State } from '../../src/app/state.ts'
-import { button, title, today } from './app.ts'
+import { button, play, title, today } from './app.ts'
 
 /** Looks at a page the way a careful person would: is anything cut off, covered, or hard to read? */
 export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
@@ -196,8 +196,11 @@ export const MOMENTS: Moment[] = [
   { name: 'nothing to look back at', hash: 'back', change: () => ({ days: {}, helped: {} }) },
   { name: 'something written', hash: 'safe', change: () => ({ note: 'Today was a lot. I did one thing though.' }) },
   { name: 'editing a task', hash: (s) => `task/${first(s).id}` },
-  { name: 'how it works', hash: 'hello', tap: (p) => button(p, 'Hi, Biscuit').click() },
-  { name: 'the first thing', hash: 'hello', tap: (p) => button(p, 'Hi, Biscuit').click().then(() => button(p, 'Let’s try it').click()) },
+  { name: 'the pile', hash: 'hello', tap: (p) => play(p, 1) },
+  { name: 'the tiny step', hash: 'hello', tap: (p) => play(p, 2) },
+  { name: 'the bone for it', hash: 'hello', tap: (p) => play(p, 3) },
+  { name: 'days later', hash: 'hello', tap: (p) => play(p, 4) },
+  { name: 'the first thing', hash: 'hello', tap: (p) => play(p) },
   { name: 'one way in', hash: (s) => `stuck/${first(s).id}`, tap: (p) => p.getByText('What if it’s bad?').click() },
   { name: 'picked', hash: 'pick', tap: (p) => button(p, 'Pick for me').click().then(() => button(p, 'Pick another').waitFor()) },
   {

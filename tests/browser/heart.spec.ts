@@ -1,4 +1,4 @@
-import { breath, button, demo, expect, real, saved, test, title, today } from './app.ts'
+import { breath, button, demo, expect, play, real, saved, test, title, today } from './app.ts'
 
 test('a new student is through the first start within a minute', async ({ page }) => {
   await page.goto('/')
@@ -9,9 +9,10 @@ test('a new student is through the first start within a minute', async ({ page }
   await start.click()
 
   await expect(title(page)).toHaveText('This is Biscuit')
-  await button(page, 'Hi, Biscuit').click()
-  await expect(title(page)).toHaveText('It works like this')
-  await button(page, 'Let’s try it').click()
+  await play(page)
+  await expect(title(page)).toHaveText('What are you putting off?')
+  // The play was only a play.
+  expect(await saved(page)).toMatchObject({ bones: 0, tasks: [], met: false })
   await page.getByLabel('The thing you’re putting off').fill('Read chapter 7')
   await button(page, 'Make it tiny').click()
 
@@ -34,6 +35,57 @@ test('a new student is through the first start within a minute', async ({ page }
   await page.reload()
   await expect(title(page)).toHaveText('One bone today')
   expect((await saved(page)).tasks).toHaveLength(1)
+})
+
+test('Biscuit plays how it works: a pile, one nudge, a tiny step, a bone, and days that go by', async ({ page }) => {
+  await page.goto('/?light=day#/hello')
+  const says = page.locator('.screen:not(.ghost) .tip[data-on]')
+  const pieces = page.locator('.w-piece:not([data-out])')
+  const dog = page.locator('.w-actor').nth(1).locator('.biscuit')
+  await expect(says).toContainText('Hi! I’ll sit with you in the hardest moment')
+
+  await button(page, 'Hi, Biscuit').click()
+  await expect(title(page)).toHaveText('Too big to start?')
+  await expect(says).toContainText('Shall I give it a nudge?')
+  expect(await pieces.count()).toBeGreaterThan(8)
+
+  await button(page, 'Make it tiny').click()
+  await expect(title(page)).toHaveText('Just 2 minutes')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Open a blank page')
+  await expect(says).toContainText('Only this one thing.')
+  await expect(dog).not.toHaveAttribute('data-bone')
+
+  await button(page, 'Start and fetch a bone').click()
+  await expect(title(page)).toHaveText('You started')
+  await expect(says).toContainText('A bone for starting, not for finishing.')
+  await expect(page.locator('.step')).toContainText('Two minutes, and it’s begun.')
+  await expect(dog).toHaveAttribute('data-bone')
+
+  await button(page, 'And if I stop?').click()
+  await expect(title(page)).toHaveText('Then you stop')
+  await expect(dog).toHaveAttribute('data-mood', 'asleep')
+  // Two nights go by, and then it is the same light as before.
+  for (const light of ['night', 'day', 'night', 'day']) await expect(page.locator('html')).toHaveAttribute('data-light', light)
+  await expect(says).toContainText('Your bone is still here.')
+  await expect(dog).toHaveAttribute('data-bone')
+  await expect(dog).toHaveAttribute('data-pose', 'sit')
+
+  await button(page, 'Let’s try it').click()
+  await expect(says).toContainText('You only have to begin it.')
+  await expect(page.locator('.w-pile')).toHaveCount(0)
+})
+
+test('nobody has to wait for the play: every tap goes on, and nothing is left behind', async ({ page }) => {
+  await page.goto('/?light=evening#/hello')
+  for (let i = 0; i < 8 && (await title(page).textContent()) !== 'What are you putting off?'; i++) {
+    await page.locator('.screen:not(.ghost) .btn-main').click()
+    await page.waitForTimeout(110)
+  }
+  await expect(title(page)).toHaveText('What are you putting off?')
+  await expect(page.locator('.screen:not(.ghost) .tip[data-on]')).toContainText('Just one thing.')
+  await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')
+  await expect(page.locator('.w-pile, .world[data-passing]')).toHaveCount(0)
+  await expect(page.locator('.w-actor').nth(1).locator('.biscuit')).toHaveAttribute('data-pose', 'sit')
 })
 
 test('the introduction can be skipped at once', async ({ page }) => {

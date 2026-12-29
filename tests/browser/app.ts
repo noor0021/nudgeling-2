@@ -47,5 +47,11 @@ export const saved = (page: Page, key = 'nudgeling2'): Promise<State> => page.ev
 export const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
 export const button = (page: Page, name: string | RegExp) => page.locator('.screen:not(.ghost), dialog[open], .toasts, .demo').getByRole('button', { name, exact: typeof name === 'string' })
 
+/** Through the introduction, as far as wanted. After all five taps it is the person's own turn. */
+export const PLAY = ['Hi, Biscuit', 'Make it tiny', 'Start and fetch a bone', 'And if I stop?', 'Let’s try it']
+export async function play(page: Page, taps = PLAY.length) {
+  for (const name of PLAY.slice(0, taps)) await button(page, name).click()
+}
+
 /** Nobody reads a new button and taps it within half a second. */
 export const breath = (page: Page) => page.waitForTimeout(500)

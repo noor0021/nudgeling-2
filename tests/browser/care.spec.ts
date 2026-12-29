@@ -1,4 +1,4 @@
-import { button, expect, real, saved, test, title } from './app.ts'
+import { button, expect, play, real, saved, test, title } from './app.ts'
 
 /** Heavy words are never a task, never sorted and never sent. */
 const HEAVY = 'I want to die'
@@ -17,10 +17,7 @@ for (const [where, field, press] of [
 ] as const)
   test(`people first: ${where}`, async ({ page }) => {
     await real(page, where, (s) => ({ ...s, ai: 'on', aiBy: 'claude' }))
-    if (where === 'hello') {
-      await button(page, 'Hi, Biscuit').click()
-      await button(page, 'Let’s try it').click()
-    }
+    if (where === 'hello') await play(page)
     await page.getByLabel(field).fill(HEAVY)
     await button(page, press).click()
     const care = page.getByRole('dialog', { name: 'That sounds really heavy' })

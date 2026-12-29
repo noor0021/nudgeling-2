@@ -1,35 +1,99 @@
-import { useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get, set } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { heavy } from '../app/care.ts'
 import { LIMITS } from '../app/state.ts'
+import { clockFace } from '../app/time.ts'
 import { Button, Grow, Page, Stage } from '../ui/kit.tsx'
 import { Bubble } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
-import { biscuit } from '../world/stage.ts'
+import { growFrom, leaveFrom, still, wait } from '../ui/motion.ts'
+import { unlock } from '../ui/sounds.ts'
+import { biscuit, type Look } from '../world/stage.ts'
+import type { SceneId } from '../world/scenes.ts'
 import { careFirst } from './Care.tsx'
 
 const EXAMPLES = ['Start my essay', 'Answer that message', 'Tidy my room', 'Study for the exam']
 
 /**
- * The introduction is the real thing: three short steps, and at the end the first two minutes are
- * done. Nothing to read about, everything to try. It can be left at any moment.
+ * Biscuit shows how the app works, as a small play with the app's own card and buttons: a pile up to
+ * the sky, one nudge, one tiny step, one bone, and days that go by without taking it away. Then it
+ * is the person's turn, and what they write is real.
  */
+const PARTS: { scene: SceneId; title: string; sub?: string; says: string; button: string }[] = [
+  { scene: 'hello', title: 'This is Biscuit', says: 'Hi! I’ll sit with you in the hardest moment of any task: the start.', button: 'Hi, Biscuit' },
+  { scene: 'pile', title: 'Too big to start?', says: 'That’s a lot. Shall I give it a nudge?', button: 'Make it tiny' },
+  { scene: 'step', title: 'Just 2 minutes', says: 'Only this one thing. The rest can wait.', button: 'Start and fetch a bone' },
+  { scene: 'step', title: 'You started', says: 'A bone for starting, not for finishing.', button: 'And if I stop?' },
+  { scene: 'nights', title: 'Then you stop', sub: 'That’s fine. Days go by.', says: 'Good to see you! Your bone is still here.', button: 'Let’s try it' },
+  { scene: 'hello', title: 'What are you putting off?', says: 'Just one thing. You only have to begin it.', button: 'Make it tiny' },
+]
+const [PILE, STEP, BONE, NIGHTS, YOURS] = [1, 2, 3, 4, 5]
+
 export function Hello() {
   const [part, setPart] = useState(0)
+  /** the part he has already played. After it he says something about it. */
+  const [told, setTold] = useState(-1)
+  const [bursts, setBursts] = useState(false)
+  const [awake, setAwake] = useState(false)
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const at = useRef(0)
+  const nudging = useRef(false)
 
+  // Each part is played once. A tap goes on at any time, so nobody has to wait for the end.
+  useEffect(() => {
+    at.current = part
+    const here = () => at.current === part
+    void (async () => {
+      if (part === PILE && !still()) await wait(1050)
+      if (part === BONE) await biscuit('fetch')
+      if (part === NIGHTS) {
+        await wait(40)
+        await biscuit('nights')
+        if (!here()) return
+        setAwake(true)
+        void biscuit('hop')
+        if (!still()) await wait(480)
+      }
+      if (here()) setTold(part)
+    })()
+    return () => {
+      at.current = -1
+    }
+  }, [part])
+
+  // The sheet that is left of the pile becomes the card.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    if (part === STEP) growFrom('step', card.current)
+  }, [part])
+
+  const nudge = async () => {
+    // Tapped twice: then he is already on his way, and we don't wait for him.
+    if (nudging.current) return setPart(STEP)
+    nudging.current = true
+    setTold(-1)
+    await wait(30)
+    await biscuit('nudge')
+    if (at.current !== PILE) return
+    setBursts(true)
+    if (!still()) await wait(560)
+    if (at.current !== PILE) return
+    leaveFrom('step', document.querySelector('.w-last'))
+    setPart(STEP)
+  }
   const skip = () => {
     set((s) => ({ ...s, met: true }))
     go('today', null, { replace: true, way: 1 })
   }
   const next = () => {
-    if (part < 2) {
-      setPart(part + 1)
-      window.scrollTo(0, 0)
-      void biscuit('hop')
-      return
+    unlock()
+    if (part === PILE) return void nudge()
+    if (part < YOURS) {
+      if (part === 0) void biscuit('hop')
+      return setPart(part + 1)
     }
     if (!text.trim()) return field.current?.focus()
     careFirst(text, () => {
@@ -38,65 +102,25 @@ export function Hello() {
       go('start', ids[0], { replace: true, way: 1 })
     })
   }
-  const parts = [
-    {
-      title: 'This is Biscuit',
-      says: 'Hi! I’ll sit with you in the hardest moment of any task: the start.',
-      button: 'Hi, Biscuit',
-    },
-    {
-      title: 'It works like this',
-      says: 'Three small things, that’s all.',
-      button: 'Let’s try it',
-    },
-    {
-      title: 'What are you putting off?',
-      says: 'Just one thing. You only have to begin it.',
-      button: 'Make it tiny',
-    },
+
+  const p = PARTS[part]
+  const how: Partial<Look>[] = [
+    {},
+    { mood: told === PILE || nudging.current ? 'happy' : 'listen', pile: bursts ? 'bursts' : 'stands' },
+    { pile: 'bursts' },
+    { bone: told === BONE },
+    awake ? { mood: 'joy', bone: true } : { pose: 'lie', mood: 'asleep', bone: true, says: 'Zzz' },
+    { mood: text ? 'listen' : 'happy' },
   ]
-  const p = parts[part]
   return (
-    <Page key={part} scene="hello" nav={false} cards title={p.title} name="Hello" biscuit={{ mood: part === 2 && text ? 'listen' : 'happy' }} className="hello" action={<button type="button" className="head-action" onClick={skip}>Skip</button>}>
-      {part === 1 && (
-        <ol className="how">
-          <li className="card">
-            <span className="how-pic tile-lavender" aria-hidden="true">
-              <svg viewBox="0 0 40 40">
-                <path className="ink" d="M8 13h24M8 20h16M8 27h9" />
-              </svg>
-            </span>
-            <span>
-              <b>Name it, make it tiny</b>
-              <span className="note">Biscuit finds a first step that takes two minutes.</span>
-            </span>
-          </li>
-          <li className="card">
-            <span className="how-pic tile-yellow" aria-hidden="true">
-              <svg viewBox="0 0 40 40">
-                <circle className="ink" cx="20" cy="20" r="13" />
-                <path className="ink" d="M20 12v8l5 4" />
-              </svg>
-            </span>
-            <span>
-              <b>Start for two minutes</b>
-              <span className="note">You get a bone for starting, not for finishing.</span>
-            </span>
-          </li>
-          <li className="card">
-            <span className="how-pic tile-pink" aria-hidden="true">
-              <svg viewBox="0 0 40 40">
-                <path className="ink" d="M20 31C4 21 9 9 20 16C31 9 36 21 20 31Z" />
-              </svg>
-            </span>
-            <span>
-              <b>Stop whenever you like</b>
-              <span className="note">No streaks to lose. A missed day changes nothing.</span>
-            </span>
-          </li>
-        </ol>
+    <Page scene={p.scene} nav={false} cards title={p.title} sub={p.sub} name="Hello" biscuit={how[part]} className="hello" action={<button type="button" className="head-action" onClick={skip}>Skip</button>}>
+      {(part === STEP || part === BONE) && (
+        <div ref={card} className="step card">
+          <h2>Open a blank page</h2>
+          {part === STEP ? <p>Starting earns the bone.</p> : <TwoMinutes over={told === BONE} />}
+        </div>
       )}
-      {part === 2 && (
+      {part === YOURS && (
         <div className="hello-one">
           <Grow label="The thing you’re putting off" hideLabel value={text} onText={setText} onEnter={next} max={LIMITS.title} placeholder="My history essay" field={field} enterKeyHint="go" />
           <div className="chips gap-12">
@@ -108,15 +132,53 @@ export function Hello() {
           </div>
         </div>
       )}
-      <Stage>
-        <Bubble>{p.says}</Bubble>
-      </Stage>
+      <Stage>{told === part && <Bubble key={part}>{p.says}</Bubble>}</Stage>
       <Button onClick={next}>{p.button}</Button>
-      <p className="dots" role="img" aria-label={`Step ${part + 1} of 3`}>
-        {parts.map((_, i) => (
+      <p className="dots" role="img" aria-label={`Step ${part + 1} of ${PARTS.length}`}>
+        {PARTS.map((_, i) => (
           <i key={i} data-on={i === part || undefined} />
         ))}
       </p>
+      <p className="sr" role="status">
+        {told === part ? `${p.title}. ${p.says}` : ''}
+      </p>
     </Page>
+  )
+}
+
+/** Two minutes, in the time he needs to fetch a bone. */
+function TwoMinutes({ over }: { over: boolean }) {
+  const words = useRef<HTMLSpanElement>(null)
+  const bar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (over || still()) return
+    const from = performance.now()
+    let frame = 0
+    const tick = () => {
+      const u = Math.min(1, (performance.now() - from) / 1750)
+      const gone = u * u * (3 - 2 * u)
+      if (words.current) words.current.textContent = clockFace(120_000 * (1 - gone))
+      if (bar.current) bar.current.style.transform = `scaleX(${gone})`
+      if (u < 1) frame = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(frame)
+  }, [over])
+  return (
+    <>
+      {over ? (
+        <p key="over">Two minutes, and it’s begun.</p>
+      ) : (
+        <p key="left" className="left" aria-hidden="true">
+          <span ref={words} className="fraunces">
+            2:00
+          </span>{' '}
+          left
+        </p>
+      )}
+      <div className="bar" aria-hidden="true">
+        <i ref={bar} style={over ? { transform: 'none' } : { transform: 'scaleX(0)', transition: 'none' }} />
+      </div>
+    </>
   )
 }

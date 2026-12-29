@@ -5,9 +5,9 @@ import type { Side } from './stage.ts'
  * measured from two lines: the middle of the free space, and its lower edge. Up is negative.
  */
 export type SceneId =
-  | 'door' | 'hello' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
+  | 'door' | 'hello' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
 
-export type Prop = 'bones' | 'fetch' | 'kennel' | 'notes' | 'desk'
+export type Prop = 'bones' | 'fetch' | 'treat' | 'kennel' | 'notes' | 'desk'
 
 export type Scene = {
   sky: string
@@ -26,6 +26,8 @@ export type Scene = {
   /** the largest he gets on tablets, next to the drawing of the design */
   big?: number
   props?: Prop[]
+  /** the foot of the pile in the introduction, and how far it reaches to his side */
+  pile?: { x: number; y: number; half: number }
   /** a screen to concentrate or to feel safe on: no butterfly and no petals here */
   calm?: true
   /** where there is room for his bubble, on phones and tablets */
@@ -43,6 +45,10 @@ const SKY = { sky: '#eaf4f8', meadow: '#f3f7ef', cream: '#fbf6e9', linen: '#f6f4
 export const SCENES: Record<SceneId, Scene> = {
   door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.6 }, sun: [62, 90], room: 366, big: 2.6, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   hello: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, big: 2.3, says: 'right', roomy: { from: 390, room: 372, most: 1.65, hills: [-128, -62], dog: { x: 0, y: -68, k: 1.4 }, says: 'above' }, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } },
+  // The introduction: the pile, the tiny step with its bone, and the days that go by.
+  pile: { calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -92, y: -58, k: 1.02 }, sun: null, room: 372, most: 1.25, big: 2, pile: { x: 84, y: -48, half: 62 }, says: 'above', wide: { ground: 0.8, at: 0.54, k: 0.86, sun: [0.56, 0.14] } },
+  step: { calm: true, sky: SKY.cream, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, most: 1.25, big: 2, props: ['treat'], says: 'right', wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.88, 0.24] } },
+  nights: { calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -62, k: 1.2 }, sun: [58, 196, 158], room: 372, says: 'above', wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196, 158], room: 378, most: 1.3, props: ['bones'], wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   today: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, says: 'left', roomy: { from: 168, room: 262, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.15 }, says: 'left', aside: 90 }, wide: { ground: 0.78, at: 0.55, k: 0.92, sun: [0.9, 0.16] } },
   done: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, props: ['bones'], roomy: { from: 150, room: 262, most: 1.16, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.25 }, cast: 70 }, wide: { ground: 0.76, at: 0.5, k: 1.08, sun: [0.9, 0.16] } },

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { button, demo, expect, saved, test, title } from './app.ts'
+import { button, demo, expect, PLAY, saved, test, title } from './app.ts'
 
 /** Biscuit, not his friend. */
 const him = (page: Page) =>
@@ -23,7 +23,7 @@ const bubble = (page: Page) =>
     const nose = dog.querySelector('.b-nose')!.getBoundingClientRect()
     const k = dog.querySelector('.biscuit')!.getBoundingClientRect().width / 160
     const far = Math.hypot(own.left + n[4] - nose.left - nose.width / 2, own.top + n[5] - nose.top - nose.height / 2) / k
-    const covered = [...document.querySelectorAll('.screen:not(.ghost) :is(h1, .sub, .card, .tile, .btn, .chips), .nav:not([data-off])')].filter((el) => {
+    const covered = [...document.querySelectorAll('.screen:not(.ghost) :is(h1, .sub, .card, .tile, .btn, .chips), .nav:not([data-off]), .world:not([data-scene="step"]) .w-piece:not([data-out])')].filter((el) => {
       if (tip.contains(el)) return false
       const b = el.getBoundingClientRect()
       return b.width > 1 && Math.min(b.right, box.right) - Math.max(b.left, box.left) > 1 && Math.min(b.bottom, box.bottom) - Math.max(b.top, box.top) > 1
@@ -31,7 +31,7 @@ const bubble = (page: Page) =>
     return { near: far < 34, inside: box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0, covers: covered.map((el) => `${el.className || el.tagName} ${el.textContent!.trim().slice(0, 30)}`) }
   })
 
-for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1440, 900]] as const)
+for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1440, 900]] as const) {
   test(`he explains it himself, with the bubble at his mouth, on ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await demo(page, 'today', (s) => ({ ...s, tips: [] }))
@@ -41,6 +41,19 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], 
       await expect.poll(() => bubble(page), { message: where }).toEqual({ near: true, inside: true, covers: [] })
     }
   })
+
+  test(`also in every part of the introduction, on ${width} by ${height}`, async ({ page }) => {
+    // The whole play is meant to be watched, and takes its time.
+    test.setTimeout(45_000)
+    await page.setViewportSize({ width, height })
+    await page.goto('/?light=day#/hello')
+    for (const tap of [null, ...PLAY]) {
+      if (tap) await button(page, tap).click()
+      await expect(page.locator('.screen:not(.ghost) .tip[data-on]'), tap ?? 'at first').toBeVisible({ timeout: 9000 })
+      await expect.poll(() => bubble(page), { message: tap ?? 'at first' }).toEqual({ near: true, inside: true, covers: [] })
+    }
+  })
+}
 
 test('a hint is said once, and closing it leads back to the title', async ({ page }) => {
   await demo(page, 'today', (s) => ({ ...s, tips: [] }))

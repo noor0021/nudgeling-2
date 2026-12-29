@@ -41,10 +41,10 @@ function place(el: HTMLElement, m: Mouth) {
     style.left = style.top = '0'
     // Its width comes from the words alone, not from the screen that is still sliding in around it.
     style.width = 'max-content'
-    style.maxWidth = `${side === 'left' ? Math.min(330, m.x - ears - m.from) : Math.min(innerHeight > 500 ? 340 : 380, innerWidth - m.from - 20)}px`
+    style.maxWidth = `${side === 'left' ? Math.min(330, m.x - ears - m.from) : Math.min(innerHeight > 500 ? 340 : 380, m.to - m.from)}px`
     const w = el.offsetWidth
     const h = el.offsetHeight
-    at = side === 'left' ? { x: m.x - ears - w, y: clamp(16, m.y - 14 * k - h / 2, innerHeight - h - 16) } : { x: clamp(m.from, m.x - 40, innerWidth - w - 20), y: m.y - 47 * k - 14 - h }
+    at = side === 'left' ? { x: m.x - ears - w, y: clamp(16, m.y - 14 * k - h / 2, innerHeight - h - 16) } : { x: clamp(m.from, m.x - 40, m.to - w), y: m.y - 47 * k - 14 - h }
     style.left = `${at.x}px`
     style.top = `${at.y}px`
   } else {
@@ -52,11 +52,13 @@ function place(el: HTMLElement, m: Mouth) {
     const s = onPage(stage)
     if (free) {
       if (side === 'right') style.left = `${m.x + ears - s.x}px`
+      const room = Math.min(stage.offsetWidth, m.to - s.x)
+      if (room < stage.offsetWidth) style.maxWidth = `${room}px`
       const w = el.offsetWidth
       const h = el.offsetHeight
       // Above him it is in the middle, but always wide enough for the tail to pass beside his head.
-      if (side === 'above') style.left = `${clamp(0, Math.max(m.x - w / 2, m.x + 60 * k + 36 - w) - s.x, stage.offsetWidth - w)}px`
-      style.top = `${side === 'right' ? clamp(0, m.y - 14 * k - h / 2 - s.y, stage.offsetHeight - h) : Math.max(0, m.y - 47 * k - 16 - h - s.y)}px`
+      if (side === 'above') style.left = `${clamp(0, Math.max(m.x - w / 2, m.x + 60 * k + 36 - w) - s.x, room - w)}px`
+      style.top = `${side === 'right' ? clamp(8, m.y - 14 * k - h / 2 - s.y, stage.offsetHeight - h) : Math.max(0, m.y - 47 * k - 16 - h - s.y)}px`
     } else if (side === 'left') {
       style.marginRight = `${Math.max(0, s.x + stage.offsetWidth - (m.x - ears))}px`
       const own = onPage(el).y
