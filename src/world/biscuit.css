@@ -123,7 +123,7 @@
 
 /* ---------- eyes and mouth ---------- */
 .b-smile, .b-shut, .b-woof, .b-carry { opacity: 0 }
-[data-mood='joy'], [data-mood='jam'] { .b-open { opacity: 0 } .b-smile { opacity: 1 } }
+[data-mood='joy'], [data-mood='jam'] { .b-open { opacity: 0 } .b-smile { opacity: 1 } .b-eyes { animation: none } }
 [data-mood='asleep'] { .b-open, .b-lick { opacity: 0 } .b-shut { opacity: 1 } }
 [data-mood='sleepy'] { .b-open { transform: scaleY(.45) } .b-lick { opacity: 0 } .b-tilt { transform: translateY(3px) rotate(-3deg) } .b-ear-left { transform: rotate(-5deg) } .b-ear-right { transform: rotate(5deg) } }
 [data-mood='calm'], [data-mood='think'] { .b-lick { opacity: 0 } }

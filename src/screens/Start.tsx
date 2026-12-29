@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { smaller } from '../app/steps.ts'
-import { aiReady, askSteps, mayAskSoon } from '../app/ask.ts'
+import { askEarly, askSteps, mayAskSoon } from '../app/ask.ts'
 import { clockFace, now } from '../app/time.ts'
 import { Button, Page, Stage, To } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
@@ -31,8 +31,7 @@ export function Start({ arg }: { arg: string | null }) {
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
-    // Asked early, so that the first "Smaller, please" does not have to wait for it.
-    if (get().ai === 'on') void aiReady()
+    askEarly()
     return () => {
       alive.current = false
     }

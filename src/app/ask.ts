@@ -20,7 +20,7 @@ type Answer<T> = { ok: true; value: T } | { ok: false; why: 'care' | 'busy' | 'a
 let helper: By | null = null
 let looked: Promise<By | null> | null = null
 
-/** Who could help, if anyone. Asked once, and not before it matters. */
+/** Who could help, if anyone. Asked once. It only asks our own server whether it has a key, and tells it nothing. */
 export function aiReady(): Promise<By | null> {
   looked ??= fetch('/api/biscuit', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) })
     .then(async (r) => {
@@ -34,6 +34,10 @@ export function aiReady(): Promise<By | null> {
   return looked
 }
 export const aiKnown = () => helper
+/** Asked while there is still time, so that nothing on the next screen appears late. */
+export const askEarly = () => {
+  if (get().ai !== 'off' && navigator.onLine !== false) void aiReady()
+}
 
 /** A yes for one company is no yes for another: then it is a new question. */
 export const aiWish = (s: Pick<State, 'ai' | 'aiBy'>, by: By | null) => (s.ai === 'on' && s.aiBy !== by ? 'new' : s.ai)

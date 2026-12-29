@@ -70,6 +70,8 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const) {
     await demo(page)
     for (const name of ['start', 'stuck', 'empty', 'music', 'buddy', 'habits', 'pick', 'welcome', 'bones', 'safe', 'today']) {
       await to(page, name)
+      // First he turns round and sets off.
+      await page.waitForTimeout(250)
       await expect
         .poll(() => page.evaluate(() => document.querySelector<SVGElement>('.w-actor:not(.away) .biscuit')!.dataset.pose), { message: name, timeout: 2500 })
         .toMatch(/^(sit|desk)$/)

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { set, useApp } from '../app/store.ts'
+import { askEarly } from '../app/ask.ts'
 import * as r from '../app/rules.ts'
 import type { State, Task } from '../app/state.ts'
 import { dayOf, daysBetween, now, plusDays, weekday } from '../app/time.ts'
@@ -39,6 +40,11 @@ export function Today() {
   const open = list.filter((x) => !r.isDone(x, today))
   const { title, sub } = words(s, t, list, open.length)
   const [showing, setShowing] = useState(false)
+  // Not in the way of the first picture.
+  useEffect(() => {
+    const t = setTimeout(askEarly, 600)
+    return () => clearTimeout(t)
+  }, [])
 
   const allDone = list.length > 0 && open.length === 0
   const before = useRef(allDone)
