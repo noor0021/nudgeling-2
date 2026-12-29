@@ -38,7 +38,8 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
     const rests = async () => {
       await expect.poll(async () => (await him(page)).pose, { timeout: 4000 }).toBe('sit')
       await expect.poll(() => page.evaluate(() => document.querySelectorAll('.w-actor')[1].getAnimations().length)).toBe(0)
-      return (await him(page)).x
+      // Where he stands. His body still settles for a moment after a walk.
+      return page.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.querySelectorAll('.w-actor')[1]).transform).e)
     }
     for (const [hash, tab] of [['bones', 'Bones'], ['tools', 'Tools'], ['today', 'Today']]) {
       await page.getByRole('link', { name: tab }).click()

@@ -68,15 +68,16 @@ test('the AI names the day, and the date is worked out here', async () => {
   const due = (day: unknown, today = '2026-12-29') => (tidy('sort', { care: false, tasks: [{ title: 'Essay', step: 'Open it', note: '', due: day }], thoughts: [], say: '' }, today) as any).tasks[0].due
   // 29 December 2026 is a Tuesday.
   assert.deepEqual(['today', 'tomorrow', 'Friday', 'monday', 'tuesday', 'next wednesday', 'next sunday', '01-15', '12-31'].map((d) => due(d)), ['2026-12-29', '2026-12-30', '2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-10', '2027-01-15', '2026-12-31'])
+  for (const day of ['01-05', '5 January', 'january 5', 'Jan 5th', '5th of january', '2027-01-05']) assert.equal(due(day), '2027-01-05', day)
   assert.equal(due('next monday', '2027-01-03'), '2027-01-04', 'said on a Sunday')
-  assert.deepEqual(['', 'soon', '02-31', '13-01', 'next week', null, 7].map((d) => due(d)), Array(7).fill(null))
+  assert.deepEqual(['', 'soon', '02-31', '13-01', 'next week', 'january', '31 february', 'march 0', null, 7].map((d) => due(d)), Array(10).fill(null))
   for (const today of ['2026-99-99', '2026-02-31', 'soon', 7]) assert.equal((await post(sort('essay', { today }))).status, 200)
 })
 
 test('steps and what is in the way', async () => {
   const steps = await (await post({ ask: 'steps', text: 'Read chapter 4', note: 'Biology', tried: 'Open your book' })).json()
   assert.equal(steps.steps.length, 4)
-  assert.match(asked.at(-1)!.words, /Already tried: <words>Open your book<\/words>/)
+  assert.match(asked.at(-1)!.words, /Already tried: <words>Open your book<\/words>\nWrite every .* in the language of these words/)
   const stuck = await (await post({ ask: 'stuck', text: 'what if it is bad', title: 'Essay', step: 'Open it' })).json()
   assert.equal(stuck.why, 'scared')
   assert.equal(stuck.then.length, 2)
@@ -144,7 +145,9 @@ test('words cannot step out of their place, and are not endless', async () => {
   const { words } = asked.at(-1)!
   assert.equal(words.match(/<words>/g)!.length, 1)
   assert.equal(words.match(/<\/words>/g)!.length, 1)
-  assert.ok(words.length < 2100)
+  const [theirs, ours] = words.split('</words>')
+  assert.ok(theirs.length < 2050, 'what somebody wrote')
+  assert.ok(ours.length < 250, 'what we add')
 })
 
 test('one visitor cannot ask without end', async () => {

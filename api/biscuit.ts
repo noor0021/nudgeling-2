@@ -46,7 +46,7 @@ Your job: someone emptied their head. Turn the mess into a short list.
   "title": what to do, in at most 45 characters, with a capital letter and without the day. Keep their words where they fit, but make it something to do: "the kitchen is gross" becomes "Clean the kitchen".
   "step": the first tiny step.
   "note": one detail they mentioned that is not in the title yet, such as a subject, person or place, or "".
-  "due": the day they named, in English: "today", "tomorrow", "friday", "next friday", or month and day like "01-31". If they named none, "".
+  "due": the day they named, in English: "today", "tomorrow", "friday", "next friday", or month and day like "01-31". If they named none, "". A word that can mean yesterday or tomorrow, like Hindi "kal", is "tomorrow" for something still to do.
 - "thoughts": things that are not tasks (worries, ideas, reminders without an action), at most 6, each at most 80 characters, in their words.
 - "say": one kind, plain sentence of at most 90 characters about what is there, without counting it.
 If there is a photo, it shows their notes, worksheet or assignment. Find out what is asked for and make tasks from that. Never solve it.
@@ -124,9 +124,11 @@ function read(raw: unknown): Body | null {
 
 function question(b: Body): string {
   const words = b.text ? `<words>\n${b.text}\n</words>` : 'There are no words, only the photo.'
-  if (b.ask === 'sort') return words
+  // Said last, because the examples are English and pull the answer that way.
+  const tongue = b.text && 'Write every title, step, note, thought and sentence in the language of these words, and in the same alphabet: Hindi in Latin letters stays in Latin letters.'
+  if (b.ask === 'sort') return [words, tongue].filter(Boolean).join('\n')
   const more = b.ask === 'steps' ? [b.note && `A detail: <words>${b.note}</words>`, b.tried && `Already tried: <words>${b.tried}</words>`] : [b.title && `The task: <words>${b.title}</words>`, b.step && `The step they were looking at: <words>${b.step}</words>`]
-  return [words, ...more].filter(Boolean).join('\n')
+  return [words, ...more, tongue].filter(Boolean).join('\n')
 }
 
 /* ---------- checking what came back ---------- */
@@ -139,6 +141,7 @@ const say = (v: unknown, max: number) => {
 const each = (v: unknown, most: number, max: number) => (Array.isArray(v) ? v.map((x) => say(x, max)).filter(Boolean).slice(0, most) : [])
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 /** The AI only names the day, "friday". Which date that is, is worked out here: an AI counts days badly. */
 function dateOf(v: unknown, today: string): string | null {
   const plus = (n: number) => {
@@ -153,9 +156,11 @@ function dateOf(v: unknown, today: string): string | null {
   const at = DAYS.indexOf(named.replace(/^next /, ''))
   // "Friday" is the first one from tomorrow on, "next friday" the one of the week after this.
   if (at >= 0) return plus(named.startsWith('next ') ? ((7 - weekday) % 7) + (at || 7) : (at - weekday + 7) % 7 || 7)
-  // "01-31" is the next one, this year or the year after.
+  // "01-31" is the next one, this year or the year after. "31 january" is understood too.
+  const month = MONTHS.findIndex((m) => new RegExp(`\\b${m}`).test(named)) + 1
+  const day = month ? `${month}-${/\d+/.exec(named)?.[0]}`.replace(/\b\d\b/g, '0$&') : named.replace(/^\d{4}-/, '')
   const year = Number(today.slice(0, 4))
-  return [`${year}-${named}`, `${year + 1}-${named}`].find((d) => isDay(d) && d >= today) ?? null
+  return [`${year}-${day}`, `${year + 1}-${day}`].find((d) => isDay(d) && d >= today) ?? null
 }
 
 /** The answer in the form the app expects, or null when it is of no use. */
