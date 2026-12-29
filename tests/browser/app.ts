@@ -59,12 +59,20 @@ export async function play(page: Page, taps = PLAY.length) {
 /** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (src/ui/tap.ts). */
 export const breath = (page: Page) => page.waitForTimeout(500)
 
-/** Two quick taps at the same place, whatever is there by the second one. */
+/** Two taps at the same place, exactly 130 ms apart by their own clock, however slow this computer is just now. */
 export async function twice(page: Page, what: Locator) {
   const b = (await what.boundingBox())!
-  const at = [b.x + b.width / 2, b.y + b.height / 2] as const
-  // The second one does not wait until the page is done with the first. Nor does a finger.
-  await Promise.all([page.mouse.click(...at), page.waitForTimeout(130).then(() => page.mouse.click(...at))])
+  await page.evaluate(async ([x, y]) => {
+    const tap = (at: number) => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: x, clientY: y })
+      Object.defineProperty(e, 'timeStamp', { value: at })
+      document.elementFromPoint(x, y)!.dispatchEvent(e)
+    }
+    const first = performance.now()
+    tap(first)
+    await new Promise((go) => setTimeout(go, 130))
+    tap(first + 130)
+  }, [b.x + b.width / 2, b.y + b.height / 2] as const)
 }
 
 /** The first page as most people meet it: no sound until they touch it. The browser of these tests allows it at once. */

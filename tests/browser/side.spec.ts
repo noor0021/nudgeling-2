@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { button, demo, expect, play, real, saved, test, title, today } from './app.ts'
+import { breath, button, demo, expect, play, real, saved, test, title, today } from './app.ts'
 
 /** The settings: a sidebar over whatever is there. */
 const DEMO = 'nudgeling2.demo'
@@ -119,6 +119,8 @@ test('the sky, the letters and the movement change at once, and stay that way', 
   await page.keyboard.press('ArrowLeft')
   await expect(side(page).getByRole('radio', { name: 'Evening' })).toBeFocused()
   await flip(page, /Movement/).click()
+  // The list scrolls by itself here, and brings the next switch to the very same place.
+  await breath(page)
   await flip(page, /Larger letters/).click()
   expect(await look()).toEqual({ light: 'evening', still: false, size: '16px', petals: 1 })
 })
