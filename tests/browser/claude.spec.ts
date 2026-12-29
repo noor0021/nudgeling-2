@@ -181,7 +181,9 @@ for (const trouble of ['declined', 'broken', 'nonsense'])
 
 test('nobody has to wait: starting while Claude still thinks keeps the step on the card', async ({ page }) => {
   await real(page, 'start/a', (s) => on({ ...s, tasks: [{ ...ONE, title: 'Read test-slow' }] }))
-  await button(page, 'Smaller, please').click()
+  // With the keyboard: the focus stays where it is while Claude thinks. (Safari never focuses a button on a click.)
+  await button(page, 'Smaller, please').focus()
+  await page.keyboard.press('Enter')
   await expect(button(page, 'Thinking…')).toBeDisabled()
   await expect(button(page, 'Thinking…')).toBeFocused()
   await button(page, 'Start and fetch a bone').click()
