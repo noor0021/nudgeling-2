@@ -28,7 +28,8 @@ test.describe('@chrome every screen on every window', () => {
 })
 
 test.describe('@chrome every moment in between', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  // Without touch the settings have one line more.
+  test.use({ hasTouch: false, contextOptions: { reducedMotion: 'reduce' } })
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 844], [412, 785], [844, 390], [820, 1180], [1280, 720], [1920, 1080]] as const)
     for (const [i, part] of PARTS.entries())
       test(`${width} by ${height}, part ${i + 1}`, async ({ page }) => {
@@ -46,7 +47,8 @@ test.describe('@chrome every moment in between', () => {
 })
 
 test.describe('@chrome every word stands out from what is behind it', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  // Without touch the settings have one line more.
+  test.use({ hasTouch: false, contextOptions: { reducedMotion: 'reduce' } })
   for (const light of ['day', 'evening', 'night'])
     for (const [width, height] of [[390, 844], [1280, 760]] as const) {
       const open = async (page: Page) => {

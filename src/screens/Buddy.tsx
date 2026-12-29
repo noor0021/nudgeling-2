@@ -62,7 +62,7 @@ export function Buddy() {
 const home = () => `${location.origin}${location.pathname}`
 
 function Invite({ seat, onClose }: { seat: Seat | null; onClose: () => void }) {
-  const [minutes, setMinutes] = useState(25)
+  const [minutes, setMinutes] = useState<number>(useApp((s) => s.round))
   const wears = useApp((s) => s.wears)
   const start = () => {
     unlock()

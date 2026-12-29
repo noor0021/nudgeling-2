@@ -83,6 +83,25 @@ test('@chrome opens without a connection after the first visit, and keeps what w
   expect(found.filter((f) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(f))).toEqual([])
 })
 
+test('@chrome when time is up and nobody looks, a note comes from the worker', async ({ page, context }) => {
+  await context.grantPermissions(['notifications'])
+  await page.addInitScript(() => Object.defineProperty(document, 'hidden', { get: () => (window as unknown as { away?: boolean }).away ?? false }))
+  await page.goto('/?demo#/settings')
+  await movedIn(page)
+  await page.getByRole('switch', { name: /Tell me when time is up/ }).click()
+  await expect(page.getByRole('switch', { name: /Tell me when time is up/ })).toHaveAttribute('aria-checked', 'true')
+  await page.evaluate(() => {
+    ;(window as unknown as { away: boolean }).away = true
+    const key = 'nudgeling2.demo'
+    const s = JSON.parse(localStorage.getItem(key)!)
+    s.timer = { kind: 'break', minutes: 5, endsAt: Date.now() + 400, left: null }
+    localStorage.setItem(key, JSON.stringify(s))
+    dispatchEvent(new StorageEvent('storage', { key, newValue: JSON.stringify(s) }))
+  })
+  const notes = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, new URL(n.icon).pathname].join(' | ')))
+  await expect.poll(notes).toEqual(['Nudgeling | Break’s over, whenever you’re ready. | /icon-192.png'])
+})
+
 test('@chrome a new version replaces the old one', async ({ page }) => {
   await page.goto('/')
   await movedIn(page)

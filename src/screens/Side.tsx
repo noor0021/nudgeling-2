@@ -30,6 +30,8 @@ export function Side() {
   return here ? <Panel open={open} onGone={() => setHere(false)} /> : null
 }
 
+const TITLE = 'Settings · Nudgeling'
+
 function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
   const el = useRef<HTMLDialogElement>(null)
   const [asking, setAsking] = useState(false)
@@ -51,11 +53,12 @@ function Panel({ open, onGone }: { open: boolean; onGone: () => void }) {
     const d = el.current!
     if (open) {
       const before = document.title
-      document.title = 'Settings · Nudgeling'
+      document.title = TITLE
       if (!d.open) d.showModal()
       const part = sidePart()
       if (part) document.getElementById(`side-${part}`)?.scrollIntoView()
-      return () => void (document.title = before)
+      // A tool that was put away took its screen with it. Then the new one has its own title already.
+      return () => void (document.title === TITLE && (document.title = before))
     }
     // From here on the styles take over, also from the place where a finger let go of it.
     d.style.transition = d.style.transform = ''

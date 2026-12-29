@@ -180,6 +180,7 @@ test('what plays or runs in a tool stops when it is put away, and a clock can co
   await flip(page, 'Focus timer').click()
   expect((await saved(page, DEMO)).timer).toBeNull()
   await expect(title(page)).toHaveText('Toolbox')
+  await expect(page).toHaveTitle('Toolbox · Nudgeling')
   // The word at the edge is inside the sidebar, where it can be tapped.
   await side(page).getByRole('button', { name: 'Undo' }).click()
   expect((await saved(page, DEMO)).timer?.kind).toBe('focus')
@@ -200,6 +201,16 @@ test('new thoughts and a friend bring their tool back', async ({ page }) => {
   await button(page, 'Sit down with them').click()
   await expect(title(page)).toHaveText('Study buddy')
   expect((await saved(page)).away).toEqual([])
+})
+
+test('a new visitor can open them by their address too', async ({ page }) => {
+  await page.goto('/#/settings')
+  await expect(side(page)).toBeVisible()
+  await side(page).getByRole('radio', { name: 'Evening' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.side')).toHaveCount(0)
+  await expect(title(page)).toHaveText('How’s your energy today?')
+  expect((await saved(page)).sky).toBe('evening')
 })
 
 test('without the question every day is an okay one', async ({ page }) => {
@@ -248,53 +259,67 @@ test('focus rounds: the timer, the break and the desk follow', async ({ page }) 
   await expect(page.locator('.tile', { hasText: 'Focus timer' })).toContainText('50 min, then rest')
   await page.locator('.tile', { hasText: 'Body double' }).click()
   await expect(page.getByRole('timer')).toHaveText('50:00')
+  // A friend who scans the code sits down for as long.
+  await button(page, 'Invite').click()
+  await button(page, 'Start 50 minutes').click()
+  const { seat, timer } = await saved(page, DEMO)
+  expect([seat?.minutes, timer?.minutes, timer?.endsAt === seat?.endsAt]).toEqual([50, 50, true])
 })
 
-test('a note when the time is up: only after a yes, and only when nobody looks', async ({ page }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as { notes: string[]; away: boolean; Notification: unknown }
-    w.notes = []
-    w.away = false
-    let leave = sessionStorage.getItem('leave') ?? 'default'
-    class Note {
-      static get permission() {
-        return leave
-      }
-      static async requestPermission() {
-        sessionStorage.setItem('leave', (leave = 'granted'))
-        return leave
-      }
-      constructor(name: string, how: { body: string }) {
-        w.notes.push(`${name}: ${how.body}`)
-      }
-      close() {}
-    }
-    w.Notification = Note
-    Object.defineProperty(document, 'hidden', { get: () => w.away })
-  })
-  const notes = () => page.evaluate(() => (window as unknown as { notes: string[] }).notes)
-  const run = (ms: number) =>
-    page.evaluate(
-      ([key, ends]) => {
-        const s = JSON.parse(localStorage.getItem(key as string)!)
-        s.timer = { kind: 'focus', minutes: 25, endsAt: Date.now() + (ends as number), left: null }
-        localStorage.setItem(key as string, JSON.stringify(s))
-        dispatchEvent(new StorageEvent('storage', { key: key as string, newValue: JSON.stringify(s) }))
-      },
-      [DEMO, ms] as const,
-    )
+test('on a phone, which stops pages in the background, no note is promised', async ({ page }) => {
   await demo(page, 'settings')
-  const tell = flip(page, /Tell me when time is up/)
-  await expect(tell).toHaveAttribute('aria-checked', 'false')
-  await tell.click()
-  await expect(tell).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
-  await run(300)
-  await expect(page.getByText('25 minutes. Stretch a little.')).toBeVisible()
-  expect(await notes()).toEqual([])
-  await page.evaluate(() => ((window as unknown as { away: boolean }).away = true))
-  await run(300)
-  await expect.poll(notes).toEqual(['Nudgeling: 25 minutes. Stretch a little.'])
+  await expect(flip(page, /Help from an AI/)).toBeVisible()
+  await expect(flip(page, /Tell me when time is up/)).toHaveCount(0)
+})
+
+test.describe('on a computer', () => {
+  test.use({ hasTouch: false })
+  test('a note when the time is up: only after a yes, and only when nobody looks', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { notes: string[]; away: boolean; Notification: unknown }
+      w.notes = []
+      w.away = false
+      let leave = sessionStorage.getItem('leave') ?? 'default'
+      class Note {
+        static get permission() {
+          return leave
+        }
+        static async requestPermission() {
+          sessionStorage.setItem('leave', (leave = 'granted'))
+          return leave
+        }
+        constructor(name: string, how: { body: string }) {
+          w.notes.push(`${name}: ${how.body}`)
+        }
+        close() {}
+      }
+      w.Notification = Note
+      Object.defineProperty(document, 'hidden', { get: () => w.away })
+    })
+    const notes = () => page.evaluate(() => (window as unknown as { notes: string[] }).notes)
+    const run = (ms: number) =>
+      page.evaluate(
+        ([key, ends]) => {
+          const s = JSON.parse(localStorage.getItem(key as string)!)
+          s.timer = { kind: 'focus', minutes: 25, endsAt: Date.now() + (ends as number), left: null }
+          localStorage.setItem(key as string, JSON.stringify(s))
+          dispatchEvent(new StorageEvent('storage', { key: key as string, newValue: JSON.stringify(s) }))
+        },
+        [DEMO, ms] as const,
+      )
+    await demo(page, 'settings')
+    const tell = flip(page, /Tell me when time is up/)
+    await expect(tell).toHaveAttribute('aria-checked', 'false')
+    await tell.click()
+    await expect(tell).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('Escape')
+    await run(300)
+    await expect(page.getByText('25 minutes. Stretch a little.')).toBeVisible()
+    expect(await notes()).toEqual([])
+    await page.evaluate(() => ((window as unknown as { away: boolean }).away = true))
+    await run(300)
+    await expect.poll(notes).toEqual(['Nudgeling: 25 minutes. Stretch a little.'])
+  })
 })
 
 test('on a wide window the button is by the name, wherever the navigation is', async ({ page }) => {

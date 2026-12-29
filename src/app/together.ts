@@ -1,4 +1,5 @@
 import { isGift } from './gifts.ts'
+import { ROUNDS } from './state.ts'
 
 /**
  * Starting together, without a server. Two phones only have to agree on one thing: the moment
@@ -8,7 +9,7 @@ import { isGift } from './gifts.ts'
  * It comes after a #, a part of the address that browsers keep to themselves: not even the
  * place that hosts Nudgeling gets to see it.
  */
-export const LENGTHS = [2, 10, 25, 45]
+export const LENGTHS: number[] = [2, ...ROUNDS]
 
 export type Seat = {
   /** real clock time, in whole seconds, so every phone shows the same number */
