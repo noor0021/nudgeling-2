@@ -25,7 +25,8 @@ There is also a toolbox: focus timer, study buddy, music, a place to park though
 - **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one.
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
 - **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock.
-- **Biscuit explains it himself.** There is no manual. He says one short thing at the moment you need it, and never twice.
+- **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. You can skip it at any moment. Later he says one short thing when you need it, and never twice.
+- **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, how long a round is. Tools you don’t use can be put away, and what is in them stays safe. Only Safe Corner is always there.
 - **Yours.** No account, no tracking, works offline, can be installed. What you write stays in your browser, unless you ask the AI.
 
 ## Where AI helps, and where it doesn’t
@@ -89,7 +90,7 @@ React 19, TypeScript, Vite and plain CSS. No UI library and no animation library
 
 ## How it was made
 
-The look comes from a 13-page design, and there was a first prototype, both from 26 and 27 December 2026. All code in this repository was written on 29 December 2026.
+The look comes from a 13-page design, and there was a first prototype, both from 26 and 27 December 2026. All code in this repository was written during the hackathon, from 29 December 2026 on.
 
 Biscuit’s bark is a real small dog: [“Bark 1”](https://freesound.org/people/YUXUANZHAO/sounds/625274/) by YUXUANZHAO, CC0.
 

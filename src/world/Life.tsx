@@ -169,8 +169,13 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
     let trip: Animation | null = null
     let visits = 0
 
-    /** Flies through the points. False if something scared it on the way. */
-    const go = async (points: Spot[], speed: number, easing: string) => {
+    /** The page has changed since it set off: where grass was, there may be words now. */
+    const moved = (a: Air) => {
+      const b = now.current.air()
+      return !b || b.wide !== a.wide || Math.abs(b.top - a.top) > 4 || Math.abs(b.low - a.low) > 4
+    }
+    /** Flies through the points. False if something scared it on the way, or if the page has changed. */
+    const go = async (a: Air, points: Spot[], speed: number, easing: string) => {
       const { way, frames } = curve(points)
       const to = points[points.length - 1]
       fly.style.transform = `translate3d(${to.x}px, ${to.y}px, 0)`
@@ -178,8 +183,10 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       const mine = fly.animate(frames, { duration: Math.max(500, way / speed), easing })
       trip = mine
       const eyes = window.setInterval(() => {
-        const m = new DOMMatrixReadOnly(getComputedStyle(fly).transform)
-        now.current.watch({ x: m.e, y: m.f })
+        const at = here()
+        if (!moved(a)) return now.current.watch(at)
+        fly.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`
+        mine.cancel()
       }, 140)
       const done = await mine.finished.then(() => true, () => false)
       clearInterval(eyes)
@@ -202,11 +209,11 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       fly.dataset.on = ''
       if (lands && a.nose) {
         const above = { x: a.nose.x + (fromLeft ? -34 : 34) * a.k, y: Math.max(a.top, a.nose.y - 40 * a.k) }
-        if (await go([out(a.wide ? false : fromLeft), some(a), above], speed, 'linear')) {
+        if (await go(a, [out(a.wide ? false : fromLeft), some(a), above], speed, 'linear')) {
           const n = now.current.air()?.nose
           // He may have moved on, or somebody pets him. Then it only passes by.
           if (n && now.current.rest && Math.hypot(n.x - a.nose.x, n.y - a.nose.y) < 2) {
-            if (await go([here(), { x: n.x + (fromLeft ? 8 : -8) * a.k, y: Math.max(Math.min(a.top, n.y), n.y - 17 * a.k) }, n], speed * 0.5, 'cubic-bezier(.4, .3, .4, 1)')) {
+            if (await go(a, [here(), { x: n.x + (fromLeft ? 8 : -8) * a.k, y: Math.max(Math.min(a.top, n.y), n.y - 17 * a.k) }, n], speed * 0.5, 'cubic-bezier(.4, .3, .4, 1)')) {
               now.current.watch(null)
               if (now.current.rest) {
                 fly.dataset.sits = ''
@@ -220,11 +227,12 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
             }
           }
         }
-      } else await go([out(fromLeft), some(a), some(a)], speed, 'linear')
+      } else await go(a, [out(fromLeft), some(a), some(a)], speed, 'linear')
       if (!alive) return
-      const b = now.current.air() ?? a
+      const b = now.current.air()
       const at = here()
-      await go([at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: Math.max(Math.min(b.top, at.y), at.y - 46 * b.k) }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
+      // Over words it is simply gone. From the grass, the sky and his nose it flies off.
+      if (b && at.y > Math.min(b.top, b.nose?.y ?? b.top) - 4) await go(b, [at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: Math.max(Math.min(b.top, at.y), at.y - 46 * b.k) }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
       now.current.watch(null)
       delete fly.dataset.on
     }

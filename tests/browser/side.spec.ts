@@ -201,6 +201,15 @@ test('new thoughts and a friend bring their tool back', async ({ page }) => {
   await button(page, 'Sit down with them').click()
   await expect(title(page)).toHaveText('Study buddy')
   expect((await saved(page)).away).toEqual([])
+  // A link that is over offers a new round, and that one needs the desk too.
+  await button(page, 'Leave the desk').click()
+  await page.evaluate(() => (location.hash = '#/settings'))
+  await flip(page, 'Body double').click()
+  await page.keyboard.press('Escape')
+  await expect(title(page)).toHaveText('Toolbox')
+  await page.evaluate(() => (location.hash = '#with=x-25'))
+  await button(page, 'Start a new one').click()
+  await expect(title(page)).toHaveText('Study buddy')
 })
 
 test('a new visitor can open them by their address too', async ({ page }) => {

@@ -215,6 +215,32 @@ test('@chrome the butterfly comes to his nose, and never crosses words', async (
   }
 })
 
+test('@chrome a butterfly in the air makes room when words come', async ({ page }) => {
+  await demo(page, 'empty', (s) => ({ ...s, ai: 'off' }))
+  await page.getByLabel('What’s in there?').fill('history essay, call mum, the room is a mess, am I even good at this')
+  // Wait until it is over the page, then put a list where the grass was.
+  await page.waitForFunction(() => {
+    const fly = document.querySelector<HTMLElement>('.w-fly[data-on]')
+    return fly !== null && new DOMMatrixReadOnly(getComputedStyle(fly).transform).e > 60 && new DOMMatrixReadOnly(getComputedStyle(fly).transform).e < 330
+  }, null, { timeout: 15_000 })
+  await button(page, 'Sort it for me').click()
+  await expect(title(page)).toHaveText('Look, it’s smaller now')
+  const over = await page.evaluate(async () => {
+    const fly = document.querySelector<HTMLElement>('.w-fly')!
+    await new Promise((go) => setTimeout(go, 650))
+    let worst = 0
+    const until = performance.now() + 3000
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      const stage = document.querySelector('.screen:not(.ghost) [data-stage]')!.getBoundingClientRect().top
+      const high = Math.min(...[...fly.querySelectorAll('.w-wing')].map((w) => w.getBoundingClientRect().top)) - stage
+      if (Number(getComputedStyle(fly).opacity) > 0.02 && high < -4) worst = Math.min(worst, high)
+    }
+    return worst
+  })
+  expect(over).toBe(0)
+})
+
 test('with less motion the hint is simply there, and nothing flies', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await demo(page, 'today', (s) => ({ ...s, tips: [] }))

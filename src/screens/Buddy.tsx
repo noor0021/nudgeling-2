@@ -138,6 +138,10 @@ export function Join({ arg }: { arg: string | null }) {
     set((s) => ({ ...r.sitDown(s, now(), shifted), met: true }))
     go('buddy', null, { replace: true, way: 1 })
   }
+  const again = () => {
+    set((s) => r.takeOut(s, 'buddy'))
+    go('buddy', null, { replace: true })
+  }
   return (
     <Page scene="buddy" nav={false} title={over ? 'That one is over' : 'A friend saved you a seat'} name="Together" sub={over ? 'The desk is free again. Start a new one any time.' : 'Same clock, wherever you are. Bring your thing.'} biscuit={{ pose: 'desk', mood: 'happy', friend: over ? null : { wears: seat?.hat ?? null } }}>
       {!over && (
@@ -147,7 +151,7 @@ export function Join({ arg }: { arg: string | null }) {
       )}
       <Stage />
       {over ? (
-        <Button onClick={() => go('buddy', null, { replace: true })}>Start a new one</Button>
+        <Button onClick={again}>Start a new one</Button>
       ) : (
         <Button onClick={sit}>Sit down with them</Button>
       )}
