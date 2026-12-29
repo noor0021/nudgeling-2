@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { back, go, href, type Route } from './route.ts'
+import { back, go, href, type Address, type Route } from './route.ts'
 import { leaveFrom } from './motion.ts'
 import { useWorld, type Look } from '../world/stage.ts'
 import type { SceneId } from '../world/scenes.ts'
@@ -10,7 +10,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'main' | '
 export const Button = ({ look = 'main', className = '', ...rest }: ButtonProps) => <button type="button" className={`btn btn-${look} ${className}`} {...rest} />
 
 /** A link to another screen that looks like whatever it wraps. */
-export function To({ name, arg = null, className, children, label, mark }: { name: Route; arg?: string | null; className?: string; children: ReactNode; label?: string; mark?: string }) {
+export function To({ name, arg = null, className, children, label, mark }: { name: Address; arg?: string | null; className?: string; children: ReactNode; label?: string; mark?: string }) {
   return (
     <a
       className={className}
@@ -37,16 +37,18 @@ type PageProps = HeaderProps & {
   /** cards reach a little further than the text, as in the design */
   cards?: boolean
   nav?: boolean
+  /** one of the four places of the navigation. On phones the button for the settings is above its title. */
+  root?: boolean
   className?: string
   children: ReactNode
 }
 
 /** One screen: its header, its content, and the scene behind it. */
-export function Page({ scene, biscuit = {}, name, cards = false, nav = true, className = '', children, ...head }: PageProps) {
+export function Page({ scene, biscuit = {}, name, cards = false, nav = true, root = false, className = '', children, ...head }: PageProps) {
   useWorld(scene, biscuit)
   useTitle(name ?? (typeof head.title === 'string' ? head.title : 'Nudgeling'))
   return (
-    <main className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${className}`}>
+    <main className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${root ? 'root' : ''} ${className}`}>
       <Header {...head} />
       {children}
     </main>

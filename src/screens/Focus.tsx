@@ -9,15 +9,17 @@ const AROUND = 2 * Math.PI * 128
 export function Focus() {
   const timer = useApp((s) => (s.timer?.kind === 'focus' || s.timer?.kind === 'break' ? s.timer : null))
   const one = useApp((s) => r.firstOpen(s, now())?.title)
+  const round = useApp((s) => s.round)
   const running = r.isRunning(timer)
   const t = useNow(running)
-  const total = (timer?.minutes ?? 25) * 60_000
+  const total = (timer?.minutes ?? round) * 60_000
   const left = timer ? r.leftOf(timer, t) : total
   const rest = timer?.kind === 'break'
+  const pause = r.restAfter(round)
   const main = () => {
     unlock()
     const at = now()
-    set((s) => (!timer ? r.startTimer(s, at, 'focus', 25) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
+    set((s) => (!timer ? r.startTimer(s, at, 'focus', round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
   }
   const sub = rest ? 'Look out of the window. Drink something.' : one ? `One thing: ${one[0].toLowerCase()}${one.slice(1)}.` : 'One thing at a time.'
   return (
@@ -40,11 +42,11 @@ export function Focus() {
           className="btn-small"
           onClick={() => {
             unlock()
-            set((s) => r.startTimer(s, now(), 'break', 5))
+            set((s) => r.startTimer(s, now(), 'break', pause))
           }}
-          aria-label="Break 5 minutes"
+          aria-label={`Break ${pause} minutes`}
         >
-          Break 5
+          Break {pause}
         </Button>
       </div>
     </Page>

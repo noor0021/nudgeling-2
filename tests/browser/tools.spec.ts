@@ -173,14 +173,14 @@ test('settings: sounds, a copy that comes back, and starting over', async ({ pag
   const path = await file.path()
 
   await button(page, /Start over/).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click()
+  await page.getByRole('dialog', { name: 'Start over?' }).getByRole('button', { name: 'Start over' }).click()
   await expect(page.locator('.name')).toBeVisible()
   expect(await saved(page)).toMatchObject({ bones: 0, note: '', met: false })
 
   await page.goto('/#/settings')
+  await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') })
+  await expect(page.getByText('That file isn’t a Nudgeling copy.')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(path)
   await expect(page.getByText('Your copy is back')).toBeVisible()
   expect(await saved(page)).toMatchObject({ bones: 5, note: 'mine', sounds: false })
-  await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') })
-  await expect(page.getByText('That file isn’t a Nudgeling copy.')).toBeVisible()
 })

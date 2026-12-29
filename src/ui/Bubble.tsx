@@ -1,18 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { set, useApp } from '../app/store.ts'
 import { biscuit, setTelling, useMouth, type Mouth } from '../world/stage.ts'
-import { clamp, still, wait } from './motion.ts'
-
-/** Where something lies on the page, also while its screen is still sliding in. */
-function onPage(el: HTMLElement) {
-  let x = 0
-  let y = 0
-  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
-    x += e.offsetLeft
-    y += e.offsetTop
-  }
-  return { x, y }
-}
+import { clamp, onPage, still, wait } from './motion.ts'
 
 /** The tail of the bubble: it leaves the edge that faces him and bends to his mouth. */
 function tail(w: number, h: number, x: number, y: number, from: number) {
@@ -122,9 +111,9 @@ export function Bubble({ children, button }: { children: string; button?: ReactN
   )
 }
 
-/** One small explanation from Biscuit, shown once. */
+/** One small explanation from Biscuit, shown once, and not at all to those who switched them off. */
 export function Tip({ id, children }: { id: string; children: string }) {
-  const seen = useApp((s) => s.tips.includes(id))
+  const seen = useApp((s) => !s.hints || s.tips.includes(id))
   if (seen) return null
   const done = async (e: React.MouseEvent<HTMLButtonElement>) => {
     const box = e.currentTarget.closest('.tip')

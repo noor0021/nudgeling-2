@@ -13,15 +13,16 @@ import { go } from '../ui/route.ts'
 export function Buddy() {
   const timer = useApp((s) => (s.timer?.kind === 'buddy' ? s.timer : null))
   const seat = useApp((s) => s.seat)
+  const round = useApp((s) => s.round)
   const running = r.isRunning(timer)
   const t = useNow(running)
-  const left = timer ? r.leftOf(timer, t) : 25 * 60_000
+  const left = timer ? r.leftOf(timer, t) : round * 60_000
   const [inviting, setInviting] = useState(false)
 
   const main = () => {
     unlock()
     const at = now()
-    set((s) => (!timer ? r.startTimer(s, at, 'buddy', 25) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
+    set((s) => (!timer ? r.startTimer(s, at, 'buddy', round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
   }
   return (
     <Page

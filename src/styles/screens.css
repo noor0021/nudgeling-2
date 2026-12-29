@@ -55,19 +55,19 @@
 .tick path { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset .16s }
 .tick svg { transition: transform .16s var(--out) }
 .tick:active svg { transform: scale(.88) }
-[aria-checked='true'] > svg circle { fill: var(--green); stroke: var(--green) }
-[aria-checked='true'] > svg path { stroke-dashoffset: 0; transition: stroke-dashoffset .3s .08s var(--out) }
+.tick[aria-checked='true'] circle { fill: var(--green); stroke: var(--green) }
+.tick[aria-checked='true'] path { stroke-dashoffset: 0; transition: stroke-dashoffset .3s .08s var(--out) }
 .task-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 14px 18px 14px 14px; text-decoration: none; border-radius: 0 20px 20px 0 }
 .task-words { flex: 1; min-width: 0 }
-.task-words b { display: block; font-size: 1.0625rem; line-height: 22px }
-.task-words .note { display: block; line-height: 20px }
+.task-words b { display: block; font-size: 1.0625rem; line-height: 1.375rem }
+.task-words .note { display: block; line-height: 1.25rem }
 .task-bone { flex: none; transition: transform .4s var(--bouncy) }
 @media (hover: hover) and (pointer: fine) {
   .task-main:hover .task-bone { transform: rotate(-14deg) scale(1.12) }
   .tick:hover circle { fill: #eef5ec }
   [aria-checked='true'].tick:hover circle { fill: var(--green) }
 }
-.resting { align-self: center; margin-top: 4px; padding: 12px 16px; border-radius: 22px; line-height: 20px }
+.resting { align-self: center; margin-top: 4px; padding: 12px 16px; border-radius: 22px; line-height: 1.25rem }
 .btn-big { font-size: 1.0625rem }
 .today-go { margin-top: 9px }
 .tasks + .today-go { margin-top: min(20px, 2.4dvh) }
@@ -82,8 +82,8 @@
 .start .head-row h1, .step h2, .step p { animation: words .34s var(--out) both }
 @keyframes words { from { opacity: 0; transform: translateY(8px) } }
 .step { position: relative; flex: none; min-height: 156px; margin-top: min(26px, 3.1dvh); padding: 30px 24px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; justify-content: center }
-.step h2 { font-size: 1.5rem; line-height: 31px; max-width: 13em; align-self: center }
-.step p { margin-top: 12px; line-height: 22px }
+.step h2 { font-size: 1.5rem; line-height: 1.9375rem; max-width: 13em; align-self: center }
+.step p { margin-top: 12px; line-height: 1.375rem }
 .start-later { margin-top: 14px }
 .start .left { font-variant-numeric: tabular-nums }
 .left .fraunces { font-size: 1.375rem }
@@ -99,7 +99,7 @@
 .s-bones { --top: 55 }
 .box { margin-top: 38px; padding: 22px; border-radius: 28px }
 .box-count { display: flex; align-items: baseline; gap: 9px; line-height: 1 }
-.box-count .fraunces { font-size: 3.25rem; line-height: 58px; margin-top: -3px }
+.box-count .fraunces { font-size: 3.25rem; line-height: 3.625rem; margin-top: -3px }
 .box-kennels { margin-left: auto; font-size: .875rem }
 .box .bar { margin-top: 11px }
 .box .bar i { transition: transform .9s var(--out) .15s }
@@ -113,11 +113,11 @@
   .s-bones:has(.tip) .box { margin-top: min(26px, 3dvh) }
   .s-bones:has(.tip) .room { min-height: 104px }
 }
-.box-line { margin-top: 14px; text-align: center; font-size: .9375rem; line-height: 20px }
+.box-line { margin-top: 14px; text-align: center; font-size: .9375rem; line-height: 1.25rem }
 .mirror { display: grid; place-items: center; height: 172px; margin: 4px 0 12px; border-radius: 24px; background: linear-gradient(#eaf4f8 62%, var(--mint) 62%) }
 .wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 14px }
 .wear button { width: 100%; height: 100%; padding: 12px 6px 14px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; border-radius: 20px }
-.wear b { font-size: .9375rem; line-height: 19px; margin-top: 6px }
+.wear b { font-size: .9375rem; line-height: 1.1875rem; margin-top: 6px }
 .wear button:disabled { cursor: default; transform: none; background: rgb(255 253 248 / .55) }
 .wear button:disabled .biscuit { opacity: .45 }
 .wear button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--green) }
@@ -133,7 +133,7 @@
   border: 2px solid var(--field);
   border-radius: 14px;
   background: #fff;
-  line-height: 24px;
+  line-height: 1.5rem;
   outline: none;
   overscroll-behavior: contain;
   transition: box-shadow .16s;
@@ -146,17 +146,19 @@
 .s-tools .tiles { margin-top: 34px }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
 .tile { display: flex; flex-direction: column; justify-content: center; min-height: 92px; padding: 12px 14px 13px; border-radius: 20px; text-align: left; text-decoration: none; transition: transform .16s var(--out) }
-.tile .fraunces { font-size: 1.125rem; line-height: 23px; margin-bottom: 3px }
-.tile .note { line-height: 20px }
+.tile .fraunces { font-size: 1.125rem; line-height: 1.4375rem; margin-bottom: 3px }
+.tile .note { line-height: 1.25rem }
 .tile:disabled { opacity: .6 }
 .tile-dog { pointer-events: none; min-height: 92px }
+/* alone in the last row, he sits in the middle of it */
+.tile-dog:nth-child(odd) { grid-column: 1 / -1 }
 .s-tools .tip { margin-top: 14px }
 .land { min-height: 60px !important }
 @media (hover: hover) and (pointer: fine) { .tile:hover:not(:disabled) { transform: translateY(-3px) } .tile:active:not(:disabled) { transform: scale(.97) } }
 
 /* ---------- music (7) ---------- */
 .s-music { --top: 43 }
-.playlist { font-family: var(--text); font-size: .875rem; line-height: 20px; margin: 12px 0 11px }
+.playlist { font-family: var(--text); font-size: .875rem; line-height: 1.25rem; margin: 12px 0 11px }
 .tracks { display: grid; gap: 12px; margin-bottom: 12px }
 .track { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 18px; border-radius: 16px; text-align: left }
 .track b { flex: 1 }
@@ -184,7 +186,7 @@
 .dump-new .label { margin: 0 0 12px }
 .thoughts { display: grid; gap: 12px; margin-top: 12px }
 .thought { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 8px 8px 16px; border-radius: 16px }
-.thought > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 22px }
+.thought > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.375rem }
 .thought .btn-chip { flex: none }
 .drop { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px }
 .drop path { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; opacity: .55 }
@@ -197,7 +199,7 @@
 .habit .note { flex: none }
 .habit { width: 100%; min-height: 68px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left }
 .habit[aria-pressed='true'] { background: var(--mint) }
-.habits-line { margin-top: 16px; text-align: center; font-size: .9375rem; line-height: 20px }
+.habits-line { margin-top: 16px; text-align: center; font-size: .9375rem; line-height: 1.25rem }
 .habits-none { margin-top: 38px }
 .habits-none .chips { margin-top: 16px }
 
@@ -211,8 +213,8 @@
 
 /* ---------- pick for me (12) ---------- */
 .which { margin-top: min(48px, 5.7dvh); min-height: 132px; padding: 24px 20px; border-radius: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center }
-.which h2 { font-size: 1.625rem; line-height: 32px }
-.which p { margin-top: 7px; font-size: .9375rem; line-height: 22px }
+.which h2 { font-size: 1.625rem; line-height: 2rem }
+.which p { margin-top: 7px; font-size: .9375rem; line-height: 1.375rem }
 
 /* ---------- good to see you (13) ---------- */
 .s-welcome { --top: 71; --end: 130 }
@@ -242,7 +244,7 @@
 /* ---------- what is in the way ---------- */
 .whys { margin-top: 28px }
 .whys .tile { min-height: 78px }
-.whys .fraunces { font-size: 1rem; line-height: 21px }
+.whys .fraunces { font-size: 1rem; line-height: 1.3125rem }
 .own-words { margin-top: 20px }
 .stuck { --end: 32 }
 
@@ -256,7 +258,7 @@
 /* he talks to you here: the bubble has the free space beside or above him */
 .hello .tip { position: absolute }
 @media (max-width: 899px) and (min-height: 501px), (max-width: 559px) {
-  .hello .tip { font-size: 1rem; line-height: 22px; padding: 14px 18px 15px }
+  .hello .tip { font-size: 1rem; line-height: 1.375rem; padding: 14px 18px 15px }
   .hello .room { min-height: 150px }
 }
 @media (max-height: 640px) { .hello .step { min-height: 116px; padding-block: 18px 26px } }
@@ -274,24 +276,12 @@
 .form > :nth-child(n + 3) { animation: words .3s var(--out) }
 
 /* ---------- looking back ---------- */
-.week { margin-top: 28px; padding: 18px 22px 20px; border-radius: 24px; line-height: 24px }
-.week .fraunces { font-size: 2rem; line-height: 40px; padding-right: 2px }
+.week { margin-top: 28px; padding: 18px 22px 20px; border-radius: 24px; line-height: 1.5rem }
+.week .fraunces { font-size: 2rem; line-height: 2.5rem; padding-right: 2px }
 .week-best { margin-top: 6px; font-size: .9375rem }
 .days { margin-top: 12px; display: grid }
-.days li { padding: 12px 4px; display: grid; grid-template-columns: 104px 1fr; gap: 12px; font-size: .9375rem; line-height: 21px }
+.days li { padding: 12px 4px; display: grid; grid-template-columns: 104px 1fr; gap: 12px; font-size: .9375rem; line-height: 1.3125rem }
 .days li + li { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent) }
-
-/* ---------- settings ---------- */
-.settings { overflow: hidden; border-radius: 24px }
-.head + .settings { margin-top: 28px }
-.settings li + li { border-top: 1px solid rgb(61 64 91 / .08) }
-.setting { width: 100%; min-height: 68px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; border-radius: 12px }
-.setting b, .setting .note { display: block }
-.setting:focus-visible { outline-offset: -4px }
-.switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #b9bcc9; transition: background-color .2s }
-.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .3s var(--spring) }
-[aria-checked='true'] > .switch { background: var(--green) }
-[aria-checked='true'] > .switch::after { transform: translateX(20px) }
 
 /* ---------- sheets ---------- */
 .sheet {
@@ -319,9 +309,9 @@
 @starting-style { .sheet[open]::backdrop { background: rgb(61 64 91 / 0) } }
 .sheet-in { padding: 22px 24px calc(26px + env(safe-area-inset-bottom)) }
 .sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px }
-.sheet h2 { font-size: 1.5rem; line-height: 31px }
+.sheet h2 { font-size: 1.5rem; line-height: 1.9375rem }
 .sheet .field textarea, .sheet .field input { background: #fff }
-.facts { margin-top: 14px; display: grid; gap: 8px; font-size: .9375rem; line-height: 21px }
+.facts { margin-top: 14px; display: grid; gap: 8px; font-size: .9375rem; line-height: 1.3125rem }
 .facts li { padding-left: 20px; position: relative }
 .facts li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--line) }
 .plain-list { margin: 14px 0 18px; display: grid }
@@ -359,7 +349,7 @@
 .care-in { min-height: 100%; max-width: 420px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; text-align: center }
 .care-in > .biscuit { align-self: center; flex: none }
 .care-in h1 { margin-top: 6px }
-.care-in > p { margin-top: 12px; line-height: 24px }
+.care-in > p { margin-top: 12px; line-height: 1.5rem }
 .care-help { display: grid; gap: 10px; margin-top: 22px }
 .care-more { display: flex; justify-content: center; gap: 8px; margin: 18px 0 4px }
 .care .btn-chip { background: rgb(255 253 248 / .8) }
@@ -373,7 +363,7 @@
 .demo { display: none }
 @media (min-width: 600px) and (min-height: 501px) {
   .demo { position: fixed; z-index: 6; left: 50%; top: 10px; translate: -50% 0; display: flex; gap: 6px }
-  .demo button { padding: 7px 14px; border-radius: 17px; background: rgb(255 253 248 / .82); color: var(--ink); font-size: .8125rem; line-height: 20px; font-weight: 700; white-space: nowrap; transition: transform .16s var(--out) }
+  .demo button { padding: 7px 14px; border-radius: 17px; background: rgb(255 253 248 / .82); color: var(--ink); font-size: .8125rem; line-height: 1.25rem; font-weight: 700; white-space: nowrap; transition: transform .16s var(--out) }
   .demo button:active { transform: scale(.96) }
   [data-demo] { --strip: 32px }
 }

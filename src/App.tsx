@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect } from 'react'
-import { beforeLeaving, currentPlace, direction, go, href, usePlace, type Route } from './ui/route.ts'
+import { beforeLeaving, currentPlace, direction, go, href, usePlace, useSide, type Route } from './ui/route.ts'
 import { leaveGhost } from './ui/motion.ts'
-import { hold, hush, release, say, useToast } from './ui/toast.ts'
+import { say } from './ui/toast.ts'
+import { Toasts } from './ui/Toasts.tsx'
 import { chime } from './ui/sounds.ts'
+import { notify } from './ui/notify.ts'
 import { DEMO, get, newDay, onTimeUp, useApp } from './app/store.ts'
 import { energyToday, isRunning } from './app/rules.ts'
 import { now } from './app/time.ts'
+import type { ToolId } from './app/tools.ts'
 import { biscuit } from './world/stage.ts'
 import { World } from './world/World.tsx'
+import { BonePath } from './world/Biscuit.tsx'
 import { Landing } from './screens/Landing.tsx'
 import { Hello } from './screens/Hello.tsx'
 import { Energy } from './screens/Energy.tsx'
@@ -27,29 +31,31 @@ import { Dump } from './screens/Dump.tsx'
 import { Habits } from './screens/Habits.tsx'
 import { Welcome } from './screens/Welcome.tsx'
 import { Back } from './screens/Back.tsx'
-import { Settings } from './screens/Settings.tsx'
+import { Side } from './screens/Side.tsx'
 import { Care } from './screens/Care.tsx'
 import { AskFirst } from './screens/Ai.tsx'
 import { DemoBar } from './screens/DemoBar.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
   door: Landing, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
-  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, settings: Settings, join: Join,
+  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, join: Join,
 }
 
 const TABS: { name: Route; label: string; also: Route[] }[] = [
   { name: 'today', label: 'Today', also: ['empty'] },
-  { name: 'tools', label: 'Tools', also: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'settings'] },
+  { name: 'tools', label: 'Tools', also: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome'] },
   { name: 'bones', label: 'Bones', also: ['back'] },
   { name: 'safe', label: 'Safe', also: [] },
 ]
 
 export function App() {
   const place = usePlace()
-  const asked = useApp((s) => energyToday(s, now()) !== null)
+  const side = useSide()
+  const asked = useApp((s) => !s.asks || energyToday(s, now()) !== null)
   const back = useApp((s) => s.back)
-  // The day begins with one question, and after some days away with a hello.
-  const name: Route = place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : place.name
+  const away = useApp((s) => s.away)
+  // The day begins with one question, and after some days away with a hello. A tool that was put away has no screen.
+  const name: Route = place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : away.includes(place.name as ToolId) ? 'tools' : place.name
   const key = `${name}/${(place.arg ?? '').split('~')[0]}`
   const Screen = SCREENS[name]
 
@@ -58,13 +64,19 @@ export function App() {
     const look = () => !document.hidden && !(get().start && isRunning(get().timer)) && newDay()
     document.addEventListener('visibilitychange', look)
     const bell = onTimeUp((t) => {
-      if (now() - (t.endsAt ?? 0) > 60_000) return
-      if (get().sounds) void chime()
+      // In a tab nobody looks at, browsers let a page look at the clock only once a minute.
+      if (now() - (t.endsAt ?? 0) > 90_000) return
+      const { sounds, tells } = get()
+      const words = {
+        start: 'Two minutes are done. You started.',
+        focus: `${t.minutes} minutes. Stretch a little.`,
+        break: 'Break’s over, whenever you’re ready.',
+        buddy: 'Time. That was good work, you two.',
+      }[t.kind]
+      if (sounds) void chime()
+      if (tells && document.hidden) void notify(words, !sounds)
       void biscuit('hop')
-      if (t.kind === 'focus') say('25 minutes. Stretch a little.')
-      if (t.kind === 'break') say('Break’s over, whenever you’re ready.')
-      if (t.kind === 'buddy') say('Time. That was good work, you two.')
-      if (t.kind === 'start' && currentPlace().name !== 'start') say('Two minutes are done. You started.')
+      if (t.kind !== 'start' || currentPlace().name !== 'start') say(words)
     })
     return () => {
       document.removeEventListener('visibilitychange', look)
@@ -85,8 +97,9 @@ export function App() {
     <div className="app" data-demo={DEMO || undefined}>
       <Screen key={key} arg={place.arg} />
       <Nav at={name} />
-      <Toasts />
+      {!side && <Toasts />}
       <World />
+      <Side />
       <Care />
       <AskFirst />
       {DEMO && <DemoBar />}
@@ -99,6 +112,14 @@ function Nav({ at }: { at: Route }) {
   const off = on < 0 || undefined
   return (
     <>
+      <button type="button" className="menu" data-off={off} data-root={TABS.some((t) => t.name === at) || undefined} aria-label="Settings" aria-haspopup="dialog" onClick={() => go('settings')}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M3 4.5H21M3 19.5H14" />
+          <g transform="translate(12 12) scale(.36)">
+            <BonePath />
+          </g>
+        </svg>
+      </button>
       <a
         className="brand"
         href="#/"
@@ -128,27 +149,5 @@ function Nav({ at }: { at: Route }) {
         ))}
       </nav>
     </>
-  )
-}
-
-function Toasts() {
-  const t = useToast()
-  return (
-    <div className="toasts" role="status" aria-live="polite">
-      {t && (
-        <div key={t.id} className="toast" onPointerEnter={hold} onPointerLeave={release} onFocus={hold} onBlur={release}>
-          <span>{t.text}</span>
-          {t.undo ? (
-            <button type="button" onClick={t.undo}>
-              Undo
-            </button>
-          ) : (
-            <button type="button" className="sr" onClick={hush}>
-              Close
-            </button>
-          )}
-        </div>
-      )}
-    </div>
   )
 }

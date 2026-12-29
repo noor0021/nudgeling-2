@@ -1,8 +1,15 @@
 import { isDay, plusDays } from './time.ts'
 import { WHY_IDS, type Why } from './stuck.ts'
 import type { Seat } from './together.ts'
+import { TOOL_IDS, type ToolId } from './tools.ts'
 
 export type Level = 'low' | 'okay' | 'high'
+
+export const SKIES = ['outside', 'day', 'evening', 'night'] as const
+export type Sky = (typeof SKIES)[number]
+/** How long one round of focus is, in minutes. */
+export const ROUNDS = [15, 25, 50] as const
+export type Round = (typeof ROUNDS)[number]
 
 export type Task = {
   id: string
@@ -70,6 +77,20 @@ export type State = {
   aiBy: 'groq' | 'claude' | null
   /** hints already shown */
   tips: string[]
+  /** Biscuit explains things along the way */
+  hints: boolean
+  /** he walks and wags, and petals fly. The device can ask for less too. */
+  moves: boolean
+  large: boolean
+  /** the light in his world: like outside, or always the same */
+  sky: Sky
+  /** ask about the energy each day */
+  asks: boolean
+  round: Round
+  /** a note from the browser when a clock runs out */
+  tells: boolean
+  /** tools that were put away. What is in them stays. */
+  away: ToolId[]
   /** only in the demo: how far its clock is ahead */
   ahead: number
 }
@@ -113,6 +134,14 @@ export const fresh = (today: string): State => ({
   ai: 'new',
   aiBy: null,
   tips: [],
+  hints: true,
+  moves: true,
+  large: false,
+  sky: 'outside',
+  asks: true,
+  round: 25,
+  tells: false,
+  away: [],
   ahead: 0,
 })
 
@@ -222,6 +251,14 @@ export function clean(raw: unknown, today: string): State {
     ai: oneOf(raw.ai, ['new', 'on', 'off'] as const) ?? 'new',
     aiBy: oneOf(raw.aiBy, ['groq', 'claude'] as const) ?? null,
     tips: texts(raw.tips, 40, 20),
+    hints: raw.hints !== false,
+    moves: raw.moves !== false,
+    large: raw.large === true,
+    sky: oneOf(raw.sky, SKIES) ?? 'outside',
+    asks: raw.asks !== false,
+    round: ROUNDS.find((n) => n === raw.round) ?? 25,
+    tells: raw.tells === true,
+    away: TOOL_IDS.filter((t) => Array.isArray(raw.away) && raw.away.includes(t)),
     ahead: count(raw.ahead, 1e13),
   }
 }

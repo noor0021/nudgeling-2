@@ -23,6 +23,13 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(request.mode === 'navigate' ? page(request) : here(request).then((kept) => kept ?? fetch(request)))
 })
 
+/** A note that the time is up was tapped: back to the page it came from. */
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const open = self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  e.waitUntil(open.then(([page]) => (page ? page.focus() : self.clients.openWindow('/#/today'))))
+})
+
 /** The newest page if the network brings it in three seconds, else the one that is already here. */
 async function page(request) {
   const kept = await here('/')

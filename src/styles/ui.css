@@ -17,10 +17,11 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    calc(max(env(safe-area-inset-top) + 14px, min(var(--top) * 1px, var(--top) / 844 * 100dvh)) + var(--strip, 0px))
+    calc(max(env(safe-area-inset-top) + var(--clear), min(var(--top) * 1px, var(--top) / 844 * 100dvh)) + var(--strip, 0px))
     max(var(--side), env(safe-area-inset-right))
     calc(var(--foot) + env(safe-area-inset-bottom) * .4)
     max(var(--side), env(safe-area-inset-left));
+  --clear: 14px;
   --foot: calc(var(--end) * 1px);
   display: flex;
   flex-direction: column;
@@ -28,6 +29,8 @@
 }
 .screen > * { pointer-events: auto }
 .screen.wide-side { --side: 20px }
+/* room for the button of the settings, above the title */
+.screen.root { --clear: 48px }
 .no-nav { --end: 72; --foot: min(var(--end) * 1px, var(--end) / 844 * 100dvh) }
 
 .screen > .stage { pointer-events: none }
@@ -58,8 +61,8 @@
 .head { flex: none }
 .wide-side .head { padding-inline: 4px }
 .head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px }
-.sub { margin-top: 13px; font-size: 1rem; line-height: 22px }
-.back { display: block; margin: -11px 0 21px -12px; padding: 11px 12px; font-weight: 700; font-size: 1rem; line-height: 22px; border-radius: 999px }
+.sub { margin-top: 13px; font-size: 1rem; line-height: 1.375rem }
+.back { display: block; margin: -11px 0 21px -12px; padding: 11px 12px; font-weight: 700; font-size: 1rem; line-height: 1.375rem; border-radius: 999px }
 .head-action { flex: none; font-weight: 700; font-size: .875rem; padding: 10px 12px; margin: -10px -12px; border-radius: 999px; text-decoration: none; cursor: pointer; white-space: nowrap }
 
 /* ---------- buttons ---------- */
@@ -99,7 +102,7 @@
 
 /* ---------- cards and fields ---------- */
 .card { background: var(--paper); border-radius: 20px; transition: transform .16s var(--out), background-color .3s }
-.label { display: block; font-weight: 700; font-size: 1rem; line-height: 22px; margin-bottom: 8px }
+.label { display: block; font-weight: 700; font-size: 1rem; line-height: 1.375rem; margin-bottom: 8px }
 .field { position: relative }
 .field textarea, .field input {
   width: 100%;
@@ -109,14 +112,14 @@
   border-radius: 16px;
   background: #fff;
   font-size: 1rem;
-  line-height: 22px;
+  line-height: 1.375rem;
   outline: none;
   overflow: hidden;
   transition: box-shadow .16s;
 }
 .field textarea:focus, .field input:focus { box-shadow: 0 0 0 4px rgb(156 143 196 / .28) }
 .field ::placeholder { color: #757575; opacity: 1 }
-.note { font-size: .875rem; line-height: 20px }
+.note { font-size: .875rem; line-height: 1.25rem }
 /* words of the person can be of any length */
 h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wrap: anywhere }
 .center { text-align: center }
@@ -157,6 +160,28 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 }
 .brand { display: none }
 
+/* the settings: a bone between two lines. On phones it is above the title of the four main places. */
+.menu {
+  position: absolute;
+  z-index: 5;
+  left: max(10px, 50% - 250px);
+  top: calc(env(safe-area-inset-top) + 5px + var(--strip, 0px));
+  width: 48px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  transition: opacity .2s, transform .16s var(--out), background-color .16s;
+}
+.menu path { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round }
+.menu g path { fill: currentColor; stroke: none; transition: transform .3s var(--spring) }
+.menu:active { transform: scale(.92) }
+.menu[data-off], .menu:not([data-root]) { opacity: 0; visibility: hidden }
+@media (hover: hover) and (pointer: fine) {
+  .menu:hover { background: rgb(61 64 91 / .07) }
+  .menu:hover g path { transform: rotate(-9deg) }
+}
+
 /* ---------- a word at the edge ---------- */
 .toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom) * .4); display: grid; justify-items: center; pointer-events: none; padding: 0 16px }
 .toast {
@@ -179,12 +204,12 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 .toast :focus-visible { outline-color: #f8e3a1 }
 
 /* ---------- Biscuit says something. Where the bubble stands and how its tail runs: ui/Bubble.tsx ---------- */
-.tip { position: relative; padding: 12px 16px 13px; border-radius: 20px; background: var(--paper); font-size: .9375rem; line-height: 20px; visibility: hidden }
+.tip { position: relative; padding: 12px 16px 13px; border-radius: 20px; background: var(--paper); font-size: .9375rem; line-height: 1.25rem; visibility: hidden }
 .tip[data-on] { visibility: visible; animation: says .5s var(--spring) }
 @keyframes says { from { opacity: 0; transform: scale(.4) } 40% { opacity: 1 } }
 .tip p { position: relative }
 .tip-tail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; fill: var(--paper); pointer-events: none }
-.tip-ok { position: relative; display: inline-block; margin: 2px 0 -4px 4px; padding: 4px 13px; border-radius: 14px; background: var(--mint); color: var(--green); font-weight: 700; font-size: .875rem; line-height: 20px; white-space: nowrap; transition: transform .16s var(--out), background-color .16s }
+.tip-ok { position: relative; display: inline-block; margin: 2px 0 -4px 4px; padding: 4px 13px; border-radius: 14px; background: var(--mint); color: var(--green); font-weight: 700; font-size: .875rem; line-height: 1.25rem; white-space: nowrap; transition: transform .16s var(--out), background-color .16s }
 /* small to look at, large enough for a finger */
 .tip-ok::after { content: ''; position: absolute; inset: -9px -10px }
 .tip-ok:active { transform: scale(.96) }
@@ -194,11 +219,13 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 
 /* ---------- wide windows: content on the left, the world all around ---------- */
 @media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
+  /* where the words begin */
+  :root { --col: clamp(28px, 9vw - 20px, 190px) }
   .screen {
     --side: 0px;
     width: 420px;
     max-width: 420px;
-    margin: 0 0 0 clamp(28px, 9vw - 20px, 190px);
+    margin: 0 0 0 var(--col);
     padding: clamp(84px, 17vh, 156px) 0 48px;
     justify-content: flex-start;
   }
@@ -220,7 +247,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   .brand {
     position: absolute;
     z-index: 5;
-    left: clamp(28px, 9vw - 20px, 190px);
+    left: calc(var(--col) + 38px);
     top: clamp(12px, 3vh, 28px);
     height: 60px;
     display: flex;
@@ -230,24 +257,28 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
     transition: opacity .2s;
   }
   .brand[data-off] { opacity: 0; visibility: hidden }
-  .toasts { bottom: 28px; justify-items: start; padding: 0 0 0 clamp(28px, 9vw - 20px, 190px) }
-  .tip { padding: 16px 20px 17px; border-radius: 24px; font-size: 1.0625rem; line-height: 24px }
+  .menu { left: calc(var(--col) - 12px); top: calc(clamp(12px, 3vh, 28px) + 8px) }
+  .menu:not([data-off]) { opacity: 1; visibility: visible }
+  .toasts { bottom: 28px; justify-items: start; padding: 0 0 0 var(--col) }
+  .tip { padding: 16px 20px 17px; border-radius: 24px; font-size: 1.0625rem; line-height: 1.5rem }
 }
 @media (min-width: 900px) and (min-height: 700px) {
   h1 { font-size: 2.25rem }
 }
 @media (min-width: 560px) and (max-height: 500px) {
-  .screen { padding-top: 78px; width: min(400px, 52vw); margin-left: max(24px, env(safe-area-inset-left)) }
-  .brand { left: max(24px, env(safe-area-inset-left)) }
+  :root { --col: max(24px, env(safe-area-inset-left)) }
+  .screen { padding-top: 78px; width: min(400px, 52vw) }
+  .brand { height: 48px }
+  .menu { top: calc(clamp(12px, 3vh, 28px) + 2px) }
   .nav { height: 48px; border-radius: 24px; width: 330px; right: max(20px, env(safe-area-inset-right)) }
-  .tip { padding: 12px 16px 13px; border-radius: 20px; font-size: .9375rem; line-height: 20px }
+  .tip { padding: 12px 16px 13px; border-radius: 20px; font-size: .9375rem; line-height: 1.25rem }
   .nav i { height: 36px }
 }
 
 /* ---------- at night the words on the sky are light, the ones on paper stay dark ---------- */
 .card, .ring, .tile, .tip, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
-[data-light='night'] :is(.screen, .brand) { color: #fffdf8 }
+[data-light='night'] :is(.screen, .brand, .menu) { color: #fffdf8 }
 [data-light='night'] { --paper: #fbf7f1 }
 @media (hover: hover) and (pointer: fine) {
-  [data-light='night'] :is(.back, .head-action, .btn-text, .resting):hover { background: rgb(255 253 248 / .14) }
+  [data-light='night'] :is(.back, .head-action, .btn-text, .resting, .menu):hover { background: rgb(255 253 248 / .14) }
 }

@@ -53,7 +53,7 @@
   .w-clouds svg:nth-child(2) { width: 74px; top: 316px; animation-duration: 76s; animation-delay: -52s }
   .w-clouds svg:nth-child(3) { width: 92px; top: 34px; animation-duration: 66s; animation-delay: -46s }
 }
-@media (prefers-reduced-motion: reduce) {
+[data-still] {
   .w-clouds svg:nth-child(1) { left: 7% }
   .w-clouds svg:nth-child(2) { left: 66% }
   .w-clouds svg:nth-child(3) { left: 30% }

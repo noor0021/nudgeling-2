@@ -1,8 +1,33 @@
+import { useSyncExternalStore } from 'react'
+import { get, onChange } from '../app/store.ts'
+
 /** Shared rules for everything that moves. */
 
 const quiet = matchMedia('(prefers-reduced-motion: reduce)')
-/** True when the person asked their device for less motion. */
-export const still = () => quiet.matches
+/** True when the person asked for less motion: on their device, or in the settings. */
+export const still = () => quiet.matches || !get().moves
+
+const listen = (f: () => void) => {
+  const off = onChange(f)
+  quiet.addEventListener('change', f)
+  return () => {
+    off()
+    quiet.removeEventListener('change', f)
+  }
+}
+export const useStill = () => useSyncExternalStore(listen, still)
+/** Only what the device says. Then the settings of the app cannot change it. */
+export const useQuiet = () => useSyncExternalStore(listen, () => quiet.matches)
+
+/** What someone chose for the whole page, where the styles can see it. */
+export function dress() {
+  const put = () => {
+    document.documentElement.toggleAttribute('data-still', still())
+    document.documentElement.toggleAttribute('data-large', get().large)
+  }
+  put()
+  listen(put)
+}
 
 export const EASE = {
   /** things that arrive */
@@ -15,6 +40,17 @@ export const EASE = {
 
 export const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
 export const clamp = (low: number, v: number, high: number) => Math.min(high, Math.max(low, v))
+
+/** Where something belongs on the page, also while its screen is still sliding in. */
+export function onPage(el: HTMLElement) {
+  let x = 0
+  let y = 0
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+    x += e.offsetLeft
+    y += e.offsetTop
+  }
+  return new DOMRect(x, y, el.offsetWidth, el.offsetHeight)
+}
 
 /* ---------- one thing growing into another ---------- */
 

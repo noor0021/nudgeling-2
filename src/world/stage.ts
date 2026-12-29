@@ -101,12 +101,3 @@ export function setTelling(on: boolean) {
 }
 export const isTelling = () => telling
 export const useTelling = () => useSyncExternalStore(listen, isTelling)
-
-/* ---------- what he looks at ---------- */
-
-let gaze: ((at: Element | null) => void) | null = null
-export const castEyes = (f: typeof gaze) => {
-  gaze = f
-}
-/** While nothing moves, he looks at this. */
-export const lookAt = (at: Element | null) => gaze?.(at)

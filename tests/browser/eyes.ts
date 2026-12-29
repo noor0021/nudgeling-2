@@ -35,9 +35,10 @@ function wrong(): string[] {
     r.selectNodeContents(el)
     return r.getBoundingClientRect()
   }
+  const edge = sheet?.getBoundingClientRect() ?? { left: 0, right: W }
   for (const el of [...controls, ...words]) {
     const b = box(el)
-    if (b.left < -0.5 || b.right > W + 0.5) out.push(`out at the side: ${say(el)}`)
+    if (b.left < edge.left - 0.5 || b.right > edge.right + 0.5) out.push(`out at the side: ${say(el)}`)
     if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') out.push(`cut: ${say(el)}`)
   }
   const all = [...new Set([...controls, ...words])]
@@ -58,6 +59,15 @@ function wrong(): string[] {
     for (const el of all) {
       const b = box(el)
       if (Math.min(d.right, b.right) - Math.max(d.left, b.left) > 2 && Math.min(d.bottom, b.bottom) - Math.max(d.top, b.top) > 3) out.push(`Biscuit sits on ${say(el)}`)
+    }
+  }
+  // The button of the settings has its own place.
+  const menu = document.querySelector('.menu')!
+  if (!sheet && seen(menu)) {
+    const m = menu.getBoundingClientRect()
+    for (const el of [...all, ...document.querySelectorAll('.demo button, .nav, .brand')].filter(seen)) {
+      const b = box(el)
+      if (Math.min(m.right, b.right) - Math.max(m.left, b.left) > 2 && Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top) > 2) out.push(`the settings button lies on ${say(el)}`)
     }
   }
   // At the very end, the last button is clear of the navigation and of the edge.
@@ -101,7 +111,9 @@ export async function faint(page: Page): Promise<string[]> {
     const sheet = document.querySelector('dialog[open]')
     const add = (el: Element, text: string, s: CSSStyleDeclaration, b: DOMRect) => {
       if (b.width < 3 || b.height < 3 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return
-      // Scrolled under the navigation or another layer: nobody reads it there.
+      // Scrolled under the navigation, another layer, or an edge of the settings: nobody reads it there.
+      const hill = el.closest('.side-list') && document.querySelector('.side-top')!.getBoundingClientRect().bottom
+      if (hill && (b.top < hill || b.bottom > sheet!.getBoundingClientRect().bottom)) return
       const over = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((x) => x.closest('.nav, .demo, .toast, dialog'))
       if (over && !over.closest('.nav, .demo, .toast, dialog')!.contains(el)) return
       let alpha = 1
@@ -218,6 +230,13 @@ export const MOMENTS: Moment[] = [
   { name: 'inviting a friend', hash: 'buddy', tap: (p) => button(p, 'Invite').click() },
   { name: 'the code', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: null } }), tap: (p) => button(p, 'Show code').click() },
   { name: 'asking about the AI', hash: 'settings', tap: (p) => p.getByText('Help from an AI').click() },
+  { name: 'the settings, further down', hash: 'settings', change: () => ({ away: ['pick', 'habits', 'tiny'], sky: 'outside' }), tap: (p) => p.locator('.side-list').evaluate((e) => e.scrollTo(0, e.clientHeight * 0.7)) },
+  { name: 'the end of the settings', hash: 'settings', tap: (p) => p.locator('.side-list').evaluate((e) => e.scrollTo(0, 1e6)) },
+  { name: 'starting over?', hash: 'settings', tap: (p) => p.locator('.side').getByRole('button', { name: /^Start over/ }).click() },
+  { name: 'some tools put away', hash: 'tools', change: () => ({ away: ['music', 'pick', 'habits'] }) },
+  { name: 'all tools put away', hash: 'tools', change: () => ({ away: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'tiny'] }) },
+  { name: 'no question about energy', hash: 'today', change: () => ({ asks: false, energy: null }) },
+  { name: 'long rounds', hash: 'focus', change: () => ({ round: 50 }) },
   { name: 'Spotify', hash: 'music', tap: (p) => button(p, 'Connect Spotify').click() },
   { name: 'someone to talk to', hash: 'music', tap: (p) => button(p, 'Tell someone you trust.').click() },
   { name: 'breathing', hash: 'safe', tap: (p) => button(p, 'Breathe with Biscuit').click() },
@@ -226,9 +245,10 @@ export const MOMENTS: Moment[] = [
 /** Goes to such a moment without loading the page again: the app follows what "another tab" saved. */
 export async function at(page: Page, m: Moment, base: State) {
   const s: State = { ...base, ...m.change?.(base) }
-  if (await page.locator('dialog[open]').count()) {
-    await page.keyboard.press('Escape')
-    await page.locator('dialog').waitFor({ state: 'detached' })
+  // One window can lie over another.
+  for (let i = 0; i < 4 && (await page.locator('dialog').count()); i++) {
+    if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape')
+    await page.waitForTimeout(i ? 280 : 60)
   }
   await page.evaluate(
     ([hash, value]) => {

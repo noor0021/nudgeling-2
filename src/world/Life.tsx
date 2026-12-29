@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react'
-import { clamp, still, wait } from '../ui/motion.ts'
+import { clamp, useStill, wait } from '../ui/motion.ts'
 
 /*
  * What lives by itself: wind in the grass, petals, fireflies, and a butterfly that Biscuit cannot
@@ -98,7 +98,7 @@ const DRAWN: Record<Kind, React.ReactNode> = {
 
 /** Petals on the wind by day, and fireflies from the evening on. */
 export const Drift = memo(function Drift() {
-  if (still()) return null
+  if (useStill()) return null
   return (
     <>
       <div className="w-drift" aria-hidden="true">
@@ -158,12 +158,13 @@ const between = (a: number, b: number) => a + Math.random() * (b - a)
 /** It comes by every now and then. If he sits still, it lands on his nose. */
 export function Butterfly({ air, rest, watch, onNose }: Fly) {
   const el = useRef<HTMLDivElement>(null)
+  const quiet = useStill()
   const now = useRef({ rest, air, watch, onNose })
   now.current = { rest, air, watch, onNose }
 
   useEffect(() => {
     const fly = el.current
-    if (!fly || still()) return
+    if (!fly || quiet) return
     let alive = true
     let trip: Animation | null = null
     let visits = 0
@@ -238,8 +239,10 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
     return () => {
       alive = false
       trip?.cancel()
+      delete fly.dataset.on
+      delete fly.dataset.sits
     }
-  }, [])
+  }, [quiet])
 
   return (
     <div ref={el} className="w-fly" aria-hidden="true">

@@ -263,6 +263,6 @@
 .g-string { fill: none; stroke: #f8e3a1; stroke-width: 2; stroke-linecap: round }
 .g-tassel { fill: #f8e3a1 }
 
-@media (prefers-reduced-motion: reduce) {
+[data-still] {
   .b-hop, .biscuit * { animation: none !important }
 }

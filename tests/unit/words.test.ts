@@ -86,3 +86,12 @@ test('saved data is checked field by field', () => {
   assert.equal(odd.start, null)
   assert.deepEqual(Object.keys(odd.days), ['2026-12-28'])
 })
+
+test('odd settings fall back to what everyone starts with', () => {
+  const today = '2026-12-29'
+  const { hints, moves, large, sky, asks, round, tells, away } = clean({ hints: 'no', moves: 0, large: 'yes', sky: 'rain', asks: null, round: 26, tells: 1, away: ['pick', 'safe', 7, 'music', 'pick'] }, today)
+  assert.deepEqual({ hints, moves, large, sky, asks, round, tells, away }, { hints: true, moves: true, large: false, sky: 'outside', asks: true, round: 25, tells: false, away: ['music', 'pick'] })
+  // Someone who used the app before there were settings notices nothing.
+  const { hints: h, moves: m, asks: a, away: w } = clean({ met: true, bones: 3 }, today)
+  assert.deepEqual([h, m, a, w], [true, true, true, []])
+})

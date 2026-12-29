@@ -47,6 +47,8 @@ const subscribe = (f: () => void) => {
 }
 
 export const get = () => state
+/** For what is not a component: runs after every change. */
+export const onChange = subscribe
 
 export function set(change: (s: State) => State) {
   const next = change(state)

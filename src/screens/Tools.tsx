@@ -1,35 +1,37 @@
 import { Page, To } from '../ui/kit.tsx'
 import { Tip } from '../ui/Bubble.tsx'
-import type { Route } from '../ui/route.ts'
+import { go } from '../ui/route.ts'
 import { useApp } from '../app/store.ts'
-import { firstOpen } from '../app/rules.ts'
+import { firstOpen, has, plural } from '../app/rules.ts'
+import { TOOLS } from '../app/tools.ts'
 import { now } from '../app/time.ts'
 
 export function Tools() {
-  const first = useApp((s) => firstOpen(s, now())?.id)
-  const tiles: { name: string; sub: string; tile: string; to: Route; arg?: string }[] = [
-    { name: 'Music', sub: 'Feeling down?', tile: 'lavender', to: 'music' },
-    { name: 'Focus timer', sub: '25 min, then rest', tile: 'pink', to: 'focus' },
-    { name: 'Body double', sub: 'Study together', tile: 'mint', to: 'buddy' },
-    { name: 'Pick for me', sub: 'Stuck choosing?', tile: 'yellow', to: 'pick' },
-    { name: 'Brain dump', sub: 'Park a thought', tile: 'blue', to: 'dump' },
-    { name: 'Habits', sub: 'No streak guilt', tile: 'paper', to: 'habits' },
-    { name: 'Welcome back', sub: 'Restart gently', tile: 'pink', to: 'welcome' },
-    { name: 'Make it tiny', sub: 'A 2-minute start', tile: 'lavender', to: first ? 'start' : 'task', arg: first ? `${first}~tiny` : 'new' },
-    { name: 'Safe Corner', sub: 'Write it out', tile: 'paper', to: 'safe' },
-  ]
+  const s = useApp((x) => x)
+  const first = firstOpen(s, now())?.id
+  const tiles = TOOLS.filter((t) => has(s, t.id))
+  const gone = TOOLS.length - tiles.length
   return (
-    <Page scene="tools" cards title="Toolbox" sub="Pick what helps right now." action={<To name="settings" className="head-action">Settings</To>}>
+    <Page scene="tools" cards root title="Toolbox" sub="Pick what helps right now.">
       <div className="tiles">
         {tiles.map((t) => (
-          <To key={t.name} name={t.to} arg={t.arg} className={`tile pressable tile-${t.tile}`}>
+          <To key={t.id} name={t.id === 'tiny' ? (first ? 'start' : 'task') : t.id} arg={t.id === 'tiny' ? (first ? `${first}~tiny` : 'new') : null} className={`tile pressable tile-${t.tile}`}>
             <b className="fraunces">{t.name}</b>
-            <span className="note">{t.sub}</span>
+            <span className="note">{t.id === 'focus' ? t.sub.replace('25', String(s.round)) : t.sub}</span>
           </To>
         ))}
+        <To name="safe" className="tile pressable tile-paper">
+          <b className="fraunces">Safe Corner</b>
+          <span className="note">Write it out</span>
+        </To>
         <div className="tile-dog" data-stage />
       </div>
       <Tip id="tools">Nothing here is homework. Take one thing that helps, or none.</Tip>
+      {gone > 0 && (
+        <button type="button" className="resting note" onClick={() => go('settings', 'toolbox')}>
+          {plural(gone, 'tool is', 'tools are')} put away.
+        </button>
+      )}
       <div className="stage land" data-land />
     </Page>
   )

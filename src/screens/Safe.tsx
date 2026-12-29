@@ -38,7 +38,7 @@ export function Safe() {
   }
 
   return (
-    <Page scene="safe" cards title="Safe Corner" sub="Biscuit just listens. It stays on your phone." biscuit={{ mood: listening ? 'listen' : 'happy' }}>
+    <Page scene="safe" cards root title="Safe Corner" sub="Biscuit just listens. It stays on your phone." biscuit={{ mood: listening ? 'listen' : 'happy' }}>
       <section className="diary card">
         <label htmlFor="diary" className="label">
           What’s on your mind?

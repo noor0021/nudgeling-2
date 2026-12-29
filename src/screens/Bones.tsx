@@ -10,13 +10,13 @@ import { Biscuit, Bone } from '../world/Biscuit.tsx'
 /** Every start is a bone, and bones never go away. Each kennel holds twelve. */
 export function Bones() {
   const bones = useApp((s) => s.bones)
-  const told = useApp((s) => s.tips.includes('bones'))
+  const told = useApp((s) => !s.hints || s.tips.includes('bones'))
   const [dressing, setDressing] = useState(false)
   const kennels = Math.floor(bones / KENNEL)
   const inside = bones % KENNEL
   const toGo = KENNEL - inside
   return (
-    <Page scene="bones" cards title="Biscuit’s collection" sub="Every bone is a time you started.">
+    <Page scene="bones" cards root title="Biscuit’s collection" sub="Every bone is a time you started.">
       <section className="box card">
         <p className="box-count">
           <b className="fraunces">{inside}</b> <span>of {KENNEL} bones</span>

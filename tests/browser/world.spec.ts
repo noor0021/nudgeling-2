@@ -31,6 +31,27 @@ const bubble = (page: Page) =>
     return { near: far < 34, inside: box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0, covers: covered.map((el) => `${el.className || el.tagName} ${el.textContent!.trim().slice(0, 30)}`) }
   })
 
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
+  test(`he stands in the same place, however you come there, on ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await demo(page)
+    const rests = async () => {
+      await expect.poll(async () => (await him(page)).pose, { timeout: 4000 }).toBe('sit')
+      await expect.poll(() => page.evaluate(() => document.querySelectorAll('.w-actor')[1].getAnimations().length)).toBe(0)
+      return (await him(page)).x
+    }
+    for (const [hash, tab] of [['bones', 'Bones'], ['tools', 'Tools'], ['today', 'Today']]) {
+      await page.getByRole('link', { name: tab }).click()
+      await expect(page).toHaveURL(new RegExp(`#/${hash}$`))
+      await page.waitForTimeout(500)
+      const walked = await rests()
+      await page.reload()
+      await page.waitForTimeout(500)
+      expect(Math.abs((await rests()) - walked), hash).toBeLessThan(1.5)
+    }
+  })
+}
+
 for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1440, 900]] as const) {
   test(`he explains it himself, with the bubble at his mouth, on ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })

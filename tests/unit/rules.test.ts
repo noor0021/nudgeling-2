@@ -211,3 +211,51 @@ test('looking back shows only what happened', () => {
   const old: State = { ...fresh(TODAY), days: { '2026-12-01': { starts: 3, done: 1, minutes: 9, things: [] } }, tasks: [task('x')] }
   assert.equal(r.week(old, T).days.length, 0)
 })
+
+test('a tool can be put away with everything in it, and come back', () => {
+  let s = sample('2026-12-29')
+  s = r.putAway(r.putAway(s, 'dump'), 'habits')
+  assert.deepEqual(s.away, ['dump', 'habits'])
+  assert.equal(r.putAway(s, 'dump'), s)
+  assert.equal(r.has(s, 'dump'), false)
+  assert.equal(s.thoughts.length, 2)
+  assert.equal(s.habits.length, 4)
+  assert.deepEqual(r.takeOut(s, 'habits').away, ['dump'])
+  // A new thought needs a place where it can be seen. No thought, no change.
+  assert.deepEqual(r.park(s, ['Buy ink']).away, ['habits'])
+  assert.equal(r.park(s, ['  ']), s)
+})
+
+test('only a clock that nobody could see any more stops', () => {
+  const t = Date.UTC(2026, 11, 29, 12)
+  const at = r.startTimer(sample('2026-12-29'), t, 'focus', 25)
+  assert.equal(r.putAway(at, 'focus').timer, null)
+  assert.equal(r.putAway(at, 'buddy').timer?.kind, 'focus')
+  const desk = r.sitDown(r.putAway(sample('2026-12-29'), 'buddy'), t, { endsAt: t + 600_000, minutes: 10, hat: null })
+  assert.deepEqual(desk.away, [])
+  assert.equal(r.putAway(desk, 'buddy').seat, null)
+  assert.equal(r.putAway(desk, 'buddy').timer, null)
+})
+
+test('without the welcome nobody is greeted, not even later', () => {
+  const day = 86_400_000
+  const t = new Date(2026, 11, 20, 12).getTime()
+  const s = r.putAway({ ...fresh('2026-12-20'), met: true }, 'welcome')
+  const later = r.arrive(s, t + 6 * day)
+  assert.equal(later.back, false)
+  assert.equal(r.takeOut(later, 'welcome').back, false)
+  assert.equal(r.putAway({ ...s, away: [], back: true }, 'welcome').back, false)
+})
+
+test('without the question about energy there are five tasks, today too', () => {
+  const t = new Date(2026, 11, 29, 12).getTime()
+  const low = r.chooseEnergy(sample('2026-12-29'), t, 'low')
+  assert.equal(r.todayList(low, t).list.length, 3)
+  const off = r.askEnergy(low, false)
+  assert.equal(r.todayList(off, t).list.length, 5)
+  assert.equal(r.askEnergy(off, true).energy, null)
+})
+
+test('a long round earns a longer break', () => {
+  assert.deepEqual([15, 25, 50].map(r.restAfter), [5, 5, 10])
+})

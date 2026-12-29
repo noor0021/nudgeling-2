@@ -1,0 +1,127 @@
+/* ---------- the settings: a sidebar over the screen, with a piece of the world on top ---------- */
+.side {
+  --sky: #eaf4f8;
+  --far: #dcebd9;
+  --near: #c9dfc8;
+  --sun: #f8e3a1;
+  --halo: #fbf0cc;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(392px, 100vw - 44px);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 28px 28px 0;
+  background: var(--near);
+  color: var(--ink);
+  overflow: hidden;
+  touch-action: pan-y;
+  transform: translateX(-102%);
+  /* it leaves at once, also when a finger has just let go of it */
+  transition: transform .28s var(--drawer), background-color .7s, overlay .28s allow-discrete, display .28s allow-discrete;
+}
+.side * { touch-action: pan-y }
+.side[open] { transform: none; transition: transform .44s var(--drawer), background-color .7s, overlay .44s allow-discrete, display .44s allow-discrete }
+@starting-style { .side[open] { transform: translateX(-102%) } }
+.side::backdrop { background: rgb(61 64 91 / 0); transition: background-color .22s, overlay .28s allow-discrete, display .28s allow-discrete }
+.side[open]::backdrop { background: rgb(61 64 91 / .34); transition-duration: .36s }
+@starting-style { .side[open]::backdrop { background: rgb(61 64 91 / 0) } }
+[data-light='evening'] .side { --sky: #f2dcd3; --far: #ccd0be; --near: #afc2ac; --sun: #f9bd83; --halo: #fcd9b0 }
+[data-light='night'] .side { --sky: #414670; --far: #4e6a7d; --near: #3f5b6b; --sun: #fdf6dc; --halo: #6a6c9c; color: #fffdf8 }
+
+.side-top { position: absolute; z-index: 1; inset: 0 0 auto; height: calc(140px + env(safe-area-inset-top)); pointer-events: none }
+.side-top > * { position: absolute }
+.side-sky { inset: 0; width: 100%; height: 100% }
+.side-air { fill: var(--sky); transition: fill .7s }
+.side-far { fill: var(--far); transition: fill .7s }
+.side-dusk, .side-dark, .side-stars { opacity: 0; transition: opacity .7s }
+[data-light='evening'] .side-dusk, [data-light='night'] :is(.side-dark, .side-stars) { opacity: 1 }
+.side-stars { inset: 0 }
+.side-stars i { position: absolute; border-radius: 50%; background: #fffdf8 }
+.side-sun { right: 74px; bottom: 34px; width: 42px; height: 42px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 12px color-mix(in srgb, var(--halo) 62%, transparent); transition: background-color .7s, box-shadow .7s }
+.side-dog { right: 22px; bottom: 13px }
+.hops .b-all { animation: b-hop .62s cubic-bezier(.3, 0, .4, 1) }
+.side-head { inset: calc(max(18px, env(safe-area-inset-top) + 8px)) 22px auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between }
+.side-head .note { width: 100%; padding-right: 96px }
+.side-head h2 { font-size: 1.625rem; line-height: 2.125rem }
+.side-head .head-action { pointer-events: auto }
+
+.side-list {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: calc(154px + env(safe-area-inset-top)) 16px calc(26px + env(safe-area-inset-bottom));
+}
+.side-group { scroll-margin-top: calc(154px + env(safe-area-inset-top)) }
+.side-group + .side-group { margin-top: 26px }
+.side-group > .label { font-family: var(--text); padding: 0 6px }
+
+.settings { overflow: hidden; border-radius: 24px }
+.settings li + li { border-top: 1px solid rgb(61 64 91 / .08) }
+.setting { width: 100%; min-height: 64px; padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; border-radius: 12px }
+.setting b, .setting .note { display: block }
+.setting:focus-visible { outline-offset: -4px }
+.setting-more { flex-wrap: wrap; gap: 10px; padding-bottom: 15px }
+.setting[aria-disabled] { cursor: default }
+.setting[aria-disabled] .switch { opacity: .55 }
+.switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #b9bcc9; transition: background-color .2s }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .3s var(--spring) }
+[aria-checked='true'] > .switch { background: var(--green) }
+[aria-checked='true'] > .switch::after { transform: translateX(20px) }
+
+.skies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 14px 14px 10px }
+.sky { display: grid; justify-items: center; gap: 6px; padding-bottom: 4px; border-radius: 14px; font-size: .8125rem; line-height: 1.125rem; font-weight: 700; transition: transform .16s var(--out) }
+.sky:active { transform: scale(.96) }
+.sky svg { width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--green); transition: box-shadow .2s var(--out) }
+.sky[aria-checked='true'] svg { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--green) }
+.sky-outside .sky-dark { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%) }
+
+/* the shelf has the colour of the Toolbox, so its tiles look the same */
+.shelf { padding: 14px 14px 13px; border-radius: 24px; background: #f6f4ec; color: var(--ink) }
+.shelf > .note { padding: 0 4px }
+.slots-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px }
+.slot { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 48px; padding: 8px 11px 8px 12px; border-radius: 15px; text-align: left; font-size: .875rem; line-height: 1.125rem; box-shadow: inset 0 0 0 1.5px transparent; transition: transform .16s var(--out), background-color .2s }
+.slot svg { flex: none }
+.slot circle { fill: transparent; stroke: var(--line); stroke-width: 2; transition: fill .2s }
+.slot path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 18; stroke-dashoffset: 18; transition: stroke-dashoffset .14s }
+.slot[aria-checked='true'] circle { fill: var(--green); stroke: var(--green) }
+.slot[aria-checked='true'] path { stroke-dashoffset: 0; transition: stroke-dashoffset .26s .06s var(--out) }
+.slot[aria-checked='false'] { background: none; outline: 2px dashed #b3a78f; outline-offset: -2px }
+.slot[aria-checked='false']:focus-visible { outline: 3px solid var(--field); outline-offset: 3px }
+
+.side-end { padding: 0 6px; margin-top: 16px }
+.side-end + .side-end { margin-top: 8px }
+.side .toasts { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom) * .4); padding: 0 16px; justify-items: center }
+
+@media (hover: hover) and (pointer: fine) {
+  .side button.setting:not([aria-disabled]):hover { background: rgb(61 64 91 / .035) }
+  .slot:hover { transform: translateY(-1px) }
+  .slot:active { transform: scale(.97) }
+}
+
+/* where there is room it floats, he stays in view beside it, and the sky above him changes with it */
+@media (min-width: 600px) {
+  .side { inset: 12px auto 12px 12px; height: auto; border-radius: 28px; transform: translateX(calc(-100% - 20px)) }
+  @starting-style { .side[open] { transform: translateX(calc(-100% - 20px)) } }
+  .side[open]::backdrop { background: rgb(61 64 91 / .12) }
+  @starting-style { .side[open]::backdrop { background: rgb(61 64 91 / 0) } }
+  .side-dog { display: none }
+  .side-sun { right: 40px; bottom: 28px }
+}
+@media (max-height: 500px) {
+  .side-top { height: 74px }
+  .side-list { padding-top: 84px }
+  .side-group { scroll-margin-top: 84px }
+  .side-dog { display: none }
+  .side-head { top: 12px }
+  .side-head .note { display: none }
+  .side-sun { width: 34px; height: 34px; right: 104px; bottom: 18px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--halo) 62%, transparent) }
+}
+/* less motion: it fades in where it belongs */
+[data-still] .side { opacity: 0 }
+[data-still] .side[open] { opacity: 1 }
+@starting-style { [data-still] .side[open] { opacity: 0 } }

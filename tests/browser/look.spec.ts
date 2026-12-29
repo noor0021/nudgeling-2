@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import { breath, button, demo, expect, real, saved, test, title } from './app.ts'
 import { at, calm, faint, MOMENTS, SCREENS, to } from './eyes.ts'
 
@@ -8,6 +9,8 @@ const SIZES = [
   [600, 960], [768, 1024], [820, 1180], // tablets
   [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1300], // laptops and large screens
 ] as const
+/** In three parts, so that no test takes long and they can run side by side. */
+const PARTS = [0, 1, 2].map((n) => MOMENTS.filter((_, i) => i % 3 === n))
 
 test.describe('@chrome every screen on every window', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
@@ -27,40 +30,51 @@ test.describe('@chrome every screen on every window', () => {
 test.describe('@chrome every moment in between', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 844], [412, 785], [844, 390], [820, 1180], [1280, 720], [1920, 1080]] as const)
-    test(`${width} by ${height}`, async ({ page }) => {
-      test.setTimeout(45_000)
-      await page.setViewportSize({ width, height })
-      await demo(page)
-      const base = await saved(page, 'nudgeling2.demo')
-      const found: string[] = []
-      for (const m of MOMENTS) {
-        await at(page, m, base)
-        for (const w of await calm(page)) found.push(`${m.name}: ${w}`)
-      }
-      expect(found).toEqual([])
-    })
+    for (const [i, part] of PARTS.entries())
+      test(`${width} by ${height}, part ${i + 1}`, async ({ page }) => {
+        test.setTimeout(30_000)
+        await page.setViewportSize({ width, height })
+        await demo(page)
+        const base = await saved(page, 'nudgeling2.demo')
+        const found: string[] = []
+        for (const m of part) {
+          await at(page, m, base)
+          for (const w of await calm(page)) found.push(`${m.name}: ${w}`)
+        }
+        expect(found).toEqual([])
+      })
 })
 
 test.describe('@chrome every word stands out from what is behind it', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   for (const light of ['day', 'evening', 'night'])
-    for (const [width, height] of [[390, 844], [1280, 760]] as const)
-      test(`${light}, ${width} by ${height}`, async ({ page }) => {
-        test.setTimeout(60_000)
+    for (const [width, height] of [[390, 844], [1280, 760]] as const) {
+      const open = async (page: Page) => {
+        test.setTimeout(45_000)
         await page.setViewportSize({ width, height })
         await demo(page, 'today', (s) => ({ ...s, tips: [] }), `?demo&light=${light}`)
-        const base = await saved(page, 'nudgeling2.demo')
+        return saved(page, 'nudgeling2.demo')
+      }
+      test(`${light}, ${width} by ${height}, every screen`, async ({ page }) => {
+        await open(page)
         const found: string[] = []
         for (const name of SCREENS) {
           await to(page, name)
           for (const w of await faint(page)) found.push(`${name}: ${w}`)
         }
-        for (const m of MOMENTS) {
-          await at(page, m, base)
-          for (const w of await faint(page)) found.push(`${m.name}: ${w}`)
-        }
         expect(found).toEqual([])
       })
+      for (const [i, part] of PARTS.entries())
+        test(`${light}, ${width} by ${height}, in between, part ${i + 1}`, async ({ page }) => {
+          const base = await open(page)
+          const found: string[] = []
+          for (const m of part) {
+            await at(page, m, base)
+            for (const w of await faint(page)) found.push(`${m.name}: ${w}`)
+          }
+          expect(found).toEqual([])
+        })
+    }
 })
 
 for (const [width, height] of [[390, 844], [1280, 760]] as const) {

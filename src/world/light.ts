@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { DEMO } from '../app/store.ts'
+import type { Sky } from '../app/state.ts'
+import { DEMO, useApp } from '../app/store.ts'
 import { now } from '../app/time.ts'
 
 export type Light = 'day' | 'evening' | 'night'
 
-/** The sky outside. The sample day is always daytime, unless the address asks for another. */
-function lightNow(): Light {
+/** The sky somebody chose, or else the one outside. The sample day is daytime, unless the address asks for another. */
+function lightNow(sky: Sky): Light {
+  if (sky !== 'outside') return sky
   const asked = new URLSearchParams(location.search).get('light')
   if (asked === 'night' || asked === 'evening' || asked === 'day') return asked
   if (DEMO) return 'day'
@@ -39,12 +41,14 @@ export function passTo(next: Passing) {
 export const usePassing = () => useSyncExternalStore((f) => (watching.add(f), () => void watching.delete(f)), () => passing)
 
 export function useLight(): Light {
-  const [real, set] = useState(lightNow)
-  const light = usePassing()?.light ?? real
+  const sky = useApp((s) => s.sky)
+  // The hour moves on by itself.
+  const [, look] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => set(lightNow()), 30_000)
+    const t = setInterval(() => look((n) => n + 1), 30_000)
     return () => clearInterval(t)
   }, [])
+  const light = usePassing()?.light ?? lightNow(sky)
   // The words on the sky have to know it too: they are light at night.
   useLayoutEffect(() => {
     document.documentElement.dataset.light = light

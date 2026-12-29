@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { get, useApp } from '../app/store.ts'
-import { clamp, EASE, still, wait } from '../ui/motion.ts'
+import { clamp, EASE, onPage, still, useStill, wait } from '../ui/motion.ts'
 import { bark, pling } from '../ui/sounds.ts'
 import { beforeLeaving } from '../ui/route.ts'
 import { Biscuit, type Mood, type Pose } from './Biscuit.tsx'
 import { Props } from './Props.tsx'
 import { Pile } from './Pile.tsx'
 import { SCENES, type Scene } from './scenes.ts'
-import { biscuit, castAs, castEyes, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
+import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useLook, useTelling, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
 import { lit, mix, passTo, useLight, usePassing, type Light } from './light.ts'
@@ -31,6 +31,12 @@ const DRAWN = 160
 /** His mouth is 79 above his feet on his drawing. */
 const mouthOf = (dog: Spot, size: number, side: Side, fixed: boolean, from: number, to: number): Mouth => ({ x: dog.x, y: dog.y - (79 * size) / DRAWN, k: size / DRAWN, side, fixed, from, to })
 
+/** A part of the screen that is open now. The one that is leaving is only a picture. */
+const part = (q: string) => {
+  const el = document.querySelector<HTMLElement>(`.screen:not(.ghost)${q}`)
+  return el && onPage(el)
+}
+
 function measure(): Plan {
   const look = getLook()
   const scene: Scene = SCENES[look.scene]
@@ -40,8 +46,7 @@ function measure(): Plan {
   const H = window.innerHeight
   if (wide.matches && look.scene !== 'door') {
     const hasDog = scene.roomy?.dog ?? scene.dog
-    const column = document.querySelector('.screen:not(.ghost)')?.getBoundingClientRect()
-    const left = column ? column.right : W * 0.5
+    const left = part('')?.right ?? W * 0.5
     const free = W - left
     const scale = clamp(0.8, Math.min(free / 330, H / 372), 2.7)
     const ground = H * scene.wide.ground
@@ -75,11 +80,9 @@ function measure(): Plan {
       sky: H * 0.2,
     }
   }
-  const scroll = window.scrollY
-  const slot = document.querySelector('.screen:not(.ghost) [data-stage]')
-  const all = slot?.getBoundingClientRect() ?? new DOMRect(0, H - 200, W, 120)
+  const all = part(' [data-stage]') ?? new DOMRect(0, window.scrollY + H - 200, W, 120)
   // Small choices lie on the grass beside him. With enough room above them he comes to the middle.
-  const choices = slot?.closest('[data-at="beside"]')?.querySelector('.chips')?.getBoundingClientRect()
+  const choices = part(' [data-at="beside"] .chips')
   const above = choices ? choices.top - all.top : all.height
   const roomy = scene.roomy && above >= scene.roomy.from ? scene.roomy : null
   const box = roomy ? new DOMRect(all.x, all.y, all.width, above) : all
@@ -88,15 +91,15 @@ function measure(): Plan {
   const aside = roomy?.aside && isTelling() ? roomy.aside : 0
   const stand = roomy?.dog ?? scene.dog
   const hasDog = stand && { ...stand, x: stand.x + aside }
-  const land = document.querySelector('.screen:not(.ghost) [data-land]')?.getBoundingClientRect()
+  const land = part(' [data-land]')
   const column = Math.min(W, 520)
   const sides = (roomy?.most ?? scene.most ?? 1.4) * (W < 600 ? Math.min(1.1, W / 390) : W / 390)
   // More space than in the design makes the picture grow. With less, he only shrinks once his ears would touch what is above.
   const tall = Math.min(room, hasDog ? 12 - hasDog.y + 126 * hasDog.k : room)
   const fits = box.height >= room ? box.height / room : Math.min(1, box.height / tall)
   const scale = clamp(0.5, fits, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
-  const base = box.bottom + scroll
-  const landBase = land ? land.bottom + scroll : base
+  const base = box.bottom
+  const landBase = land ? land.bottom : base
   const anchor = { x: box.left + box.width / 2, y: base }
   // On the first page the sun stays above the name, however short the window is.
   const [, top = 0, low = top] = scene.sun ?? []
@@ -108,7 +111,7 @@ function measure(): Plan {
   const dog = hasDog ? { x: clamp(8 + 48 * k, anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
   const size = DRAWN * k * (friend ? 0.86 : 1)
   // Below the last words. What flies stays under this line, and so does the pile.
-  const sky = Math.max(50, all.top + scroll + 16)
+  const sky = Math.max(50, all.top + 16)
   const pile = scene.pile && { x: anchor.x + scene.pile.x * scale, y: base + scene.pile.y * scale }
   return {
     wide: false,
@@ -293,7 +296,7 @@ export function World() {
       pile.current.querySelectorAll<HTMLElement>('.w-piece').forEach((el) => el.toggleAttribute('data-out', Number(el.dataset.top) > p.pile!.high))
     }
     if (p.wide) {
-      const words = document.querySelector('.screen:not(.ghost)')?.getBoundingClientRect()
+      const words = part('')
       root.current?.querySelectorAll<HTMLElement>('.w-hill .w-plant').forEach((el) => {
         const x = (parseFloat(el.style.left) / 100) * innerWidth
         el.toggleAttribute('data-under', !!words && x > words.left - 6 && x < words.right + 14)
@@ -661,8 +664,9 @@ export function World() {
   const rest = gait === null && !talking && !barking && extra.mood === undefined && look.pose === 'sit' && (look.mood === 'happy' || look.mood === 'calm' || look.mood === 'joy')
   const free = rest && !guest
   const late = light === 'night'
+  const quiet = useStill()
   useEffect(() => {
-    if (!free || still()) return
+    if (!free || quiet) return
     let last = ''
     let t = 0
     const next = () => {
@@ -682,7 +686,7 @@ export function World() {
       clearTimeout(t)
       setIdle(null)
     }
-  }, [free, late])
+  }, [free, late, quiet])
 
   /** The room for a butterfly, and his nose, as long as he sits still. */
   const openAir = (): Air | null => {
@@ -833,8 +837,9 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
   const eyes = useRef<(at: Spot | null, hold?: boolean) => void>(() => {})
   /** where he looks while there is nothing else to see */
   const ahead = useRef<(way: { lx: number; ly: number } | null) => void>(() => {})
+  const quiet = useStill()
   useEffect(() => {
-    if (still()) return
+    if (quiet) return
     let home = { lx: 0, ly: 0 }
     let frame = 0
     let rest = 0
@@ -847,29 +852,21 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
       dog.current?.style.setProperty('--ly', ly.toFixed(2))
     }
     const rested = () => turn(home.lx, home.ly)
-    const toward = (to: Spot) => {
+    const look = (to: Spot) => {
       const el = dog.current
-      if (!el) return { lx: 0, ly: 0 }
+      if (!el) return
       const box = el.getBoundingClientRect()
       const size = Number(el.style.getPropertyValue('--size').replace('px', '')) || DRAWN
       const dx = to.x - box.left
       const dy = to.y - (box.top - size * 0.62)
       const far = Math.hypot(dx, dy) || 1
       const pull = Math.min(1, far / 160)
-      return { lx: (dx / far) * pull, ly: (dy / far) * pull }
-    }
-    const look = (to: Spot) => {
-      const { lx, ly } = toward(to)
-      turn(lx, ly)
+      turn((dx / far) * pull, (dy / far) * pull)
     }
     ahead.current = (way) => {
       home = way ?? { lx: 0, ly: 0 }
       if (!held) rested()
     }
-    castEyes((at) => {
-      const box = at?.getBoundingClientRect()
-      ahead.current(box ? toward({ x: box.left + box.width / 2, y: box.top + box.height / 2 }) : null)
-    })
     eyes.current = (at, hold = false) => {
       held = hold
       if (hold) turn(0, 0)
@@ -897,8 +894,8 @@ function useGaze(root: RefObject<HTMLDivElement | null>, dog: RefObject<HTMLDivE
       removeEventListener('pointerdown', at)
       cancelAnimationFrame(frame)
       clearTimeout(rest)
-      castEyes(null)
+      turn(0, 0)
     }
-  }, [root, dog])
+  }, [root, dog, quiet])
   return [eyes, ahead] as const
 }

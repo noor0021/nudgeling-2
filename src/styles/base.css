@@ -38,6 +38,7 @@ html {
   color: var(--ink);
   font: 500 1rem/1.4 var(--text);
 }
+html[data-large] { font-size: 118.75% }
 body { min-height: 100vh; min-height: 100dvh; overflow-x: clip }
 noscript { display: block; max-width: 20em; margin: 24vh auto; padding: 0 20px; font-size: 1.125rem }
 
@@ -70,7 +71,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; user-select: 
   white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* less motion, because the device or the settings say so (dress() in ui/motion.ts) */
+[data-still] {
   *, ::before, ::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;

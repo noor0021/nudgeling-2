@@ -28,6 +28,8 @@ export function Stuck({ arg }: { arg: string | null }) {
   /** counts the choices: an answer that comes after another choice is not needed any more */
   const turn = useRef(0)
   const ai = useAi()
+  const music = useApp((s) => r.has(s, 'music'))
+  const desk = useApp((s) => r.has(s, 'buddy'))
   useEffect(() => {
     alive.current = true
     return () => {
@@ -134,9 +136,11 @@ export function Stuck({ arg }: { arg: string | null }) {
             <Button look="chip" onClick={() => go('safe')}>
               Write it out
             </Button>
-            <Button look="chip" onClick={() => go('music')}>
-              Some music
-            </Button>
+            {music && (
+              <Button look="chip" onClick={() => go('music')}>
+                Some music
+              </Button>
+            )}
             <Button look="chip" onClick={() => openCare('breathe')}>
               Breathe
             </Button>
@@ -148,7 +152,7 @@ export function Stuck({ arg }: { arg: string | null }) {
       ) : (
         <div className="step card" aria-live="polite">
           <h2 ref={answer}>{step}</h2>
-          <p>{why === 'boring' ? 'With Puppy steps playing. Two minutes.' : why === 'drift' ? 'Then two minutes, with Biscuit watching.' : 'That’s all. Starting earns the bone.'}</p>
+          <p>{why === 'boring' && music ? 'With Puppy steps playing. Two minutes.' : why === 'drift' ? 'Then two minutes, with Biscuit watching.' : 'That’s all. Starting earns the bone.'}</p>
         </div>
       )}
       <Stage>
@@ -157,7 +161,7 @@ export function Stuck({ arg }: { arg: string | null }) {
             <Button look="chip" onClick={() => setAsked((n) => n + 1)}>
               Another idea
             </Button>
-            {why === 'drift' && (
+            {why === 'drift' && desk && (
               <Button look="chip" onClick={() => go('buddy')}>
                 Study with Biscuit
               </Button>
@@ -171,7 +175,7 @@ export function Stuck({ arg }: { arg: string | null }) {
           Let it rest until tomorrow
         </Button>
       ) : (
-        <Button className="btn-big" onClick={() => begin(why === 'boring' ? () => play('steps') : undefined)}>
+        <Button className="btn-big" onClick={() => begin(why === 'boring' && music ? () => play('steps') : undefined)}>
           {r.hasBone(get(), now(), x.id) ? 'Start 2 minutes' : 'Start and fetch a bone'}
         </Button>
       )}

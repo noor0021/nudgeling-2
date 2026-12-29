@@ -60,7 +60,7 @@ export function Today() {
   }
 
   return (
-    <Page scene={allDone ? 'done' : 'today'} cards title={title} name="Today" sub={sub} biscuit={{ mood: allDone ? 'joy' : r.energyToday(s, t) === 'low' ? 'calm' : 'happy' }}>
+    <Page scene={allDone ? 'done' : 'today'} cards root title={title} name="Today" sub={sub} biscuit={{ mood: allDone ? 'joy' : r.energyToday(s, t) === 'low' ? 'calm' : 'happy' }}>
       {list.length > 0 && (
         <ul className="tasks">
           {list.map((x) => (
@@ -93,7 +93,7 @@ export function Today() {
               Empty your head
             </Button>
           )}
-          {!allDone && (
+          {!allDone && s.asks && (
             <Button look="chip" onClick={() => go('energy')}>
               Change energy
             </Button>

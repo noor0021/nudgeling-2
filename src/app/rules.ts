@@ -3,6 +3,7 @@ import { suggest } from './steps.ts'
 import { LIMITS, habit, newId, task, type DayLog, type Habit, type Level, type Start, type State, type Task, type Thought, type Timer, type TimerKind } from './state.ts'
 import type { Why } from './stuck.ts'
 import type { Seat } from './together.ts'
+import type { ToolId } from './tools.ts'
 
 /** Every rule of the app, as plain functions from one state to the next. No screen, no storage. */
 
@@ -21,7 +22,7 @@ export function arrive(s: State, t: number): State {
   return {
     ...s,
     seen: today,
-    back: s.back || (s.met && away >= AWAY),
+    back: s.back || (s.met && away >= AWAY && has(s, 'welcome')),
     start: null,
     timer: s.timer?.kind === 'start' ? null : s.timer,
   }
@@ -30,6 +31,23 @@ export function arrive(s: State, t: number): State {
 export const energyToday = (s: State, t: number): Level | null => (s.energy?.day === dayOf(t) ? s.energy.level : null)
 
 export const chooseEnergy = (s: State, t: number, level: Level): State => ({ ...s, energy: { day: dayOf(t), level }, back: false })
+
+/** Without the question every day is an okay one, today too. */
+export const askEnergy = (s: State, on: boolean): State => ({ ...s, asks: on, energy: on ? s.energy : null })
+
+/* ---------- the toolbox ---------- */
+
+export const has = (s: State, id: ToolId) => !s.away.includes(id)
+
+/** A tool leaves the app with everything in it, and nothing in it is lost. Only a clock that nobody could see any more stops. */
+export function putAway(s: State, id: ToolId): State {
+  if (!has(s, id)) return s
+  const kind = s.timer?.kind
+  const runs = (id === 'focus' && (kind === 'focus' || kind === 'break')) || (id === 'buddy' && kind === 'buddy')
+  return { ...(runs ? clearTimer(s) : s), away: [...s.away, id], back: id === 'welcome' ? false : s.back }
+}
+
+export const takeOut = (s: State, id: ToolId): State => (has(s, id) ? s : { ...s, away: s.away.filter((x) => x !== id) })
 
 /* ---------- today ---------- */
 
@@ -197,6 +215,9 @@ export const resumeTimer = (s: State, t: number): State => (s.timer && s.timer.l
 
 export const clearTimer = (s: State): State => ({ ...s, timer: null, seat: null })
 
+/** Five minutes of rest, and ten after a long round. */
+export const restAfter = (minutes: number) => (minutes > 30 ? 10 : 5)
+
 /** Called often: when a timer has run out, it is written down once and handed back. */
 export function timeUp(s: State, t: number): { state: State; ended: Timer | null } {
   const x = s.timer
@@ -209,18 +230,19 @@ export function timeUp(s: State, t: number): { state: State; ended: Timer | null
   return { state: { ...done, timer: null, seat: null }, ended: x }
 }
 
-/** Sitting down with a friend: the clock ends when theirs does, however late we are. */
+/** Sitting down with a friend: the clock ends when theirs does, however late we are. The desk comes back for it, if it was put away. */
 export function sitDown(s: State, t: number, seat: Seat): State {
   const left = seat.endsAt - t
   if (left <= 0) return s
-  return { ...(s.start ? endStart(s) : s), seat, timer: { kind: 'buddy', minutes: Math.max(1, Math.min(seat.minutes, Math.round(left / MIN))), endsAt: seat.endsAt, left: null } }
+  return { ...takeOut(s.start ? endStart(s) : s, 'buddy'), seat, timer: { kind: 'buddy', minutes: Math.max(1, Math.min(seat.minutes, Math.round(left / MIN))), endsAt: seat.endsAt, left: null } }
 }
 
 /* ---------- thoughts, habits, notes ---------- */
 
+/** New thoughts need a place where they can be seen, so the brain dump comes back for them. */
 export function park(s: State, words: string[]): State {
   const made: Thought[] = words.map((w) => w.trim().slice(0, LIMITS.thought)).filter(Boolean).map((text) => ({ id: newId(), text }))
-  return made.length ? { ...s, thoughts: [...made, ...s.thoughts] } : s
+  return made.length ? { ...takeOut(s, 'dump'), thoughts: [...made, ...s.thoughts] } : s
 }
 
 export function dropThought(s: State, id: string): { state: State; undo: (s: State) => State } {
