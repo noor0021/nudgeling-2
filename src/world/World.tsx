@@ -321,6 +321,9 @@ export function World() {
       const far = Math.hypot(to.x - from.x, to.y - y)
       el.getAnimations().forEach((a) => a.id === 'glide' && a.cancel())
       el.style.setProperty('--size', `${p.size}px`)
+      // What he says stays under the words of the page, and inside the window.
+      el.style.setProperty('--roof', `${to.y - p.sky}px`)
+      el.style.setProperty('--space', `${document.documentElement.clientWidth - to.x}px`)
       el.style.transform = goal
       if (quiet || wasGone) {
         if (el === dog.current) sitDown()

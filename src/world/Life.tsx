@@ -172,7 +172,7 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
     /** The page has changed since it set off: where grass was, there may be words now. */
     const moved = (a: Air) => {
       const b = now.current.air()
-      return !b || b.wide !== a.wide || Math.abs(b.top - a.top) > 4 || Math.abs(b.low - a.low) > 4
+      return !b || b.wide !== a.wide || Math.abs(b.left - a.left) > 4 || Math.abs(b.top - a.top) > 4 || Math.abs(b.low - a.low) > 4
     }
     /** Flies through the points. False if something scared it on the way, or if the page has changed. */
     const go = async (a: Air, points: Spot[], speed: number, easing: string) => {
@@ -232,7 +232,7 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       const b = now.current.air()
       const at = here()
       // Over words it is simply gone. From the grass, the sky and his nose it flies off.
-      if (b && at.y > Math.min(b.top, b.nose?.y ?? b.top) - 4) await go(b, [at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: Math.max(Math.min(b.top, at.y), at.y - 46 * b.k) }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
+      if (b && at.x > b.left - 60 && at.y > Math.min(b.top, b.nose?.y ?? b.top) - 4) await go(b, [at, { x: at.x + (fromLeft ? 30 : -30) * b.k, y: Math.max(Math.min(b.top, at.y), at.y - 46 * b.k) }, some(b), out(a.wide ? false : !fromLeft)], speed * 1.15, 'cubic-bezier(.4, .2, .7, .8)')
       now.current.watch(null)
       delete fly.dataset.on
     }

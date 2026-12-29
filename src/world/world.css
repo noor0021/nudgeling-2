@@ -231,9 +231,11 @@
 .away .w-pet { display: none }
 
 .w-says {
+  /* Above his ear. With little room under the words it moves down beside it. */
+  --lift: min(calc(var(--size) * .84), calc(var(--roof, 100vh) - 2.4em));
   position: absolute;
-  bottom: calc(var(--size) * .84);
-  left: calc(var(--size) * .15);
+  bottom: var(--lift);
+  left: min(calc(var(--size) * .15 + (var(--size) * .84 - var(--lift)) * .9), calc(var(--space, 100vw) - 4.8em));
   padding: .4em .8em .45em;
   border-radius: 1.1em 1.1em 1.1em .25em;
   background: var(--paper);
