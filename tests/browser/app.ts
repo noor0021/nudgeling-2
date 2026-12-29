@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { fresh, sample, type State } from '../../src/app/state.ts'
 
 /** What every test needs: a page that notices trouble in its console, and a head start. */
@@ -50,8 +50,33 @@ export const button = (page: Page, name: string | RegExp) => page.locator('.scre
 /** Through the introduction, as far as wanted. After all five taps it is the person's own turn. */
 export const PLAY = ['Hi, Biscuit', 'Make it tiny', 'Start and fetch a bone', 'And if I stop?', 'Let’s try it']
 export async function play(page: Page, taps = PLAY.length) {
-  for (const name of PLAY.slice(0, taps)) await button(page, name).click()
+  for (const name of PLAY.slice(0, taps)) {
+    await button(page, name).click()
+    await breath(page)
+  }
 }
 
-/** Nobody reads a new button and taps it within half a second. */
+/** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (src/ui/tap.ts). */
 export const breath = (page: Page) => page.waitForTimeout(500)
+
+/** Two quick taps at the same place, whatever is there by the second one. */
+export async function twice(page: Page, what: Locator) {
+  const b = (await what.boundingBox())!
+  const at = [b.x + b.width / 2, b.y + b.height / 2] as const
+  // The second one does not wait until the page is done with the first. Nor does a finger.
+  await Promise.all([page.mouse.click(...at), page.waitForTimeout(130).then(() => page.mouse.click(...at))])
+}
+
+/** The first page as most people meet it: no sound until they touch it. The browser of these tests allows it at once. */
+export const silent = (page: Page) =>
+  page.addInitScript(() => {
+    const touched = () => navigator.userActivation.hasBeenActive
+    window.AudioContext = class extends AudioContext {
+      get state() {
+        return touched() ? super.state : 'suspended'
+      }
+      resume() {
+        return touched() ? super.resume() : new Promise<void>(() => {})
+      }
+    }
+  })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../app/store.ts'
 import { Button, useTitle } from '../ui/kit.tsx'
 import { go } from '../ui/route.ts'
@@ -15,10 +15,13 @@ export function Landing() {
   useTitle('Nudgeling')
   const met = useApp((s) => s.met)
   const sounds = useApp((s) => s.sounds)
-  const [part, setPart] = useState<'wait' | 'coming' | 'here'>(isHere() || still() ? 'here' : 'wait')
-  useWorld('door', { away: part === 'wait' })
+  // "wait": the button calls him. "soon": he needs no call and is on his way in a moment.
+  const [part, setPart] = useState<'wait' | 'soon' | 'coming' | 'here'>(isHere() || still() ? 'here' : sounds ? 'wait' : 'soon')
+  useWorld('door', { away: part === 'wait' || part === 'soon' })
+  const called = useRef(false)
 
   const come = async () => {
+    called.current = true
     setPart('coming')
     await document.fonts.ready
     await biscuit('arrive')
@@ -28,10 +31,15 @@ export function Landing() {
   useEffect(() => {
     if (part === 'here') return
     let left = false
-    // Give the picture a moment to stand before something runs through it.
-    void Promise.all([mayPlay(), wait(420)]).then(([loud]) => {
-      if (!left && (loud || !sounds)) void come()
-    })
+    const alone = async () => {
+      if (sounds && !(await mayPlay())) return
+      if (left || called.current) return
+      setPart('soon')
+      // Give the picture a moment to stand before something runs through it.
+      await wait(420)
+      if (!left) void come()
+    }
+    void alone()
     return () => {
       left = true
     }

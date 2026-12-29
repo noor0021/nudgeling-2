@@ -1,4 +1,4 @@
-import { button, demo, expect, real, saved, test, title } from './app.ts'
+import { breath, button, demo, expect, real, saved, test, title, twice } from './app.ts'
 
 const DEMO = 'nudgeling2.demo'
 
@@ -150,6 +150,7 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await page.getByRole('link', { name: 'Today' }).click()
   await page.locator('.task-main').first().click()
   await button(page, 'Start and fetch a bone').click()
+  await breath(page)
   await button(page, 'Stop here, that’s fine').click()
   await page.getByRole('link', { name: 'Bones' }).click()
   await expect(page.locator('.box-count')).toContainText('0 of 12 bones')
@@ -183,4 +184,49 @@ test('settings: sounds, a copy that comes back, and starting over', async ({ pag
   await page.locator('input[type=file]').setInputFiles(path)
   await expect(page.getByText('Your copy is back')).toBeVisible()
   expect(await saved(page)).toMatchObject({ bones: 5, note: 'mine', sounds: false })
+})
+
+test('a double tap never reaches what has just come up under the finger', async ({ page }) => {
+  await demo(page, 'tools')
+  const before = await saved(page, DEMO)
+  await twice(page, page.locator('.tile', { hasText: 'No streak guilt' }))
+  await expect(title(page)).toHaveText('Tiny habits')
+  await page.waitForTimeout(400)
+  expect((await saved(page, DEMO)).habits, 'no habit is ticked').toEqual(before.habits)
+  // What opens over the page stays open.
+  await twice(page, button(page, 'Edit'))
+  await expect(page.getByRole('dialog')).toBeVisible()
+
+  await page.goto('/?demo#/dump')
+  const parked = before.thoughts.length
+  expect(parked).toBeGreaterThan(1)
+  await twice(page, page.getByRole('button', { name: /^Let go of/ }).first())
+  await expect.poll(async () => (await saved(page, DEMO)).thoughts.length).toBe(parked - 1)
+  await page.waitForTimeout(400)
+  expect((await saved(page, DEMO)).thoughts.length, 'only one thought is gone').toBe(parked - 1)
+
+  await page.evaluate(() => (location.hash = '#/today'))
+  await expect(title(page)).toHaveText('Three bones today')
+  await breath(page)
+  await twice(page, page.locator('.task-main').last())
+  await expect(title(page)).toHaveText('Just 2 minutes')
+  await page.waitForTimeout(400)
+  await expect(title(page)).toHaveText('Just 2 minutes')
+})
+
+test('the same button may be tapped as often as somebody likes, and a tap beside it is no tap', async ({ page }) => {
+  await demo(page, 'today')
+  const circle = page.getByRole('checkbox', { checked: false }).first()
+  const name = await circle.getAttribute('aria-label')
+  await page.waitForTimeout(900)
+  // On and off again, as with any other box.
+  await twice(page, circle)
+  await expect(page.getByRole('checkbox', { name: name! })).not.toBeChecked()
+  expect((await saved(page, DEMO)).tasks.every((t) => !t.done)).toBe(true)
+  await breath(page)
+
+  const b = (await page.locator('.task-main').first().boundingBox())!
+  await page.mouse.click(b.x + 60, b.y - 9)
+  await page.mouse.click(b.x + 60, b.y + 6)
+  await expect(title(page)).toHaveText('Just 2 minutes')
 })

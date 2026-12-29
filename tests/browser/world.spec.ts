@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { button, demo, expect, PLAY, saved, test, title } from './app.ts'
+import { button, demo, expect, PLAY, saved, silent, test, title } from './app.ts'
 
 /** Biscuit, not his friend. */
 const him = (page: Page) =>
@@ -247,7 +247,6 @@ test('@chrome leaving the first page, the butterfly does not end up in the words
   // Always from the left, where the words of the next page will be.
   await page.addInitScript(() => (Math.random = () => 0.3))
   await page.goto('/?light=day')
-  await button(page, 'Call Biscuit').click()
   await page.waitForFunction(() => {
     const fly = document.querySelector<HTMLElement>('.w-fly[data-on]')
     const x = fly ? new DOMMatrixReadOnly(getComputedStyle(fly).transform).e : 0
@@ -273,10 +272,10 @@ test('@chrome leaving the first page, the butterfly does not end up in the words
   expect(over).toEqual([])
 })
 
-test('“Woof!” can be read on every window: under the name, and all of it in sight', async ({ page }) => {
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [960, 600], [1440, 900]] as const) {
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [960, 600], [1440, 900]] as const) {
+  test(`“Woof!” can be read at ${width} by ${height}: under the name, and all of it in sight`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await page.goto('about:blank')
+    await silent(page)
     await page.goto('/?light=day')
     await button(page, 'Call Biscuit').click()
     await page.locator('.w-says', { hasText: 'Woof!' }).waitFor()
@@ -290,9 +289,9 @@ test('“Woof!” can be read on every window: under the name, and all of it in 
       })
       return { covers: over.map((el) => el.textContent), inside: w.left >= 0 && w.right <= innerWidth && w.top >= 0 }
     })
-    expect(seen, `${width} by ${height}`).toEqual({ covers: [], inside: true })
-  }
-})
+    expect(seen).toEqual({ covers: [], inside: true })
+  })
+}
 
 test('with less motion the hint is simply there, and nothing flies', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

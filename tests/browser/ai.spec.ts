@@ -1,4 +1,4 @@
-import { button, expect, real, saved, test, title } from './app.ts'
+import { breath, button, expect, real, saved, test, title } from './app.ts'
 
 const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const, aiBy: 'claude' as const })
 const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
@@ -134,6 +134,7 @@ test('in your own words: the AI understands what is in the way', async ({ page }
   await expect(title(page)).toHaveText('Make it bad on purpose')
   await expect(page.getByText('It matters to you, and that makes the first line feel dangerous.')).toBeVisible()
   await expect(page.getByText('From Claude, an AI. It can be wrong.')).toBeVisible()
+  await breath(page)
   await button(page, 'Start and fetch a bone').click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Write one bad sentence on purpose')
   expect((await saved(page)).tasks[0].steps).toEqual(['Write a second one', 'Circle a word you like', 'Open the file'])

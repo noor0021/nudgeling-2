@@ -43,12 +43,29 @@ type PageProps = HeaderProps & {
   children: ReactNode
 }
 
+/** When the button that somebody pressed is gone, the keyboard goes on from the title, as on a new screen. */
+function useKeptFocus(page: RefObject<HTMLElement | null>) {
+  const at = useRef<Element | null>(null)
+  useEffect(() => {
+    const el = page.current
+    const into = (e: FocusEvent) => (at.current = e.target as Element)
+    el?.addEventListener('focusin', into)
+    return () => el?.removeEventListener('focusin', into)
+  }, [page])
+  useEffect(() => {
+    if (at.current?.isConnected !== false || document.activeElement !== document.body) return
+    page.current?.querySelector('h1')?.focus({ preventScroll: true })
+  })
+}
+
 /** One screen: its header, its content, and the scene behind it. */
 export function Page({ scene, biscuit = {}, name, cards = false, nav = true, root = false, className = '', children, ...head }: PageProps) {
   useWorld(scene, biscuit)
   useTitle(name ?? (typeof head.title === 'string' ? head.title : 'Nudgeling'))
+  const page = useRef<HTMLElement>(null)
+  useKeptFocus(page)
   return (
-    <main className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${root ? 'root' : ''} ${className}`}>
+    <main ref={page} className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${root ? 'root' : ''} ${className}`}>
       <Header {...head} />
       {children}
     </main>

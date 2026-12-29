@@ -9,8 +9,10 @@ import { App } from './App.tsx'
 import { moveIn } from './ui/install.ts'
 import { dress } from './ui/motion.ts'
 import { warmUp } from './ui/sounds.ts'
+import { oneTap } from './ui/tap.ts'
 
 dress()
 moveIn()
 warmUp()
+oneTap()
 createRoot(document.getElementById('root')!).render(<App />)

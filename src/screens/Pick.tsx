@@ -63,13 +63,13 @@ export function Pick() {
         <h2 ref={words}>{shown.title}</h2>
         <p>{chosen ? 'This one. Two minutes is enough.' : rolling ? 'Hmm…' : 'Let chance choose.'}</p>
       </div>
-      <Button className="gap-12" onClick={() => void roll()} disabled={rolling}>
+      <Button className="gap-12" onClick={() => void roll()} aria-disabled={rolling}>
         {chosen ? 'Pick another' : 'Pick for me'}
       </Button>
       <Button
         look="paper"
         className="gap-12"
-        disabled={rolling}
+        aria-disabled={rolling}
         onClick={() => {
           if (!chosen) return void roll()
           leaveFrom('step', card.current)

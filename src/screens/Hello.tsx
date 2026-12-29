@@ -9,6 +9,7 @@ import { Bubble } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { growFrom, leaveFrom, still, wait } from '../ui/motion.ts'
 import { unlock } from '../ui/sounds.ts'
+import { MOMENT } from '../ui/tap.ts'
 import { biscuit, type Look } from '../world/stage.ts'
 import type { SceneId } from '../world/scenes.ts'
 import { careFirst } from './Care.tsx'
@@ -40,7 +41,8 @@ export function Hello() {
   const field = useRef<HTMLTextAreaElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const at = useRef(0)
-  const nudging = useRef(false)
+  /** since when he is on his way to the pile */
+  const nudging = useRef(0)
 
   // Each part is played once. A tap goes on at any time, so nobody has to wait for the end.
   useEffect(() => {
@@ -71,9 +73,12 @@ export function Hello() {
   }, [part])
 
   const nudge = async () => {
-    // Tapped twice: then he is already on his way, and we don't wait for him.
-    if (nudging.current) return setPart(STEP)
-    nudging.current = true
+    if (nudging.current) {
+      // Tapped again, so somebody is in a hurry, and nobody has to wait for him. A double tap is no hurry.
+      if (performance.now() - nudging.current > MOMENT) setPart(STEP)
+      return
+    }
+    nudging.current = performance.now()
     setTold(-1)
     await wait(30)
     await biscuit('nudge')

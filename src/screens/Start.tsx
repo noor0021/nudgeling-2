@@ -27,7 +27,6 @@ export function Start({ arg }: { arg: string | null }) {
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
-  const last = useRef(-1000)
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -78,12 +77,6 @@ export function Start({ arg }: { arg: string | null }) {
     setFound(null)
     setAsked((n) => n + 1)
   }
-  // The next button comes up right under the finger: a double tap is still one tap.
-  const once = (f: () => void) => () => {
-    if (performance.now() - last.current < 450) return
-    last.current = performance.now()
-    f()
-  }
   const finish = () => {
     set((y) => r.tick(y, now(), x.id))
     offerUndo('Finished. Well done, you.', (y) => r.untick(y, now(), x.id))
@@ -105,7 +98,7 @@ export function Start({ arg }: { arg: string | null }) {
           <p>{next ? 'Want two more minutes?' : 'Is it finished, or good enough?'}</p>
         </div>
         <Stage />
-        <Button className="btn-big" onClick={once(() => (next ? set((y) => r.keepGoing(y, now())) : finish()))}>
+        <Button key="on" className="btn-big" onClick={() => (next ? set((y) => r.keepGoing(y, now())) : finish())}>
           {next ? 'Keep going' : 'It’s finished'}
         </Button>
         <div className="pair after">
@@ -142,10 +135,10 @@ export function Start({ arg }: { arg: string | null }) {
             </p>
           )}
         </Stage>
-        <Button className="btn-big" onClick={once(() => set(r.stepDone))}>
+        <Button key="did" className="btn-big" onClick={() => set(r.stepDone)}>
           Did it
         </Button>
-        <Button look="text" className="start-later" onClick={stop}>
+        <Button key="stop" look="text" className="start-later" onClick={stop}>
           Stop here, that’s fine
         </Button>
       </Page>
@@ -169,10 +162,10 @@ export function Start({ arg }: { arg: string | null }) {
         </div>
       </Stage>
       {found && <p className="note center by-ai">From {helper().by}. It can be wrong.</p>}
-      <Button className="btn-big" onClick={once(begin)}>
+      <Button key="start" className="btn-big" onClick={begin}>
         {has ? 'Start 2 minutes' : 'Start and fetch a bone'}
       </Button>
-      <Button look="text" className="start-later" onClick={() => back('today')}>
+      <Button key="later" look="text" className="start-later" onClick={() => back('today')}>
         Not now, that is okay
       </Button>
     </Page>

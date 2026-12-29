@@ -1,12 +1,77 @@
-import { breath, button, demo, expect, play, real, saved, test, title, today } from './app.ts'
+import { breath, button, demo, expect, play, PLAY, real, saved, silent, test, title, today, twice } from './app.ts'
+
+test('a double tap on the first page and in the introduction is still one tap', async ({ page }) => {
+  await silent(page)
+  await page.goto('/')
+  await twice(page, button(page, 'Call Biscuit'))
+  // He comes, and nobody has left.
+  await expect(page.locator('.w-says')).toHaveText('Woof!')
+  await twice(page, button(page, 'Start'))
+  const scenes = ['This is Biscuit', 'Too big to start?', 'Just 2 minutes', 'You started', 'Then you stop']
+  for (const [i, name] of scenes.entries()) {
+    await expect(title(page)).toHaveText(name)
+    await breath(page)
+    await twice(page, button(page, PLAY[i]))
+    // Nor is the pile cut short, which a second tap could do on purpose.
+    if (i === 1) expect(await title(page).textContent()).toBe(name)
+  }
+  await expect(title(page)).toHaveText('What are you putting off?')
+})
+
+test('on a wide window "Stop here" comes up where "Start" was: a double click does not stop at once', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await demo(page)
+  await page.locator('.task-main').nth(1).click()
+  await expect(title(page)).toHaveText('Just 2 minutes')
+  await breath(page)
+  await twice(page, button(page, 'Start and fetch a bone'))
+  await page.waitForTimeout(400)
+  await expect(title(page)).toHaveText('You’re doing it')
+})
+
+test('when a button goes away, the keyboard goes on from the title and not from another button', async ({ page }) => {
+  const enter = async (name: string | RegExp) => {
+    await button(page, name).first().focus()
+    await page.keyboard.press('Enter')
+  }
+  await demo(page)
+  await page.locator('.task-main').nth(1).click()
+  for (const [name, then] of [['Start and fetch a bone', 'You’re doing it'], ['Did it', 'You started'], ['Keep going', 'You’re doing it']] as const) {
+    await enter(name)
+    await expect(title(page)).toHaveText(then)
+    await expect(title(page)).toBeFocused()
+  }
+  await page.evaluate(() => (location.hash = '#/dump'))
+  await expect(title(page)).toHaveText('Brain dump')
+  await enter(/^Let go of/)
+  await expect(title(page)).toBeFocused()
+
+  // It stays where it is while chance is still choosing.
+  await page.evaluate(() => (location.hash = '#/pick'))
+  await expect(title(page)).toHaveText('Pick for me')
+  await enter('Pick for me')
+  await expect(button(page, 'Pick another')).toBeFocused()
+})
+
+test('@chrome where sound is allowed already, or nobody wants any, he comes without a call', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Start').waitFor({ timeout: 1500 })
+  await expect(page.locator('.w-says')).toHaveText('Woof!')
+
+  const quiet = await page.context().newPage()
+  await silent(quiet)
+  await real(quiet, 'door', (s) => ({ ...s, met: false, sounds: false }))
+  await expect(button(quiet, 'Call Biscuit')).toHaveCount(0)
+  await expect(quiet.locator('.w-says')).toHaveText('Woof!')
+})
 
 test('a new student is through the first start within a minute', async ({ page }) => {
+  await silent(page)
   await page.goto('/')
-  const call = button(page, 'Call Biscuit')
-  const start = button(page, 'Start')
-  await expect(call.or(start)).toBeVisible()
-  if (await call.isVisible()) await call.click()
-  await start.click()
+  await button(page, 'Call Biscuit').click()
+  await breath(page)
+  await button(page, 'Start').click()
+  await breath(page)
 
   await expect(title(page)).toHaveText('This is Biscuit')
   await play(page)
@@ -75,11 +140,11 @@ test('Biscuit plays how it works: a pile, one nudge, a tiny step, a bone, and da
   await expect(page.locator('.w-pile')).toHaveCount(0)
 })
 
-test('nobody has to wait for the play: every tap goes on, and nothing is left behind', async ({ page }) => {
+test('nobody has to wait for the play: the next tap goes on, and nothing is left behind', async ({ page }) => {
   await page.goto('/?light=evening#/hello')
   for (let i = 0; i < 8 && (await title(page).textContent()) !== 'What are you putting off?'; i++) {
     await page.locator('.screen:not(.ghost) .btn-main').click()
-    await page.waitForTimeout(110)
+    await breath(page)
   }
   await expect(title(page)).toHaveText('What are you putting off?')
   await expect(page.locator('.screen:not(.ghost) .tip[data-on]')).toContainText('Just one thing.')
@@ -206,6 +271,7 @@ test('adding, changing and deleting a task', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Type hello')
 
   await page.getByRole('link', { name: 'Edit' }).click()
+  await breath(page)
   await button(page, 'Delete').first().click()
   await expect(page.getByRole('dialog')).toContainText('Its bones stay with Biscuit.')
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()

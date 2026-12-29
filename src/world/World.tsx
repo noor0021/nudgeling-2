@@ -237,6 +237,8 @@ export function World() {
   }
 
   const sitDown = () => {
+    // Every walk is over now, also one he was only turning round for.
+    walks.current++
     onHisWay.current = false
     onFours.current = false
     setGait(null)
@@ -355,7 +357,8 @@ export function World() {
         void wait(lag + time - 110).then(() => mine === walks.current && sitDown())
         continue
       }
-      if (isDog && onHisWay.current) sitDown()
+      // He is there already. Whatever he was in the middle of, he sits.
+      if (isDog && (walk || onHisWay.current)) sitDown()
       if (far < 0.5 && Math.abs(k - 1) < 0.001) continue
       const a = el.animate([{ transform: `translate3d(${from.x}px, ${y}px, 0) scale(${k})` }, { transform: goal }], { duration: ms, easing: EASE.travel })
       a.id = 'glide'
