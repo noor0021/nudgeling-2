@@ -64,7 +64,7 @@ function measure(): Plan {
   const box = slot ?? new DOMRect(0, H - 200, W, 120)
   const land = document.querySelector('.screen:not(.ghost) [data-land]')?.getBoundingClientRect()
   const column = Math.min(W, 520)
-  const scale = clamp(0.62, box.height / scene.room, W >= 600 ? 1.7 : 1.4)
+  const scale = clamp(0.62, box.height / scene.room, W >= 600 ? 1.7 : (scene.most ?? 1.4) * Math.min(1.1, W / 390))
   const base = box.bottom + scroll
   const landBase = land ? land.bottom + scroll : base
   const anchor = { x: box.left + box.width / 2, y: base }

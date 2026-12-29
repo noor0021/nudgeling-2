@@ -1,18 +1,26 @@
 import { useSyncExternalStore } from 'react'
+import { codeIn, MARK } from '../app/together.ts'
 
 /**
  * Where we are, kept after the # of the address. The page itself never loads again, so Biscuit
  * can walk from one screen to the next.
  */
 export const ROUTES = [
-  'door', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'back', 'settings',
+  'door', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'back', 'settings', 'join',
 ] as const
 export type Route = (typeof ROUTES)[number]
 export type Place = { name: Route; arg: string | null }
 
 function read(): Place {
+  const code = codeIn(location.hash)
+  if (code !== null) return { name: 'join', arg: code }
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/')
-  return { name: ROUTES.includes(name as Route) ? (name as Route) : 'door', arg: arg ? decodeURIComponent(arg) : null }
+  if (name === 'join' || !ROUTES.includes(name as Route)) return { name: 'door', arg: null }
+  try {
+    return { name: name as Route, arg: arg ? decodeURIComponent(arg) : null }
+  } catch {
+    return { name: name as Route, arg: null }
+  }
 }
 
 let place = read()
@@ -36,7 +44,13 @@ export const beforeLeaving = (f: () => void) => {
 export const currentPlace = () => place
 export const direction = () => way
 
-export const href = (name: Route, arg?: string | null) => (name === 'door' ? '#/' : `#/${name}${arg ? `/${encodeURIComponent(arg)}` : ''}`)
+export const href = (name: Route, arg?: string | null) => (name === 'door' ? '#/' : name === 'join' ? `${MARK}${arg ?? ''}` : `#/${name}${arg ? `/${encodeURIComponent(arg)}` : ''}`)
+
+/** One address can show something else in time: Today asks for the energy first. */
+export function turn(to: number) {
+  for (const f of before) f()
+  way = to
+}
 
 export function go(name: Route, arg: string | null = null, how: { replace?: boolean; way?: number } = {}) {
   if (place.name === name && place.arg === arg) return

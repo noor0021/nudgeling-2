@@ -76,7 +76,7 @@ export function Today() {
         </Button>
       )}
       <Tip id="today">Tap a task and start with just two minutes. Tap the circle when it’s done.</Tip>
-      <Stage>
+      <Stage at="beside">
         <div className="chips">
           <Button look="chip" onClick={() => go('task', 'new')}>
             Add a task
@@ -101,7 +101,7 @@ export function Today() {
                   <b>{x.title}</b>
                   <span className="note">{x.rests && x.rests > today ? (x.rests === plusDays(today, 1) ? 'Rests until tomorrow' : `Rests until ${weekday(x.rests)}`) : under(x, today)}</span>
                 </button>
-                <Button look="chip" onClick={() => set((y) => r.wake(y, x.id))} aria-label={`Do ${x.title} today`}>
+                <Button look="chip" onClick={() => set((y) => r.wake(y, x.id))} aria-label={`Do today: ${x.title}`}>
                   Do today
                 </Button>
               </li>

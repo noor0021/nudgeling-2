@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { back, go, href, type Route } from './route.ts'
 import { leaveFrom } from './motion.ts'
 import { set, useApp } from '../app/store.ts'
@@ -80,10 +80,15 @@ export function Header({ title, sub, home, action }: HeaderProps) {
   )
 }
 
-/** The free space where Biscuit is. The picture behind the page measures it. */
-export const Stage = ({ children, className = '' }: { children?: ReactNode; className?: string }) => (
-  <div className={`stage ${className}`} data-stage>
-    {children}
+/**
+ * The free space of a screen. Biscuit gets the empty room in it, which the picture behind the page
+ * measures. Small extra choices go over it, under it, or beside him, never on top of him.
+ */
+export const Stage = ({ children, at = 'over' }: { children?: ReactNode; at?: 'over' | 'under' | 'beside' }) => (
+  <div className="stage" data-at={children ? at : undefined}>
+    {at === 'over' && children}
+    <div className="room" data-stage />
+    {at !== 'over' && children}
   </div>
 )
 
@@ -148,6 +153,29 @@ export function Grow({ value, onText, onEnter, label, hideLabel, max, field, ...
       />
     </div>
   )
+}
+
+/** A row of chips of which one is chosen. Arrow keys move along it, as in any group of choices. */
+export function Choices<T extends string | number | null>({ label, options, value, onPick, className = '' }: { label: string; options: { name: string; value: T }[]; value: T; onPick: (v: T) => void; className?: string }) {
+  const at = Math.max(0, options.findIndex((o) => o.value === value))
+  return (
+    <div className={`chips ${className}`} role="radiogroup" aria-label={label}>
+      {options.map((o, i) => (
+        <Button key={o.name} look="chip" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => onPick(o.value)} onKeyDown={(e) => arrows(e, i, options.length, (n) => onPick(options[n].value))}>
+          {o.name}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+export function arrows(e: KeyboardEvent<HTMLElement>, i: number, count: number, pick: (n: number) => void) {
+  const step = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0
+  if (!step) return
+  e.preventDefault()
+  const n = (i + step + count) % count
+  pick(n)
+  ;(e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus()
 }
 
 /** Sets the title of the window. */

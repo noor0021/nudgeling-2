@@ -48,7 +48,9 @@ export function Back() {
           Find something tiny
         </Button>
       )}
-      <Stage />
+      <Stage at="under">
+        <i className="grass" />
+      </Stage>
     </Page>
   )
 }

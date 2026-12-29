@@ -33,7 +33,7 @@ export function Bones() {
       </section>
       <p className="box-line">{toGo === KENNEL && bones > 0 ? 'A new kennel. All your bones are safe.' : `${toGo} more for a new kennel. Saved bones stay.`}</p>
       <Tip id="bones">You get a bone for starting, not for finishing. One for each task, each day.</Tip>
-      <Stage>
+      <Stage at="under">
         <div className="chips">
           <Button look="chip" onClick={() => setDressing(true)}>
             Dress up

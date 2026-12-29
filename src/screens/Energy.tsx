@@ -4,7 +4,7 @@ import { chooseEnergy } from '../app/rules.ts'
 import type { Level } from '../app/state.ts'
 import { now } from '../app/time.ts'
 import { Page, Stage } from '../ui/kit.tsx'
-import { go } from '../ui/route.ts'
+import { currentPlace, go, turn } from '../ui/route.ts'
 import type { Mood } from '../world/Biscuit.tsx'
 
 const CHOICES: { level: Level; name: string; hint: string; tile: string; mood: Mood }[] = [
@@ -17,6 +17,7 @@ const CHOICES: { level: Level; name: string; hint: string; tile: string; mood: M
 export function Energy() {
   const [near, setNear] = useState<Mood>('happy')
   const choose = (level: Level) => {
+    if (currentPlace().name === 'today') turn(1)
     set((s) => chooseEnergy(s, now(), level))
     go('today', null, { replace: true, way: 1 })
   }

@@ -1,5 +1,5 @@
 /* ---------- the frame ---------- */
-.app { position: relative; min-height: 100vh; min-height: 100dvh; isolation: isolate }
+.app { position: relative; min-height: 100vh; min-height: 100dvh; isolation: isolate; overflow-x: clip }
 
 /*
  * A screen. On a phone it is exactly the design: 390 by 844. --top and --bottom are the numbers
@@ -31,7 +31,15 @@
 .no-nav { --end: 72; --foot: min(var(--end) * 1px, var(--end) / 844 * 100dvh) }
 
 .screen > .stage { pointer-events: none }
-.stage { flex: 1 0 auto; min-height: 118px; position: relative }
+.stage { flex: 1 0 auto; position: relative; display: flex; flex-direction: column }
+.room { flex: 1 0 auto; min-height: 118px }
+.stage > .chips { pointer-events: none; flex: none }
+.stage > .chips > * { pointer-events: auto }
+.stage[data-at='over'] > .chips { margin-top: 14px; justify-content: center }
+.stage[data-at='under'] > .chips { padding: 4px 0 8px }
+.stage[data-at='beside'] > .room { position: absolute; inset: 0; min-height: 0 }
+.stage[data-at='beside'] > .chips { margin-top: auto; padding: 20px 96px 16px 0 }
+.grass { height: 56px }
 
 .ghost { position: fixed !important; margin: 0 !important; min-height: 0 !important; z-index: 2; pointer-events: none }
 .ghost * { animation: none !important; transition: none !important }
@@ -81,7 +89,7 @@
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover:not(:disabled) { background: #456350 }
   .btn-paper:hover:not(:disabled), .btn-line:hover:not(:disabled) { background: #fff }
-  .btn-chip:hover:not(:disabled) { background: #cfe3cb }
+  .btn-chip:hover:not(:disabled, [aria-checked='true'], [aria-pressed='true']) { background: #cfe3cb }
   .back:hover, .head-action:hover, .btn-text:hover { background: rgb(61 64 91 / .07) }
 }
 
@@ -105,6 +113,8 @@
 .field textarea:focus, .field input:focus { box-shadow: 0 0 0 4px rgb(156 143 196 / .28) }
 .field ::placeholder { color: #757575; opacity: 1 }
 .note { font-size: .875rem; line-height: 20px }
+/* words of the person can be of any length */
+h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wrap: anywhere }
 .center { text-align: center }
 
 /* ---------- navigation ---------- */
@@ -182,8 +192,10 @@
   }
   .screen.wide-side { --side: 0px }
   /* he is not in the column here, but the extra choices are */
-  .screen > .stage { flex: none; height: auto; min-height: 22px }
-  .screen > .stage > .chips { position: static; max-width: none; justify-content: flex-start; margin: 14px 0 }
+  .screen > .stage { flex: none; min-height: 22px }
+  .screen > .stage > .room { position: static; flex: none; min-height: 0 }
+  .screen > .stage > .chips { justify-content: flex-start; margin: 14px 0; padding: 0 }
+  .grass { display: none }
   .screen > .land, .tile-dog { display: none }
   .wide-side .head { padding-inline: 0 }
   .nav { left: auto; right: clamp(20px, 4vw, 56px); top: clamp(12px, 3vh, 28px); bottom: auto; translate: none; width: 380px }

@@ -19,6 +19,8 @@ export type Scene = {
   sun: [number, number] | null
   /** how high the free space is in the design. More or less of it makes the picture grow or shrink. */
   room: number
+  /** the picture never grows beyond this on a phone, so that nothing is cut at the sides */
+  most?: number
   props?: Prop[]
   /** wide screens: how far down the ground is (0 to 1), where he stands between the content and the edge, and his size */
   wide: { ground: number; at: number; k: number; sun: [number, number] }
@@ -31,19 +33,19 @@ const SKY = { sky: '#eaf4f8', meadow: '#f3f7ef', cream: '#fbf6e9', linen: '#f6f4
 export const SCENES: Record<SceneId, Scene> = {
   door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.1 }, sun: [62, 110], room: 366, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   hello: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -66, k: 1.05 }, sun: null, room: 260, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } },
-  energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196], room: 378, props: ['bones'], wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
+  energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196], room: 378, most: 1.3, props: ['bones'], wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   today: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62], room: 241, wide: { ground: 0.78, at: 0.55, k: 0.92, sun: [0.9, 0.16] } },
-  start: { sky: SKY.cream, land: GRASS, hills: [-154, -88], dog: { x: -45, y: -117, k: 1.1 }, sun: null, room: 338, props: ['fetch'], wide: { ground: 0.72, at: 0.42, k: 1.06, sun: [0.88, 0.24] } },
-  bones: { sky: SKY.linen, land: GRASS, hills: [-140, -70], dog: { x: -65, y: -64, k: 0.72 }, sun: null, room: 203, props: ['kennel'], wide: { ground: 0.76, at: 0.34, k: 0.9, sun: [0.84, 0.15] } },
-  safe: { sky: SKY.safe, land: DUSK, hills: [-130, -50], dog: { x: 0, y: -54, k: 0.8 }, sun: [70, 84], room: 226, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.85, 0.2] } },
+  start: { sky: SKY.cream, land: GRASS, hills: [-154, -88], dog: { x: -45, y: -117, k: 1.1 }, sun: null, room: 280, most: 1.25, props: ['fetch'], wide: { ground: 0.72, at: 0.42, k: 1.06, sun: [0.88, 0.24] } },
+  bones: { sky: SKY.linen, land: GRASS, hills: [-84, -14], dog: { x: -65, y: -8, k: 0.72 }, sun: null, room: 147, most: 1.16, props: ['kennel'], wide: { ground: 0.76, at: 0.34, k: 0.9, sun: [0.84, 0.15] } },
+  safe: { sky: SKY.safe, land: DUSK, hills: [-130, -50], dog: { x: 0, y: -54, k: 0.8 }, sun: [70, 84], room: 168, most: 1.2, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.85, 0.2] } },
   tools: { sky: SKY.linen, land: [GRASS[0], GRASS[0]], hills: [-60, null], dog: { x: 0, y: -11, k: 0.6 }, sun: null, room: 92, wide: { ground: 0.82, at: 0.56, k: 0.92, sun: [0.91, 0.18] } },
   music: { sky: SKY.down, land: [GRASS[0], GRASS[0]], hills: [-32, null], dog: { x: 0, y: -24, k: 0.8 }, sun: null, room: 202, props: ['notes'], wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.86, 0.17] } },
   focus: { sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -31, k: 0.75 }, sun: null, room: 185, wide: { ground: 0.8, at: 0.52, k: 0.9, sun: [0.89, 0.2] } },
   dump: { sky: SKY.meadow, land: GRASS, hills: [130, null], dog: null, sun: null, room: 160, wide: { ground: 0.8, at: 0.5, k: 0.9, sun: [0.87, 0.16] } },
   habits: { sky: SKY.sky, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -64, k: 0.65 }, sun: null, room: 260, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
-  buddy: { sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -136, k: 1 }, sun: null, room: 367, props: ['desk'], wide: { ground: 0.84, at: 0.5, k: 1.1, sun: [0.88, 0.18] } },
+  buddy: { sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -136, k: 1 }, sun: null, room: 367, most: 1.2, props: ['desk'], wide: { ground: 0.84, at: 0.5, k: 1.1, sun: [0.88, 0.18] } },
   pick: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-90, null], dog: { x: 0, y: -85, k: 0.75 }, sun: null, room: 326, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.87, 0.2] } },
-  empty: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-84, null], dog: { x: 0, y: -80, k: 0.75 }, sun: null, room: 226, wide: { ground: 0.77, at: 0.5, k: 0.98, sun: [0.88, 0.17] } },
+  empty: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-84, null], dog: { x: 0, y: -80, k: 0.75 }, sun: null, room: 200, wide: { ground: 0.77, at: 0.5, k: 0.98, sun: [0.88, 0.17] } },
   welcome: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -90, k: 1.2 }, sun: null, room: 448, wide: { ground: 0.74, at: 0.5, k: 1.06, sun: [0.86, 0.18] } },
-  plain: { sky: SKY.linen, land: GRASS, hills: [-60, null], dog: { x: 120, y: -52, k: 0.6 }, sun: null, room: 120, wide: { ground: 0.8, at: 0.55, k: 0.9, sun: [0.88, 0.18] } },
+  plain: { sky: SKY.linen, land: GRASS, hills: [-60, null], dog: { x: 120, y: -52, k: 0.6 }, sun: null, room: 150, wide: { ground: 0.8, at: 0.55, k: 0.9, sun: [0.88, 0.18] } },
 }

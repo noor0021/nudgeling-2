@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { clockFace, now } from '../app/time.ts'
-import { LENGTHS, codeIn, fromCode, linkTo, wholeSecond, type Seat } from '../app/together.ts'
+import { LENGTHS, fromCode, linkTo, wholeSecond, type Seat } from '../app/together.ts'
 import { qr } from '../app/qr.ts'
-import { Button, Page, Sheet, Stage } from '../ui/kit.tsx'
+import { Button, Choices, Page, Sheet, Stage } from '../ui/kit.tsx'
 import { say } from '../ui/toast.ts'
 import { unlock } from '../ui/sounds.ts'
 import { go } from '../ui/route.ts'
@@ -75,13 +75,7 @@ function Invite({ seat, onClose }: { seat: Seat | null; onClose: () => void }) {
       ) : (
         <>
           <p className="note">Pick how long. Then your friend scans a code or opens a link, and both clocks end at the same second. No account, nothing to install.</p>
-          <div className="chips gap-m" role="radiogroup" aria-label="How long">
-            {LENGTHS.map((n) => (
-              <Button key={n} look="chip" role="radio" aria-checked={minutes === n} onClick={() => setMinutes(n)}>
-                {n} min
-              </Button>
-            ))}
-          </div>
+          <Choices className="gap-m" label="How long" options={LENGTHS.map((n) => ({ name: `${n} min`, value: n }))} value={minutes} onPick={setMinutes} />
           <Button className="gap-m" onClick={start}>
             Start {minutes} minutes
           </Button>
@@ -130,8 +124,8 @@ function Code({ seat }: { seat: Seat }) {
 }
 
 /** Opened from a friend's link: what it says, before anything starts. */
-export function Join() {
-  const seat = useMemo(() => fromCode(codeIn(location.hash) ?? ''), [])
+export function Join({ arg }: { arg: string | null }) {
+  const seat = useMemo(() => fromCode(arg ?? ''), [arg])
   const over = !seat || seat.endsAt <= Date.now()
   const t = useNow(!over)
   const left = seat ? seat.endsAt - (t - (now() - Date.now())) : 0

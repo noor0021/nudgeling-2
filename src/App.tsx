@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { beforeLeaving, currentPlace, direction, go, href, usePlace, type Route } from './ui/route.ts'
 import { leaveGhost } from './ui/motion.ts'
-import { hold, hush, release, useToast } from './ui/toast.ts'
+import { hold, hush, release, say, useToast } from './ui/toast.ts'
 import { chime } from './ui/sounds.ts'
-import { say } from './ui/toast.ts'
 import { DEMO, get, newDay, onTimeUp, useApp } from './app/store.ts'
-import { energyToday } from './app/rules.ts'
-import { codeIn } from './app/together.ts'
+import { energyToday, isRunning } from './app/rules.ts'
 import { now } from './app/time.ts'
 import { biscuit } from './world/stage.ts'
 import { World } from './world/World.tsx'
@@ -36,7 +34,7 @@ import { DemoBar } from './screens/DemoBar.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
   door: Landing, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
-  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, settings: Settings,
+  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, settings: Settings, join: Join,
 }
 
 const TABS: { name: Route; label: string; also: Route[] }[] = [
@@ -52,13 +50,12 @@ export function App() {
   const back = useApp((s) => s.back)
   // The day begins with one question, and after some days away with a hello.
   const name: Route = place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : place.name
-  const joining = place.name === 'door' && codeIn(location.hash) !== null
-  const key = joining ? location.hash : `${name}/${(place.arg ?? '').split('~')[0]}`
-  const Screen = joining ? Join : SCREENS[name]
+  const key = `${name}/${(place.arg ?? '').split('~')[0]}`
+  const Screen = SCREENS[name]
 
   useEffect(() => {
-    // Someone comes back to an open tab on another day.
-    const look = () => !document.hidden && newDay()
+    // Someone comes back to an open tab on another day. Two running minutes are never cut short.
+    const look = () => !document.hidden && !(get().start && isRunning(get().timer)) && newDay()
     document.addEventListener('visibilitychange', look)
     const bell = onTimeUp((t) => {
       if (now() - (t.endsAt ?? 0) > 60_000) return
@@ -87,7 +84,7 @@ export function App() {
   return (
     <div className="app">
       <Screen key={key} arg={place.arg} />
-      <Nav at={joining ? 'door' : name} />
+      <Nav at={name} />
       <Toasts />
       <World />
       <Care />

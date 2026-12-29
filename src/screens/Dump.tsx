@@ -48,13 +48,13 @@ export function Dump() {
                 <path d="M1 1L11 11M11 1L1 11" />
               </svg>
             </button>
-            <Button look="chip" onClick={() => today(x)} aria-label={`Do ${x.text} today`}>
+            <Button look="chip" onClick={() => today(x)} aria-label={`Do today: ${x.text}`}>
               Do today
             </Button>
           </li>
         ))}
       </ul>
-      <Stage>
+      <Stage at="beside">
         <div className="chips">
           <Button look="chip" onClick={() => go('empty')}>
             Empty your head

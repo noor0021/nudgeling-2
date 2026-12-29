@@ -40,7 +40,7 @@ html {
 body { min-height: 100vh; min-height: 100dvh; overflow-x: clip }
 
 h1, h2, .fraunces { font-family: var(--head); font-weight: 600; letter-spacing: 0; text-wrap: balance }
-h1 { font-size: 1.875rem; line-height: 1.2; text-wrap: pretty; padding-top: 1px; margin-bottom: -1px }
+h1 { font-size: 1.875rem; line-height: 1.2; text-wrap: wrap; padding-top: 1px; margin-bottom: -1px }
 h1:focus { outline: none }
 p { text-wrap: pretty }
 b, strong { font-weight: 700 }

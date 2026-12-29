@@ -18,7 +18,7 @@ export type Seat = {
   hat: string | null
 }
 
-const MARK = '#with='
+export const MARK = '#with='
 
 export const wholeSecond = (ms: number) => Math.ceil(ms / 1000) * 1000
 

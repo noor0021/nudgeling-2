@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { DEMO, get, isSaving, set, startOver, useApp } from '../app/store.ts'
+import { arrive } from '../app/rules.ts'
 import { clean } from '../app/state.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button, Page, Sheet, Stage } from '../ui/kit.tsx'
@@ -29,7 +30,7 @@ export function Settings() {
       const raw = JSON.parse(await f.text())
       if (raw?.nudgeling !== 2 || typeof raw.state !== 'object') throw new Error('other file')
       const old = get()
-      set(() => ({ ...clean(raw.state, dayOf(now())), ahead: old.ahead, met: true }))
+      set(() => arrive({ ...clean(raw.state, dayOf(now())), ahead: old.ahead, met: true }, now()))
       offerUndo('Your copy is back', () => old)
     } catch {
       say('That file isn’t a Nudgeling copy.')

@@ -1,0 +1,114 @@
+import { button, expect, real, saved, test, title } from './app.ts'
+
+const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const })
+
+test('Claude is asked for only after a clear yes', async ({ page }) => {
+  let sent = 0
+  page.on('request', (r) => r.method() === 'POST' && r.url().includes('/api/') && sent++)
+  await real(page, 'empty')
+  await page.getByLabel('What’s in there?').fill('history essay for thursday, call mum, my room is a mess, I never answered Sam')
+  await button(page, 'Sort it for me').click()
+  const ask = page.getByRole('dialog', { name: 'Shall Claude help?' })
+  await expect(ask).toContainText('sent to Anthropic')
+  expect(sent).toBe(0)
+  await ask.getByRole('button', { name: 'I’m 18 or older, turn it on' }).click()
+  await expect(title(page)).toHaveText('Look, it’s smaller now')
+  await expect(page.getByText('Sorted by Claude, an AI.')).toBeVisible()
+  expect(sent).toBe(1)
+
+  await page.locator('.found-one', { hasText: 'Tidy the room' }).click()
+  await button(page, 'Put these in my day').click()
+  await expect(page.locator('.task')).toHaveCount(2)
+  await expect(page.locator('.task').first()).toContainText('About the harbour')
+  const s = await saved(page)
+  expect(s.ai).toBe('on')
+  expect(s.tasks[0].steps[0]).toBe('Open a document and type the title')
+  expect(s.thoughts.map((x) => x.text)).toEqual(['I never answered Sam'])
+})
+
+test('a no is a no: the phone sorts it, and nothing is sent, now or later', async ({ page }) => {
+  let sent = 0
+  page.on('request', (r) => r.method() === 'POST' && sent++)
+  await real(page, 'empty')
+  const head = page.getByLabel('What’s in there?')
+  await head.fill('finish my essay by friday, call mum')
+  await button(page, 'Sort it for me').click()
+  await button(page, 'Keep it on my phone').click()
+  await expect(page.getByText('Sorted on your phone.')).toBeVisible()
+  await expect(page.locator('.found-one')).toHaveCount(2)
+  await button(page, 'Back to my words').click()
+  await expect(head).toHaveValue('finish my essay by friday, call mum')
+  await button(page, 'Sort it for me').click()
+  await expect(page.locator('.found-one')).toHaveCount(2)
+  expect(sent).toBe(0)
+})
+
+for (const trouble of ['declined', 'cut', 'shape', 'nonsense', 'busy', 'broken'])
+  test(`when Claude is ${trouble}, the phone takes over`, async ({ page }) => {
+    await real(page, 'empty', on)
+    await page.getByLabel('What’s in there?').fill(`call mum, buy milk, test-${trouble}`)
+    await button(page, 'Sort it for me').click()
+    await expect(title(page)).toHaveText('Look, it’s smaller now')
+    await expect(page.getByText('Sorted on your phone.')).toBeVisible()
+    await expect(page.locator('.found-one').first()).toContainText('Call mum')
+  })
+
+test('a slow answer shows that Biscuit is busy, and leaving is fine', async ({ page }) => {
+  await real(page, 'empty', on)
+  await page.getByLabel('What’s in there?').fill('call mum, test-slow')
+  await button(page, 'Sort it for me').click()
+  await expect(button(page, 'Biscuit is sniffing through it…')).toBeDisabled()
+  await page.getByRole('link', { name: 'Safe' }).click()
+  await expect(title(page)).toHaveText('Safe Corner')
+  await page.waitForTimeout(2800)
+  await expect(title(page)).toHaveText('Safe Corner')
+})
+
+test('a photo of a worksheet goes along, made small first', async ({ page }) => {
+  let body: { photo?: { type: string; data: string } } = {}
+  page.on('request', (r) => r.method() === 'POST' && (body = r.postDataJSON()))
+  await real(page, 'empty', on)
+  // A real picture, drawn here: 3000 x 2000.
+  const big = await page.evaluate(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 3000, height: 2000 })
+    const g = c.getContext('2d')!
+    g.fillStyle = '#fff'
+    g.fillRect(0, 0, 3000, 2000)
+    g.fillStyle = '#222'
+    g.font = '90px serif'
+    for (let i = 0; i < 12; i++) g.fillText(`Question ${i + 1}: explain in your own words`, 100, 160 + i * 150)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') })
+  await expect(page.getByAltText('Your photo')).toBeVisible()
+  await button(page, 'Sort it for me').click()
+  await expect(title(page)).toHaveText('Look, it’s smaller now')
+  expect(body.photo!.type).toBe('image/jpeg')
+  expect(body.photo!.data.length).toBeLessThan(700_000)
+})
+
+test('in your own words: Claude understands what is in the way', async ({ page }) => {
+  await real(page, 'today', (s) => on({ ...s, tasks: [{ id: 'a', title: 'History essay', note: '', steps: ['Open the file'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }] }))
+  await page.locator('.task-main').click()
+  await button(page, 'I’m stuck').click()
+  await page.getByLabel('Or in your own words').fill('I keep thinking it will be terrible')
+  await button(page, 'Tell Biscuit').click()
+  await expect(title(page)).toHaveText('Make it bad on purpose')
+  await expect(page.getByText('It matters to you, and that makes the first line feel dangerous.')).toBeVisible()
+  await expect(page.getByText('From Claude, an AI. It can be wrong.')).toBeVisible()
+  await button(page, 'Start and fetch a bone').click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Write one bad sentence on purpose')
+  expect((await saved(page)).tasks[0].steps).toEqual(['Write a second one', 'Circle a word you like', 'Open the file'])
+})
+
+test('it can be turned off again in the settings', async ({ page }) => {
+  await real(page, 'settings', on)
+  const help = page.getByRole('switch', { name: /Help from Claude/ })
+  await expect(help).toHaveAttribute('aria-checked', 'true')
+  await help.click()
+  expect((await saved(page)).ai).toBe('off')
+  await help.click()
+  await expect(page.getByRole('dialog', { name: 'Shall Claude help?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(help).toHaveAttribute('aria-checked', 'false')
+})

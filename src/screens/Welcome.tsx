@@ -3,7 +3,7 @@ import { get, set } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { now } from '../app/time.ts'
 import { Button, Page, Stage } from '../ui/kit.tsx'
-import { go } from '../ui/route.ts'
+import { currentPlace, go, turn } from '../ui/route.ts'
 import { biscuit } from '../world/stage.ts'
 
 /** After some days away: no count of them, no pile, no questions. */
@@ -13,10 +13,11 @@ export function Welcome() {
     return () => clearTimeout(t)
   }, [])
   const on = (tiny: boolean) => {
-    set((s) => ({ ...s, back: false }))
     const first = r.firstOpen(get(), now())
     if (tiny) go(first ? 'start' : 'task', first ? `${first.id}~tiny` : 'new')
-    else go(r.energyToday(get(), now()) ? 'today' : 'energy')
+    else if (currentPlace().name === 'today') turn(1)
+    else go('today')
+    set((s) => ({ ...s, back: false }))
   }
   return (
     <Page scene="welcome" title="Good to see you" sub="No overdue pile. Nothing to explain." biscuit={{ mood: 'happy' }}>

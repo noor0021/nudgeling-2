@@ -5,7 +5,7 @@ import { heavy } from '../app/care.ts'
 import { LIMITS } from '../app/state.ts'
 import { suggest } from '../app/steps.ts'
 import { dayOf, now, plusDays, weekday } from '../app/time.ts'
-import { Button, Grow, Page, Sheet, Stage } from '../ui/kit.tsx'
+import { Button, Choices, Grow, Page, Sheet, Stage } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
 import { offerUndo } from '../ui/toast.ts'
 import { careFirst } from './Care.tsx'
@@ -22,10 +22,10 @@ export function Task({ arg }: { arg: string | null }) {
   const today = dayOf(now())
   const days = useMemo(
     () => [
-      { label: 'No day', day: null },
-      { label: 'Today', day: today },
-      { label: 'Tomorrow', day: plusDays(today, 1) },
-      ...[2, 3, 4, 5, 6].map((n) => ({ label: weekday(plusDays(today, n)).slice(0, 3), day: plusDays(today, n) })),
+      { name: 'No day', value: null as string | null },
+      { name: 'Today', value: today },
+      { name: 'Tomorrow', value: plusDays(today, 1) },
+      ...[2, 3, 4, 5, 6].map((n) => ({ name: weekday(plusDays(today, n)).slice(0, 3), value: plusDays(today, n) })),
     ],
     [today],
   )
@@ -64,16 +64,10 @@ export function Task({ arg }: { arg: string | null }) {
         <Grow label="First tiny step" value={step} onText={setStep} onEnter={save} max={LIMITS.step} placeholder={idea || 'Biscuit finds one for you'} enterKeyHint="done" />
         <Grow label="A little more, if you like" value={note} onText={setNote} onEnter={save} max={LIMITS.note} placeholder="Biology, chapter 4" enterKeyHint="done" />
         <div>
-          <p className="label" id="when">
+          <p className="label" aria-hidden="true">
             Is it for a day?
           </p>
-          <div className="chips" role="radiogroup" aria-labelledby="when">
-            {days.map((d) => (
-              <Button key={d.label} look="chip" role="radio" aria-checked={by === d.day} onClick={() => setBy(d.day)}>
-                {d.label}
-              </Button>
-            ))}
-          </div>
+          <Choices label="Is it for a day?" options={days} value={days.some((d) => d.value === by) ? by : null} onPick={setBy} />
         </div>
       </section>
       <Button className="gap-m" onClick={save}>

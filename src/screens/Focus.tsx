@@ -42,7 +42,7 @@ export function Focus() {
             unlock()
             set((s) => r.startTimer(s, now(), 'break', 5))
           }}
-          aria-label="Five minute break"
+          aria-label="Break 5 minutes"
         >
           Break 5
         </Button>

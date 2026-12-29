@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Page, Stage } from '../ui/kit.tsx'
+import { arrows, Button, Page, Stage } from '../ui/kit.tsx'
 import { TRACKS, play, stop, usePlaying, type TrackId } from '../ui/music.ts'
 import { Spotify } from './Spotify.tsx'
 import { openCare } from './Care.tsx'
@@ -30,14 +30,7 @@ export function Music() {
             tabIndex={chosen === t.id ? 0 : -1}
             className="track card pressable"
             onClick={() => pick(t.id)}
-            onKeyDown={(e) => {
-              const step = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0
-              if (!step) return
-              e.preventDefault()
-              const n = (i + step + TRACKS.length) % TRACKS.length
-              pick(TRACKS[n].id)
-              ;(e.currentTarget.parentElement?.children[n] as HTMLElement).focus()
-            }}
+            onKeyDown={(e) => arrows(e, i, TRACKS.length, (n) => pick(TRACKS[n].id))}
           >
             <b>{t.name}</b>
             {playing === t.id && <Bars />}
