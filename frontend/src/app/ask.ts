@@ -20,11 +20,12 @@ type Answer<T> = { ok: true; value: T } | { ok: false; why: 'care' | 'busy' | 'a
 let helper: By | null = null
 let looked: Promise<By | null> | null = null
 
-/** Who could help, if anyone. Asked once. It only asks our own server whether it has a key, and tells it nothing. */
+/** Who could help, if anyone. Asked once, and again after a failure. It only asks our own server whether it has a key, and tells it nothing. */
 export function aiReady(): Promise<By | null> {
   looked ??= fetch('/api/biscuit', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) })
     .then(async (r) => {
-      const a = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : {}
+      if (!r.ok) throw new Error(String(r.status))
+      const a = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : {}
       return (helper = a.by === 'groq' || a.by === 'claude' ? a.by : null)
     })
     .catch(() => {

@@ -80,12 +80,15 @@ export function AskFirst() {
   )
 }
 
-/** For small print: who does the thinking on this screen. */
-export function useAi(): 'on' | 'new' | 'off' | 'none' {
+/**
+ * For small print: who does the thinking on this screen. After a no nobody is looked for, except in
+ * the settings (`always`): there it has to be possible to say yes again.
+ */
+export function useAi(always = false): 'on' | 'new' | 'off' | 'none' {
   const wish = useApp((s) => aiWish(s, aiKnown()))
   const [by, setBy] = useState(aiKnown())
   useEffect(() => {
-    if (wish !== 'off') void aiReady().then(setBy)
-  }, [wish])
+    if (always || wish !== 'off') void aiReady().then(setBy)
+  }, [wish, always])
   return by ? wish : 'none'
 }

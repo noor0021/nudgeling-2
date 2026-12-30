@@ -236,3 +236,25 @@ test('with Groq the app names Groq, and a yes for Claude does not count for it',
   expect(sent.map((x) => x.by)).toEqual(['groq'])
   expect((await saved(page)).aiBy).toBe('groq')
 })
+
+test('after a no, the settings still offer the AI, also when the page is opened again', async ({ page }) => {
+  await real(page, 'settings', (s) => ({ ...s, ai: 'off' }))
+  const ai = page.getByRole('switch', { name: 'Help from an AI' })
+  await expect(ai).toHaveAttribute('aria-checked', 'false')
+  await ai.click()
+  await button(page, 'I’m 18 or older, turn it on').click()
+  await expect(ai).toHaveAttribute('aria-checked', 'true')
+  expect((await saved(page)).ai).toBe('on')
+})
+
+test('an AI that was away for a moment is there again when the settings are opened again', async ({ page }) => {
+  let away = true
+  await page.route('**/api/biscuit', (r) => (away ? r.fulfill({ status: 500, body: '' }) : r.fallback()))
+  await real(page, 'settings')
+  await expect(page.getByText('Not reachable right now.')).toBeVisible()
+  away = false
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.locator('.side')).toHaveCount(0)
+  await page.evaluate(() => void (location.hash = '#/settings'))
+  await expect(page.getByRole('switch', { name: 'Help from an AI' })).toBeVisible()
+})

@@ -320,7 +320,7 @@ function Day() {
   const round = useApp((s) => s.round)
   const tells = useApp((s) => s.tells)
   const [leave, setLeave] = useState(mayNotify)
-  const ai = useAi()
+  const ai = useAi(true)
   return (
     <Group name="Your day">
       <ul className="settings card">
