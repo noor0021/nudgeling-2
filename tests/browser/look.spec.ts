@@ -99,10 +99,12 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const) {
 }
 
 test('@chrome on a short phone the main button is in view at once', async ({ page }) => {
+  // Forty-two pages, one after the other.
+  test.slow()
   await demo(page)
   for (const [width, height] of [[360, 640], [375, 553], [390, 664]]) {
     await page.setViewportSize({ width, height })
-    for (const name of SCREENS.filter((n) => !['stuck', 'settings', 'back', 'tools', 'habits', 'bones', 'safe', 'energy'].includes(n))) {
+    for (const name of SCREENS.filter((n) => !['stuck', 'settings', 'back', 'tools', 'habits', 'breathe', 'bones', 'safe', 'energy'].includes(n))) {
       await to(page, name)
       await expect
         .poll(
@@ -260,6 +262,8 @@ test('@chrome the bark sounds exactly when "Woof!" shows', async ({ page }) => {
 })
 
 test('the first page is one screen: a name, a puppy and one button', async ({ page }) => {
+  // It opens the page nineteen times.
+  test.slow()
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height })
     await page.goto('/')

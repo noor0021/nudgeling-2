@@ -11,6 +11,20 @@ const him = (page: Page) =>
     return { x: b.left + b.width / 2, pose, mood, bone: bone !== undefined }
   })
 
+/** Where he is once he really sits there. On a busy computer that takes longer than any fixed time. */
+const atRest = async (page: Page) => {
+  let last = NaN
+  await expect
+    .poll(async () => {
+      const { x, pose } = await him(page)
+      const same = pose === 'sit' && Math.abs(x - last) < 0.5
+      last = x
+      return same
+    }, { intervals: [400], timeout: 8000 })
+    .toBe(true)
+  return last
+}
+
 /** How far the tail of the bubble ends from his nose, in his own size, and whether all of it is in sight. */
 const bubble = (page: Page) =>
   page.evaluate(() => {
@@ -115,9 +129,7 @@ for (const after of [150, 700, 1350])
     await demo(page, 'today')
     await page.locator('.task-main').first().click()
     await expect(button(page, 'Start and fetch a bone')).toBeVisible()
-    await expect.poll(async () => (await him(page)).pose).toBe('sit')
-    await page.waitForTimeout(600)
-    const home = (await him(page)).x
+    const home = await atRest(page)
     await button(page, 'Start and fetch a bone').click()
     await page.waitForTimeout(after)
     await page.evaluate(() => document.querySelector<HTMLElement>('.w-pet')!.click())
