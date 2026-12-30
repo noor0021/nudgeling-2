@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Server } from 'node:http'
-import { GET, POST, tidy } from '../../api/biscuit.ts'
+import { GET, POST, tidy } from '../../backend/biscuit.ts'
 import { asked, standIn } from '../standin.ts'
 
 let server: Server

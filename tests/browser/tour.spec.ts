@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { stepOf } from '../../src/app/rules.ts'
-import { sample } from '../../src/app/state.ts'
-import { smaller } from '../../src/app/steps.ts'
-import { stopsFor } from '../../src/app/stops.ts'
+import { stepOf } from '../../frontend/src/app/rules.ts'
+import { sample } from '../../frontend/src/app/state.ts'
+import { smaller } from '../../frontend/src/app/steps.ts'
+import { stopsFor } from '../../frontend/src/app/stops.ts'
 import { breath, button, demo, expect, inTour, real, saved, test, title, today, twice } from './app.ts'
 import { edges, faint, hold } from './eyes.ts'
 
@@ -11,7 +11,7 @@ const says = (page: Page) => page.locator('.tour .tip[data-on]')
 const next = (page: Page) => inTour(page, /^(Next, \d+ of \d+|My turn|Thank you)$/)
 const stops = (met = true) => stopsFor({ sky: 'outside', met })
 
-/** A second tap counts after half a second (src/ui/tap.ts). Here the clock goes on without anybody waiting for it. */
+/** A second tap counts after half a second (frontend/src/ui/tap.ts). Here the clock goes on without anybody waiting for it. */
 const quickly = (page: Page) =>
   page.addInitScript(() => {
     const real = performance.now.bind(performance)

@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import * as r from '../../src/app/rules.ts'
-import { fresh, sample, task, type State } from '../../src/app/state.ts'
-import { dayOf, daysBetween, plusDays } from '../../src/app/time.ts'
+import * as r from '../../frontend/src/app/rules.ts'
+import { fresh, sample, task, type State } from '../../frontend/src/app/state.ts'
+import { dayOf, daysBetween, plusDays } from '../../frontend/src/app/time.ts'
 
 const T = new Date('2026-12-29T10:00:00').getTime()
 const TODAY = '2026-12-29'

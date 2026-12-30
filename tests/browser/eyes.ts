@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { State } from '../../src/app/state.ts'
+import type { State } from '../../frontend/src/app/state.ts'
 import { button, play, title, today } from './app.ts'
 
 /** Looks at a page the way a careful person would: is anything cut off, covered, or hard to read? */

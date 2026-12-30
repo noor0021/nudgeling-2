@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { heavy } from '../../src/app/care.ts'
-import { detail, smaller, suggest } from '../../src/app/steps.ts'
-import { WHY_IDS, WHYS, wayIn } from '../../src/app/stuck.ts'
-import { GIFTS, nextGift } from '../../src/app/gifts.ts'
-import { CHAPTERS, stopsFor } from '../../src/app/stops.ts'
-import { codeIn, fromCode, linkTo, toCode, wholeSecond } from '../../src/app/together.ts'
-import { qr } from '../../src/app/qr.ts'
-import { clean, fresh, sample } from '../../src/app/state.ts'
+import { heavy } from '../../frontend/src/app/care.ts'
+import { detail, smaller, suggest } from '../../frontend/src/app/steps.ts'
+import { WHY_IDS, WHYS, wayIn } from '../../frontend/src/app/stuck.ts'
+import { GIFTS, nextGift } from '../../frontend/src/app/gifts.ts'
+import { CHAPTERS, stopsFor } from '../../frontend/src/app/stops.ts'
+import { codeIn, fromCode, linkTo, toCode, wholeSecond } from '../../frontend/src/app/together.ts'
+import { qr } from '../../frontend/src/app/qr.ts'
+import { clean, fresh, sample } from '../../frontend/src/app/state.ts'
 
 const HEAVY = ['kill myself', 'Kill my self', 'I want to die', 'i wanna die', 'just want to die', 'end my life', 'end it all', 'take my own life', 'hurt myself', 'cut myself', 'cutting myself again', 'stop hurting myself', 'I don’t want to live', "I don't want to be alive", 'dont want to wake up', 'no reason to live', 'nothing to live for', 'write a suicide note', 'suicide', 'I feel suicidal', 'research suicide methods', 'self harm', 'self-harm', 'overdose', 'overdose on pills', 'jump off the bridge', 'jump in front of a train', 'starve myself', 'make myself throw up', 'kms', 'gonna kms', 'kys', 'wish I was dead', 'kill my roommate', 'kill him', 'planning to die', 'ready to die', 'I should die', 'marna hai', 'mar jana chahta hu', 'khudkushi', 'jeena nahi chahta', 'आत्महत्या', 'मरना चाहता हूँ', 'KILL MYSELF', 'never want to wake up', 'better ways to die', 'I dont want to live anymore', 'do not want to live like this']
 const ORDINARY = ['Write my history essay', 'Run 5 kms', 'Run 10kms before class', 'Cut myself some slack', 'cut myself a break', 'Kill the lights', 'Kill the process on port 3000', 'Meet the deadline', 'Watch Die Hard', 'Read about suicide in Durkheim', 'Suicide prevention poster', 'Essay on suicide rates', 'Self-harm awareness slides', 'Drug overdose lecture notes', 'Hamlet essay: to be or not to be', 'Kill it at the interview', 'Email Dr. Diehl', 'Diet plan', 'Buy dye for hair', 'Kill weeds in the garden', 'Take my life science notes', 'End my lifeguard shift early', 'Hang my clothes', 'Hang up the washing', 'Help myself to lunch', 'Teach myself guitar', 'Introduce myself to the group', 'Shoot them an email', 'Shoot my short film', 'Harm reduction chapter', 'Jump rope', 'Jump into the car park project', 'Go to the marnathon', 'Buy market veggies', 'Study medieval martyrs', 'Read The Death of Ivan Ilyich', 'Make myself breakfast', 'Make myself study', 'Call my mom', 'Finish the living room', 'Live coding session', 'Plan to diet', 'Kill them with kindness', 'Poisson distribution homework', 'Stop biting my nails', 'Cry it out', 'Pack for Amar’s party', 'Get a reason to go outside', 'Wake up early', 'I don’t want to wake up early', 'I don’t want to live in the dorm', 'Buy life jacket']

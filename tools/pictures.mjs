@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 const URL = process.env.URL ?? 'http://localhost:5180/'
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 
-const icon = readFileSync('public/icon.svg', 'utf8')
+const icon = readFileSync('frontend/public/icon.svg', 'utf8')
 const square = icon.replace('rx="116"', 'rx="0"')
 // Android cuts any shape out of this one, so Biscuit stays in the middle four fifths.
 const safe = square.replace('scale(3.75)', 'scale(3)').replace('translate(256 238)', 'translate(256 246)')
@@ -18,7 +18,7 @@ for (const [file, size, svg] of [
 ]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } })
   await page.setContent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`)
-  await page.screenshot({ path: `public/${file}`, omitBackground: true })
+  await page.screenshot({ path: `frontend/public/${file}`, omitBackground: true })
   await page.close()
 }
 
@@ -32,13 +32,13 @@ await page.evaluate(() => {
   document.querySelector('.door-start').replaceWith(line)
 })
 await page.waitForTimeout(700)
-await page.screenshot({ path: 'public/share.png' })
+await page.screenshot({ path: 'frontend/public/share.png' })
 await page.close()
 
 // Four moments for the README, side by side.
 const PILE = 'History essay for Friday, call mum, the room is a mess, am I even good at this'
 const press = async (p, name) => {
-  // Anything faster on a new button counts as a double tap (src/ui/tap.ts).
+  // Anything faster on a new button counts as a double tap (frontend/src/ui/tap.ts).
   await p.waitForTimeout(500)
   await p.locator('.screen:not(.ghost), dialog[open]').getByRole('button', { name, exact: true }).click()
 }

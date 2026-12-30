@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import vercel from './vercel.json' with { type: 'json' }
 
-type Api = typeof import('./api/biscuit.ts')
+type Api = typeof import('./backend/biscuit.ts')
 
 /** Runs the one server function on this computer too, the way Vercel does later. */
 const api = (): Plugin => {
@@ -30,18 +30,18 @@ const api = (): Plugin => {
     }
   return {
     name: 'api',
-    configureServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => server.ssrLoadModule('/api/biscuit.ts') as Promise<Api>)),
-    configurePreviewServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => import('./api/biscuit.ts'))),
+    configureServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => server.ssrLoadModule(resolve('backend/biscuit.ts')) as Promise<Api>)),
+    configurePreviewServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => import('./backend/biscuit.ts'))),
   }
 }
 
 /** The last touches of a build: letters that load early, a picture for shared links, and the app for offline. */
 const finish = (): Plugin => {
-  let out = 'dist'
+  let out = ''
   return {
     name: 'finish',
     apply: 'build',
-    configResolved: (c) => void (out = c.build.outDir),
+    configResolved: (c) => void (out = resolve(c.root, c.build.outDir)),
     transformIndexHtml: {
       order: 'post',
       handler(html, { bundle }) {
@@ -61,7 +61,7 @@ const finish = (): Plugin => {
       const print = createHash('sha256')
       for (const f of files) print.update(f).update(readFileSync(f))
       const list = files.map((f) => `/${relative(out, f).split(sep).join('/')}`).map((f) => (f === '/index.html' ? '/' : f))
-      const worker = readFileSync('src/offline.js', 'utf8').replace("'VERSION'", `'biscuit-${print.digest('hex').slice(0, 12)}'`).replace("['FILES']", JSON.stringify(list))
+      const worker = readFileSync('frontend/src/offline.js', 'utf8').replace("'VERSION'", `'biscuit-${print.digest('hex').slice(0, 12)}'`).replace("['FILES']", JSON.stringify(list))
       writeFileSync(join(out, 'sw.js'), worker)
     },
   }
@@ -71,14 +71,17 @@ export default defineConfig(({ mode }) => {
   // The key stays on the server: only names that start with VITE_ ever reach the page.
   Object.assign(process.env, loadEnv(mode, process.cwd(), ['GROQ_', 'ANTHROPIC_']), process.env)
   return {
+    root: 'frontend',
+    envDir: process.cwd(),
     plugins: [react(), api(), finish()],
-    server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
+    // The letters come from node_modules, which is outside of the folder with the pages.
+    server: { port: Number(process.env.PORT ?? 5180), strictPort: true, fs: { allow: [process.cwd()] } },
     preview: {
       port: Number(process.env.PORT ?? 4180),
       strictPort: true,
       // The same rules as on Vercel, so that a preview is a real test.
       headers: Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value])),
     },
-    build: { target: 'es2022' },
+    build: { target: 'es2022', outDir: resolve('dist'), emptyOutDir: true },
   }
 })

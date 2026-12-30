@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
-import { fresh, sample, type State } from '../../src/app/state.ts'
+import { fresh, sample, type State } from '../../frontend/src/app/state.ts'
 
 /** What every test needs: a page that notices trouble in its console, and a head start. */
 export const today = () => {
@@ -60,7 +60,7 @@ export async function play(page: Page, taps = PLAY.length) {
 /** A button of the tour. */
 export const inTour = (page: Page, name: string | RegExp) => page.locator('.tour').getByRole('button', { name, exact: typeof name === 'string' })
 
-/** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (src/ui/tap.ts). */
+/** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (frontend/src/ui/tap.ts). */
 export const breath = (page: Page) => page.waitForTimeout(500)
 
 /** Two taps at the same place, exactly 130 ms apart by their own clock, however slow this computer is just now. */

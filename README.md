@@ -47,7 +47,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 - It helps to begin. It is told never to do the homework.
 - Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
 - No key, no internet, a used-up limit, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
-- The only server code is [`api/biscuit.ts`](api/biscuit.ts). It stores nothing and never logs what anyone wrote.
+- The only server code is [`backend/biscuit.ts`](backend/biscuit.ts). It stores nothing and never logs what anyone wrote.
 
 ## Why we chose it this way
 
@@ -84,12 +84,16 @@ React 19, TypeScript, Vite and plain CSS. No UI library and no animation library
 
 | Folder | What is in it |
 |---|---|
-| `src/app/` | The rules, without any screen: days, bones, steps, reasons, care, the friend’s code |
-| `src/world/` | Sky, hills, light and Biscuit: one drawing that moves from place to place |
-| `src/screens/` | One file for each screen |
-| `src/ui/` | Buttons, motion, sounds, music, addresses |
-| `api/` | The one server function |
+| `frontend/src/app/` | The rules, without any screen: days, bones, steps, reasons, care, the friend’s code |
+| `frontend/src/world/` | Sky, hills, light and Biscuit: one drawing that moves from place to place |
+| `frontend/src/screens/` | One file for each screen |
+| `frontend/src/ui/` | Buttons, motion, sounds, music, addresses |
+| `frontend/public/` | Icons, and what makes it an app on a phone |
+| `backend/` | The server: asks the AI, checks its answers, keeps the key secret |
+| `api/` | Only the door to `backend/`. Vercel looks for server functions in a folder with this name |
 | `tests/` | Unit tests and browser tests |
+
+There is no database: what somebody writes is saved in their own browser, by `frontend/src/app/store.ts`.
 
 
 Biscuit’s bark is a real small dog: [“Bark 1”](https://freesound.org/people/YUXUANZHAO/sounds/625274/) by YUXUANZHAO, CC0.

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayIn, sortHere } from '../../src/app/sort.ts'
-import { helpNear } from '../../src/app/helplines.ts'
-import { spotifyPlayer } from '../../src/app/spotify.ts'
+import { dayIn, sortHere } from '../../frontend/src/app/sort.ts'
+import { helpNear } from '../../frontend/src/app/helplines.ts'
+import { spotifyPlayer } from '../../frontend/src/app/spotify.ts'
 
 const TODAY = '2026-12-29' // a Tuesday
 
