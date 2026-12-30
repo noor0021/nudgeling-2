@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Browser, Page } from '@playwright/test'
 import { breath, button, expect, saved, test, title, today } from './app.ts'
 import { calm, faint } from './eyes.ts'
@@ -173,7 +174,7 @@ test('what goes wrong is said where it helps', async ({ page }) => {
   await page.reload()
   await page.goto('/#/enter')
   await fill(page, who)
-  await expect(page.getByRole('alert').filter({ hasText: 'Somebody has this name already' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'This name is taken' })).toBeVisible()
   await button(page, 'Log in').click()
   await expect(name(page)).toHaveValue(who)
   await fill(page, who, 'not my password')
@@ -311,6 +312,59 @@ test('Biscuit does not look at passwords', async ({ page }) => {
   await expect(page.getByRole('alert').or(title(page)).first()).toBeVisible()
 })
 
+test('with the keyboard alone, and with a screen reader', async ({ page, browserName }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await begin(page, day(), 'enter')
+  await page.addScriptTag({ content: readFileSync('node_modules/axe-core/axe.min.js', 'utf8') })
+  const found: string[] = []
+  const axe = async (what: string) => {
+    const r = await page.evaluate(() => (window as any).axe.run(document, { resultTypes: ['violations'], rules: { region: { enabled: false } } }))
+    for (const v of r.violations) for (const n of v.nodes) found.push(`${what}: ${v.id} ${n.target} ${n.any[0]?.message ?? ''}`)
+  }
+  await expect(page.getByText('I’ll look after them')).toBeVisible()
+  await axe('new')
+  // Safari skips buttons with Tab unless a setting is on.
+  if (browserName !== 'webkit') {
+    await title(page).focus()
+    const stops: string[] = []
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab')
+      stops.push(await page.evaluate(() => { const e = document.activeElement as HTMLInputElement; return e.labels?.[0]?.textContent ?? e.getAttribute('aria-label') ?? e.textContent ?? '' }))
+    }
+    expect(stops).toEqual(['Log in', 'Name', 'Password', 'Show the password', 'Sign up', 'Continue without an account'])
+  }
+  await name(page).focus()
+  await page.keyboard.type('Key')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert').filter({ hasText: 'At least 8 characters' })).toBeVisible()
+  await expect(password(page)).toBeFocused()
+  await axe('wrong')
+  await name(page).fill(newName())
+  await password(page).focus()
+  await page.keyboard.type(PASSWORD)
+  await page.keyboard.press('Enter')
+  await atToday(page)
+  await page.goto('/#/settings')
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await axe('settings')
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  await axe('delete')
+  expect(found).toEqual([])
+})
+
+test('two devices side by side: what is added on one shows up on the other', async ({ page, browser }) => {
+  const who = newName()
+  await begin(page, day({ tasks: [task('One')] }), 'enter')
+  await fill(page, who)
+  await settled(page)
+  const other = await phone(browser, 'enter/login')
+  await fill(other, who)
+  await atToday(other)
+  await add(page, 'Just now')
+  await expect(other.getByText('Just now')).toBeVisible({ timeout: 14_000 })
+  await other.context().close()
+})
+
 test('a site without a database has no page for it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#/')
@@ -367,6 +421,8 @@ test.describe('@chrome it fits, and every word can be read', () => {
         await page.locator('#side-account').scrollIntoViewIfNeeded()
         for (const w of [...(await calm(page)), ...(await faint(page))]) found.push(`settings, ${width} by ${height}: ${w}`)
         for (const what of ['Log out', 'Delete my account']) {
+          // The list scrolls, so the second button can be where the first one was.
+          await breath(page)
           await page.locator('.side').getByRole('button', { name: what }).click()
           for (const w of [...(await calm(page)), ...(await faint(page))]) found.push(`${what}, ${width} by ${height}: ${w}`)
           await page.keyboard.press('Escape')

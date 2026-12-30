@@ -17,7 +17,7 @@ const WORDS: Record<How, { title: string; sub: string; says: string; button: str
 /** What went wrong, and what helps. Where it says it: at the field it is about, or above the button. */
 const NO: Record<Trouble, { at: 'name' | 'password' | 'all'; says: string }> = {
   name: { at: 'name', says: 'A name has 2 to 40 letters or numbers.' },
-  taken: { at: 'name', says: 'Somebody has this name already. If it’s you, tap “Log in” at the top.' },
+  taken: { at: 'name', says: 'This name is taken. If it’s yours, tap “Log in” at the top. If not, add a number.' },
   password: { at: 'password', says: 'At least 8 characters, and not the same as your name.' },
   wrong: { at: 'password', says: 'This name and this password don’t belong together.' },
   busy: { at: 'all', says: 'Those were many tries. Take a short break, then try again.' },
@@ -98,7 +98,7 @@ export function Enter({ arg }: { arg: string | null }) {
           autoComplete={how === 'signup' ? 'new-password' : 'current-password'}
           enterKeyHint="go"
         >
-          <button type="button" className="field-eye" aria-pressed={open} aria-label="Show the password" onClick={() => (setOpen(!open), fields.password.current?.focus())}>
+          <button type="button" className="field-eye" aria-label={open ? 'Hide the password' : 'Show the password'} onClick={() => (setOpen(!open), fields.password.current?.focus())}>
             {open ? 'Hide' : 'Show'}
           </button>
         </Field>

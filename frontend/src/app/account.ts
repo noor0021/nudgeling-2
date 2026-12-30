@@ -242,7 +242,8 @@ function leave() {
 /* ---------- by itself ---------- */
 
 const SOON = 1_200
-const PACE = 20_000
+/** Two devices side by side: what is added on one shows up on the other. */
+const PACE = 8_000
 /** Nobody touched anything for so long: then nobody needs to know what is new elsewhere, and the database may sleep. */
 const REST = 180_000
 

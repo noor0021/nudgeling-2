@@ -121,6 +121,9 @@
 /* one line, with a word at its end */
 .field-in { position: relative }
 .field-in input { text-overflow: ellipsis }
+/* what the browser fills in by itself keeps our colours */
+.field-in input:autofill { box-shadow: inset 0 0 0 40px #fff; -webkit-text-fill-color: var(--ink) }
+.field-in input:autofill:focus { box-shadow: inset 0 0 0 40px #fff, 0 0 0 4px rgb(156 143 196 / .28) }
 .field-in:has(.field-eye) input { padding-right: 78px }
 .field-eye { position: absolute; inset: 4px 4px 4px auto; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: .875rem; color: var(--ink) }
 .field-note { margin-top: 8px }

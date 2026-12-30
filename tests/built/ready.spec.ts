@@ -65,6 +65,33 @@ test('the AI answers through the finished server function', async ({ page }) => 
   expect(answer.body.steps).toHaveLength(4)
 })
 
+test('signs up, saves and logs in on the finished site, and the cookie stays out of reach', async ({ page, context }) => {
+  const found = complaints(page)
+  const who = `Built ${Date.now().toString(36)}${test.info().parallelIndex}`
+  const fill = async () => {
+    await page.getByLabel('Name').fill(who)
+    await page.getByLabel('Password', { exact: true }).fill('a good password')
+    await page.waitForTimeout(600)
+    await page.locator('.enter > button[type=submit]').click()
+  }
+  await page.goto('/#/enter')
+  await expect(title(page)).toHaveText('Sign up')
+  await fill()
+  await expect(title(page)).toHaveText('This is Biscuit')
+  expect((await context.cookies()).map((c) => [c.name, c.httpOnly, c.sameSite, c.path])).toEqual([['nudgeling', true, 'Strict', '/api']])
+  expect(await page.evaluate(() => document.cookie)).toBe('')
+  const day = await page.evaluate(() => fetch('/api/account').then((r) => r.json()))
+  expect([day.who, JSON.parse(day.day).tasks]).toEqual([who, []])
+  // Another device: nothing is on it yet.
+  await context.clearCookies()
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.goto('/#/enter/login')
+  await fill()
+  await expect(title(page)).toHaveText('This is Biscuit')
+  expect(found).toEqual([])
+})
+
 test('@chrome opens without a connection after the first visit, and keeps what was done', async ({ page, context }) => {
   const found = complaints(page)
   await page.goto('/?demo#/energy')
@@ -152,9 +179,9 @@ test('someone who leaves in the middle of a question does not stop the server', 
   expect(await (await fetch(`${baseURL}/api/biscuit`)).json()).toEqual({ ready: true, by: 'claude' })
 })
 
-test('the key and the words for the AI stay on the server', () => {
+test('the keys, the words for the AI and the database stay on the server', () => {
   const list = JSON.parse(readFileSync('dist/sw.js', 'utf8').match(/const FILES = (\[.*\])/)![1]) as string[]
   const script = list.find((f) => f.endsWith('.js'))!
   const text = readFileSync(`dist${script}`, 'utf8')
-  for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'GROQ', 'You help inside Nudgeling', 'claude-opus', 'gpt-oss']) expect(text).not.toContain(secret)
+  for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'GROQ', 'You help inside Nudgeling', 'claude-opus', 'gpt-oss', 'DATABASE_URL', 'postgres', 'scrypt', 'select ']) expect(text).not.toContain(secret)
 })
