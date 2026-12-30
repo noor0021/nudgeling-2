@@ -63,14 +63,23 @@ async function inside(request: Request): Promise<Row | null> {
 
 /* ---------- not too often ---------- */
 
-/** Signing up and wrong passwords are counted in the database, because there are many servers. */
-async function often(who: string, minutes: number, most: number, ...more: (string | number)[]): Promise<boolean> {
-  const all = [who, minutes, most, ...more]
-  const each = all.flatMap((_, i) => (i % 3 ? [] : [`(select count(*) from tries where who = $${i + 1} and at > now() - make_interval(mins => $${i + 2}::int)) >= $${i + 3}::int`]))
-  const [row] = await db(`select ${each.join(' or ')} as often`, ...all)
-  return row.often === true
+/** So many tries in so many minutes. */
+type Rule = [who: string, minutes: number, most: number]
+
+/**
+ * Signing up and wrong passwords are counted in the database, because there are many servers. A try
+ * counts before anybody looks at the number: so a hundred at the same moment are a hundred, not one.
+ * `forget` takes this one try back.
+ */
+async function count(...rules: Rule[]): Promise<{ often: boolean; forget: () => Promise<unknown> }> {
+  const made = await db(`insert into tries (who) values ${rules.map((_, i) => `($${i + 1})`).join(', ')} returning id`, ...rules.map(([who]) => who))
+  const each = rules.map((_, i) => `(select count(*) from tries where who = $${3 * i + 1} and at > now() - make_interval(mins => $${3 * i + 2}::int)) > $${3 * i + 3}::int`)
+  const [row] = await db(`select ${each.join(' or ')} as often`, ...rules.flat())
+  return {
+    often: row.often === true,
+    forget: () => db(`delete from tries where id in (${made.map((_, i) => `$${i + 1}`).join(', ')})`, ...made.map((r) => r.id)),
+  }
 }
-const count = (...who: string[]) => Promise.all(who.map((w) => db(`insert into tries (who) values ($1)`, w)))
 const tidyUp = () => Promise.all([db(`delete from tries where at < now() - interval '1 day'`), db(`delete from sessions where until < now()`)])
 
 /** Saving happens by itself after every change, so it may be often. */
@@ -156,26 +165,34 @@ async function signUp(request: Request, body: Record<string, unknown>): Promise<
   if (!goodPassword(body.password) || body.password.toLowerCase() === shown.toLowerCase()) return reply(400, { error: 'password' })
   const day = body.day === undefined ? null : readDay(body.day)
   if (day === undefined) return reply(400, { error: 'words' })
-  const from = `up ${print(visitor(request))}`
   // A whole class can sit behind one address.
-  if (await often(from, 60, 60)) return reply(429, { error: 'busy' })
+  const tries = await count([`up ${print(visitor(request))}`, 60, 60])
+  if (tries.often) {
+    await tries.forget()
+    return reply(429, { error: 'busy' })
+  }
   const [made] = await db(`insert into accounts (name, shown, password, day, version, saved_at) values ($1, $2, $3, $4, 1, now()) on conflict (name) do nothing returning id`, shown.toLowerCase(), shown, await lock(body.password), day)
-  await count(from)
   if (!made) return reply(409, { error: 'taken' })
   await tidyUp()
   return reply(200, { who: shown, version: 1, day }, cookie(request, await letIn(made.id)))
 }
 
-/** Guessing stops soon, and only for the one who guesses: nobody can lock somebody else out from another place. */
+/**
+ * Guessing stops soon, and only for the one who guesses: from another place the owner still comes in.
+ * Only if one name is guessed from very many places at once, it rests for everybody for a while.
+ */
 async function guarded(request: Request, name: string, password: unknown, locked: string | null): Promise<Response | null> {
   const from = print(visitor(request))
-  const [here, there, all] = [`in ${from} ${print(name)}`, `in ${from}`, `in ${print(name)}`]
-  if (await often(here, 15, 8, there, 15, 60, all, 60, 200)) return reply(429, { error: 'busy' })
+  const tries = await count([`in ${from} ${print(name)}`, 15, 8], [`in ${from}`, 15, 60], [`in ${print(name)}`, 60, 200])
+  if (tries.often) {
+    await tries.forget()
+    return reply(429, { error: 'busy' })
+  }
   nobody ??= lock('nobody has this')
   const right = await fits(typeof password === 'string' ? password.slice(0, 200) : '', locked ?? (await nobody))
-  if (locked && right) return null
-  await count(here, there, all)
-  return reply(401, { error: 'wrong' })
+  if (!locked || !right) return reply(401, { error: 'wrong' })
+  await tries.forget()
+  return null
 }
 
 async function logIn(request: Request, body: Record<string, unknown>): Promise<Response> {

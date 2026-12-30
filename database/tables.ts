@@ -27,6 +27,7 @@ export const TABLES = [
   `create index if not exists sessions_account on sessions (account)`,
   // Who tried how often, so that nobody can guess passwords all day. Forgotten after a day.
   `create table if not exists tries (
+    id integer generated always as identity primary key,
     who text not null,
     at timestamptz not null default now()
   )`,

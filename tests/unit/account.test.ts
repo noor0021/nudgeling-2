@@ -123,7 +123,22 @@ test('nobody can guess for long, and nobody can lock somebody else out', async (
   assert.equal(await guess('long enough', '10.9.9.9'), 429, 'not even with the right one')
   assert.equal(await guess('long enough', '10.9.9.8'), 200, 'from her own place she comes in')
   await sql(`update tries set at = at - interval '16 minutes'`)
-  assert.equal(await guess('long enough', '10.9.9.9'), 200)
+  for (let i = 0; i < 12; i++) assert.equal(await guess('long enough', '10.9.9.9'), 200, 'the right one never counts')
+  // Thirty at the same moment are thirty, not one.
+  const many = await Promise.all(Array.from({ length: 30 }, (_, i) => guess(`many ${i}`, '10.9.9.7')))
+  const looked = many.filter((s) => s === 401).length
+  assert.ok(looked <= 8 && many.every((s) => s === 401 || s === 429), `${looked} of 30 got an answer`)
+})
+
+test('nobody can make accounts all day from one place', async () => {
+  const up = (name: string, ip: string) => post({ do: 'signup', name, password: 'long enough' }, null, { 'x-real-ip': ip }).then((r) => r.status)
+  assert.equal(await up('One of many', '10.8.8.8'), 200)
+  await sql(`insert into tries (who) select who from tries, generate_series(1, 58) where id = (select max(id) from tries where who like 'up %')`)
+  assert.equal(await up('Number sixty', '10.8.8.8'), 200)
+  assert.equal(await up('One too many', '10.8.8.8'), 429)
+  assert.equal(await up('One too many', '10.8.8.7'), 200)
+  await sql(`update tries set at = at - interval '61 minutes'`)
+  assert.equal(await up('An hour later', '10.8.8.8'), 200)
 })
 
 test('only our own page may ask, and only for things that exist', async () => {
