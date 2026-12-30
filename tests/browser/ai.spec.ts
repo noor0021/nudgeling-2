@@ -247,14 +247,32 @@ test('after a no, the settings still offer the AI, also when the page is opened 
   expect((await saved(page)).ai).toBe('on')
 })
 
-test('an AI that was away for a moment is there again when the settings are opened again', async ({ page }) => {
+test('an AI that was away for a moment comes back by itself, or with a tap', async ({ page }) => {
   let away = true
+  await page.clock.install()
   await page.route('**/api/biscuit', (r) => (away ? r.fulfill({ status: 500, body: '' }) : r.fallback()))
   await real(page, 'settings')
-  await expect(page.getByText('Not reachable right now.')).toBeVisible()
+  const ai = page.getByRole('switch', { name: 'Help from an AI' })
+  const again = page.getByRole('button', { name: 'Help from an AI' })
+  await page.clock.runFor(1000)
+  await expect(again).toContainText('Not reachable right now. Tap to try again.')
+  await again.click()
+  await expect(again).toContainText('One moment')
+  await page.clock.runFor(2000)
+  await expect(again).toContainText('Not reachable right now.')
+  // Nobody touches anything: after a few seconds the switch is there.
   away = false
-  await page.getByRole('button', { name: 'Close' }).click()
-  await expect(page.locator('.side')).toHaveCount(0)
-  await page.evaluate(() => void (location.hash = '#/settings'))
+  await page.clock.runFor(11_000)
+  await expect(ai).toHaveAttribute('aria-checked', 'false')
+  await ai.click()
+  await button(page, 'I’m 18 or older, turn it on').click()
+  await expect(ai).toHaveAttribute('aria-checked', 'true')
+})
+
+test('one short fault of the server is not even noticed', async ({ page }) => {
+  let asked = 0
+  await page.route('**/api/biscuit', (r) => (asked++ ? r.fallback() : r.fulfill({ status: 500, body: '' })))
+  await real(page, 'settings')
   await expect(page.getByRole('switch', { name: 'Help from an AI' })).toBeVisible()
+  expect(asked).toBe(2)
 })

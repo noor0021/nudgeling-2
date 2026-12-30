@@ -1,5 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { aiKnown, aiReady, aiWish, mayAsk, type By } from '../app/ask.ts'
+import { useEffect, useSyncExternalStore } from 'react'
+import { aiKnown, aiReady, aiWish, mayAsk, onAi, type By } from '../app/ask.ts'
 import { get, set, useApp } from '../app/store.ts'
 import { Button, Sheet } from '../ui/kit.tsx'
 
@@ -85,10 +85,21 @@ export function AskFirst() {
  * the settings (`always`): there it has to be possible to say yes again.
  */
 export function useAi(always = false): 'on' | 'new' | 'off' | 'none' {
-  const wish = useApp((s) => aiWish(s, aiKnown()))
-  const [by, setBy] = useState(aiKnown())
+  const by = useSyncExternalStore(onAi, aiKnown)
+  const wish = useApp((s) => aiWish(s, by))
   useEffect(() => {
-    if (always || wish !== 'off') void aiReady().then(setBy)
+    if (always || wish !== 'off') void aiReady()
   }, [wish, always])
+  // Where it can be switched on, it is looked for until it is there.
+  useEffect(() => {
+    if (!always || by) return
+    const look = () => !document.hidden && void aiReady(true)
+    const t = setInterval(look, 10_000)
+    addEventListener('online', look)
+    return () => {
+      clearInterval(t)
+      removeEventListener('online', look)
+    }
+  }, [always, by])
   return by ? wish : 'none'
 }

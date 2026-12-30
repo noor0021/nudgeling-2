@@ -18,6 +18,7 @@ import { biscuit } from '../world/stage.ts'
 import { Edge } from '../world/Edge.tsx'
 import { useLight } from '../world/light.ts'
 import { helper, openConsent, useAi } from './Ai.tsx'
+import { aiReady } from '../app/ask.ts'
 
 /**
  * The settings. They slide over whatever screen is there, and everything in them shows at once what
@@ -178,7 +179,7 @@ function Top({ answer }: { answer: Answer | null }) {
 
 /* ---------- how it looks and sounds ---------- */
 
-const SKY: Record<Sky, string> = { outside: 'Outside', day: 'Day', evening: 'Evening', night: 'Night' }
+const SKY: Record<Sky, string> = { outside: 'Auto', day: 'Day', evening: 'Evening', night: 'Night' }
 
 function World({ reply }: { reply: (a: Answer) => void }) {
   const sounds = useApp((s) => s.sounds)
@@ -200,6 +201,7 @@ function World({ reply }: { reply: (a: Answer) => void }) {
               </button>
             ))}
           </div>
+          <p className="note skies-note">{sky === 'outside' ? 'Goes with the real time: day, evening, night.' : `Always ${SKY[sky].toLowerCase()}. Auto goes with the real time.`}</p>
         </li>
         <li>
           <Switch
@@ -321,6 +323,13 @@ function Day() {
   const tells = useApp((s) => s.tells)
   const [leave, setLeave] = useState(mayNotify)
   const ai = useAi(true)
+  const [looking, setLooking] = useState(false)
+  const lookAgain = async () => {
+    setLooking(true)
+    // Long enough to be seen, even if the answer comes at once.
+    await Promise.all([aiReady(true), wait(500)])
+    setLooking(false)
+  }
   return (
     <Group name="Your day">
       <ul className="settings card">
@@ -353,12 +362,7 @@ function Day() {
         )}
         <li>
           {ai === 'none' ? (
-            <div className="setting">
-              <span>
-                <b>Help from an AI</b>
-                <span className="note">Not reachable right now. Biscuit does it all on your phone.</span>
-              </span>
-            </div>
+            <Action label="Help from an AI" hint={looking ? 'One moment, Biscuit is looking for it…' : 'Not reachable right now. Tap to try again. Until then Biscuit does it all by himself.'} onClick={() => !looking && void lookAgain()} />
           ) : (
             <Switch on={ai === 'on'} label="Help from an AI" hint={`${helper().name === 'Claude' ? 'Claude' : 'It'} sorts, shrinks and listens. Off unless you say so`} onChange={(on) => (on ? void openConsent() : set((s) => ({ ...s, ai: 'off' })))} />
           )}

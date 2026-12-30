@@ -361,3 +361,28 @@ test('the copy of everything has the settings in it', async ({ page }) => {
   await button(page, 'Undo').click()
   expect(await saved(page)).toMatchObject({ sky: 'day', away: [], round: 15 })
 })
+
+test('the sky goes with the real time by itself, while the app is open', async ({ page }) => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 30, h, m)
+  const light = page.locator('html')
+  await page.clock.install({ time: at(17, 10) })
+  await real(page, 'settings', (s) => ({ ...s, sky: 'outside', seen: '2026-12-30', energy: { day: '2026-12-30', level: 'okay' } }))
+  await expect(page.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Goes with the real time')).toBeVisible()
+  await expect(light).toHaveAttribute('data-light', 'day')
+  for (const [h, m, then] of [[17, 16, 'evening'], [20, 31, 'night']] as const) {
+    await page.clock.setSystemTime(at(h, m))
+    await page.clock.runFor(31_000)
+    await expect(light).toHaveAttribute('data-light', then)
+  }
+  // Somebody comes back to the open page in the morning: it is day at once.
+  await page.clock.setSystemTime(new Date(2026, 11, 31, 9))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(light).toHaveAttribute('data-light', 'day')
+  // Whoever wants it always dark can have that, and finds the way back.
+  await page.getByRole('radio', { name: 'Night' }).click()
+  await expect(page.getByText('Always night. Auto goes with the real time.')).toBeVisible()
+  await expect(light).toHaveAttribute('data-light', 'night')
+  await page.getByRole('radio', { name: 'Auto' }).click()
+  await expect(light).toHaveAttribute('data-light', 'day')
+})

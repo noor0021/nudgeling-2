@@ -48,8 +48,14 @@ export function useLight(): Light {
   // The hour moves on by itself.
   const [, look] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => look((n) => n + 1), 30_000)
-    return () => clearInterval(t)
+    const again = () => look((n) => n + 1)
+    const t = setInterval(again, 30_000)
+    // Somebody who comes back to an open tab in the evening finds the evening at once.
+    document.addEventListener('visibilitychange', again)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', again)
+    }
   }, [])
   const light = usePassing()?.light ?? lightNow(sky)
   // The words on the sky have to know it too: they are light at night.

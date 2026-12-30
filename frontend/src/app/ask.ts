@@ -19,22 +19,43 @@ type Answer<T> = { ok: true; value: T } | { ok: false; why: 'care' | 'busy' | 'a
 
 let helper: By | null = null
 let looked: Promise<By | null> | null = null
+const waiting = new Set<() => void>()
 
-/** Who could help, if anyone. Asked once, and again after a failure. It only asks our own server whether it has a key, and tells it nothing. */
-export function aiReady(): Promise<By | null> {
-  looked ??= fetch('/api/biscuit', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) })
-    .then(async (r) => {
-      if (!r.ok) throw new Error(String(r.status))
-      const a = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : {}
-      return (helper = a.by === 'groq' || a.by === 'claude' ? a.by : null)
-    })
+async function look(): Promise<By | null> {
+  const r = await fetch('/api/biscuit', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) })
+  if (!r.ok) throw new Error(String(r.status))
+  const a = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : {}
+  return a.by === 'groq' || a.by === 'claude' ? a.by : null
+}
+
+/**
+ * Who could help, if anyone. It only asks our own server whether it has a key, and tells it nothing.
+ * Asked once. After a failure the next one who wants to know asks again, so it never stays away for
+ * good. `again`: somebody wants to know it now, also when the last answer was "nobody".
+ */
+export function aiReady(again = false): Promise<By | null> {
+  if (again && !helper) looked = null
+  if (looked) return looked
+  const mine = look()
+    // A server that is just waking up, or a phone that changes its network: one more try.
+    .catch((e) => (e instanceof DOMException && e.name === 'TimeoutError' ? Promise.reject(e) : new Promise((go) => setTimeout(go, 600)).then(look)))
     .catch(() => {
-      looked = null
-      return (helper = null)
+      if (looked === mine) looked = null
+      return null
     })
-  return looked
+    .then((by) => {
+      helper = by ?? helper
+      for (const f of waiting) f()
+      return helper
+    })
+  return (looked = mine)
 }
 export const aiKnown = () => helper
+/** Runs when it is known who could help. */
+export const onAi = (f: () => void) => {
+  waiting.add(f)
+  return () => void waiting.delete(f)
+}
 /** Asked while there is still time, so that nothing on the next screen appears late. */
 export const askEarly = () => {
   if (get().ai !== 'off' && navigator.onLine !== false) void aiReady()
