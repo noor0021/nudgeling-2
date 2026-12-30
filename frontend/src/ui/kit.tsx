@@ -164,11 +164,12 @@ export function Grow({ value, onText, onEnter, label, hideLabel, max, field, ...
 
 /** A row of chips of which one is chosen. Arrow keys move along it, as in any group of choices. */
 export function Choices<T extends string | number | null>({ label, options, value, onPick, className = '' }: { label: string; options: { name: string; value: T }[]; value: T; onPick: (v: T) => void; className?: string }) {
-  const at = Math.max(0, options.findIndex((o) => o.value === value))
+  // It may be none of them, when somebody has a number of their own.
+  const at = options.findIndex((o) => o.value === value)
   return (
     <div className={`chips ${className}`} role="radiogroup" aria-label={label}>
       {options.map((o, i) => (
-        <Button key={o.name} look="chip" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => onPick(o.value)} onKeyDown={(e) => arrows(e, i, options.length, (n) => onPick(options[n].value))}>
+        <Button key={o.name} look="chip" role="radio" aria-checked={i === at} tabIndex={i === Math.max(0, at) ? 0 : -1} onClick={() => onPick(o.value)} onKeyDown={(e) => arrows(e, i, options.length, (n) => onPick(options[n].value))}>
           {o.name}
         </Button>
       ))}

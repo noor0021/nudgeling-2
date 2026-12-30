@@ -188,12 +188,22 @@
 .spotify { width: 100%; height: min(352px, 50dvh); border: 0; border-radius: 12px; margin-top: 8px }
 
 /* ---------- focus (8) ---------- */
-.ring { position: relative; flex: none; width: clamp(156px, 100dvh - 424px, 270px); container-type: inline-size; aspect-ratio: 1; margin: min(43px, 5.1dvh) auto 0; display: grid; place-items: center }
+.dial { position: relative; flex: none; width: clamp(156px, 100dvh - 424px, 270px); container-type: inline-size; margin: min(43px, 5.1dvh) auto 0 }
+.ring { position: relative; flex: none; width: 100%; aspect-ratio: 1; display: grid; place-items: center }
 .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg) }
 .ring circle { fill: var(--paper); stroke: var(--mint); stroke-width: 14 }
 .ring .ring-go { fill: none; stroke: var(--green); stroke-linecap: butt; opacity: 0; transition: stroke-dashoffset .5s linear, opacity .4s }
 .ring .ring-go[data-on] { opacity: 1 }
-.ring span { position: relative; font-size: min(4.125rem, 24.4cqw); line-height: 1; font-variant-numeric: tabular-nums; margin-top: -4px }
+.ring .fraunces, .ring input { position: relative; font: 600 min(4.125rem, 24.4cqw)/1 var(--head); font-variant-numeric: tabular-nums; margin-top: -4px }
+.ring[data-long] .fraunces { font-size: min(3.5rem, 20.6cqw) }
+.ring .typed { min-width: 2.3em; min-height: 1.4em; border-radius: 22px }
+.ring input { width: 2.3em }
+/* two corners a round thing leaves free: both buttons are as far from the ring at every size */
+.dial > .nudge { position: absolute; z-index: 1; bottom: 0; translate: -50% 0; background: var(--paper) }
+.dial > .nudge:first-of-type { left: calc(24.85% - 46.8px) }
+.dial > .nudge:last-of-type { left: calc(75.15% + 46.8px) }
+.dial-note { position: absolute; inset: auto 0 22.5%; text-align: center; color: var(--ink); pointer-events: none }
+@container (max-width: 199px) { .dial-note { display: none } }
 .s-focus { --end: 108 }
 
 /* ---------- brain dump (9) ---------- */
@@ -219,8 +229,13 @@
 .habits-none .chips { margin-top: 16px }
 
 /* ---------- study buddy (11) ---------- */
-.clock { align-self: center; margin-top: min(48px, 5.7dvh); width: 198px; height: 83px; display: grid; place-items: center; border-radius: 18px }
-.clock .fraunces { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums }
+.clock { align-self: center; margin-top: min(48px, 5.7dvh); width: 198px; height: 83px; container-type: inline-size; display: grid; place-items: center; border-radius: 18px }
+.clock .fraunces, .clock input { font: 600 min(3rem, 32cqw)/1 var(--head); font-variant-numeric: tabular-nums }
+.clock[data-long] .fraunces { font-size: min(2.625rem, 26.5cqw) }
+.clock .typed { width: 100%; height: 100%; border-radius: 18px }
+.desk-clock { align-self: center; max-width: 100%; margin-top: min(48px, 5.7dvh); gap: 12px }
+.desk-clock .clock { flex: 0 1 198px; min-width: 0; margin: 0 }
+.desk-clock .nudge { background: var(--paper) }
 .s-buddy { --end: 108 }
 .desk-do { display: grid; gap: 12px }
 .code { width: min(248px, 70vw); margin: 4px auto 14px; padding: 6px; background: #fff; border-radius: 20px }
@@ -421,7 +436,7 @@
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 580px, 220px) }
   .s-empty .room { min-height: clamp(96px, 100dvh - 534px, 130px) }
   .s-focus .room { min-height: clamp(92px, 21.5dvh - 39px, 130px) }
-  .ring { width: clamp(150px, 76dvh - 327px, 270px) }
+  .dial { width: clamp(150px, 76dvh - 327px, 270px) }
   .s-buddy .room { min-height: clamp(184px, 100dvh - 376px, 280px) }
   .with-friend .room { min-height: clamp(150px, 100dvh - 420px, 280px) }
 }
@@ -452,6 +467,6 @@
   .with-friend .room { min-height: clamp(150px, 100dvh - 420px, 280px) }
 }
 @media (max-height: 620px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
-  .ring { width: 124px; margin-top: 16px }
+  .dial { width: 124px; margin-top: 16px }
   .s-focus .room { min-height: 84px }
 }

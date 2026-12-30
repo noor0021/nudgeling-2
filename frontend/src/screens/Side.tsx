@@ -5,6 +5,7 @@ import { ROUNDS, SKIES, clean, type Sky } from '../app/state.ts'
 import { TOOLS } from '../app/tools.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button, Choices, Sheet, arrows } from '../ui/kit.tsx'
+import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { closeSide, go, sidePart, useSide } from '../ui/route.ts'
 import { useQuiet, wait } from '../ui/motion.ts'
 import { Toasts } from '../ui/Toasts.tsx'
@@ -356,6 +357,7 @@ function Day() {
   const [leave, setLeave] = useState(mayNotify)
   const ai = useAi(true)
   const [looking, setLooking] = useState(false)
+  const pick = (n: number) => set((s) => ({ ...s, round: n }))
   const lookAgain = async () => {
     setLooking(true)
     // Long enough to be seen, even if the answer comes at once.
@@ -372,9 +374,14 @@ function Day() {
           <div className="setting setting-more">
             <span>
               <b>Focus rounds</b>
-              <span className="note">For the timer and for studying together</span>
+              <span className="note">Also for studying together</span>
             </span>
-            <Choices label="Focus rounds" options={ROUNDS.map((n) => ({ name: `${n} min`, value: n }))} value={round} onPick={(n) => set((s) => ({ ...s, round: n }))} />
+            <Minutes value={round} onPick={pick}>
+              <Typed value={round} face={`${round} min`} onPick={pick}>
+                <b>{round}</b> min
+              </Typed>
+            </Minutes>
+            <Choices label="Focus rounds" options={ROUNDS.map((n) => ({ name: `${n} min`, value: n }))} value={round} onPick={pick} />
           </div>
         </li>
         {leave !== 'none' && (

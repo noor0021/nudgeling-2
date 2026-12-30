@@ -7,7 +7,7 @@ import { Toasts } from './ui/Toasts.tsx'
 import { chime } from './ui/sounds.ts'
 import { notify } from './ui/notify.ts'
 import { DEMO, get, newDay, onTimeUp, useApp } from './app/store.ts'
-import { energyToday, isRunning } from './app/rules.ts'
+import { energyToday, isRunning, plural } from './app/rules.ts'
 import { now } from './app/time.ts'
 import type { ToolId } from './app/tools.ts'
 import { biscuit } from './world/stage.ts'
@@ -77,7 +77,7 @@ export function App() {
       const { sounds, tells } = get()
       const words = {
         start: 'Two minutes are done. You started.',
-        focus: `${t.minutes} minutes. Stretch a little.`,
+        focus: `${plural(t.minutes, 'minute')}. Stretch a little.`,
         break: 'Break’s over, whenever you’re ready.',
         buddy: 'Time. That was good work, you two.',
       }[t.kind]

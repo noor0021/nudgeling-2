@@ -1,6 +1,6 @@
 import { dayOf, daysBetween } from './time.ts'
 import { suggest } from './steps.ts'
-import { LIMITS, habit, newId, task, type DayLog, type Habit, type Level, type Start, type State, type Task, type Thought, type Timer, type TimerKind } from './state.ts'
+import { LONGEST, SHORTEST, LIMITS, habit, newId, task, type DayLog, type Habit, type Level, type Start, type State, type Task, type Thought, type Timer, type TimerKind } from './state.ts'
 import type { Why } from './stuck.ts'
 import type { Seat } from './together.ts'
 import type { ToolId } from './tools.ts'
@@ -215,8 +215,12 @@ export const resumeTimer = (s: State, t: number): State => (s.timer && s.timer.l
 
 export const clearTimer = (s: State): State => ({ ...s, timer: null, seat: null })
 
-/** Five minutes of rest, and ten after a long round. */
-export const restAfter = (minutes: number) => (minutes > 30 ? 10 : 5)
+/** Five minutes of rest, ten after a long round, and fifteen after a very long one. */
+export const restAfter = (minutes: number) => (minutes > 75 ? 15 : minutes > 30 ? 10 : 5)
+
+/** One tap less or more: up to five in single minutes, after that in fives. */
+export const lessTime = (n: number) => Math.max(SHORTEST, n <= 5 ? n - 1 : Math.ceil(n / 5) * 5 - 5)
+export const moreTime = (n: number) => Math.min(LONGEST, n < 5 ? n + 1 : Math.floor(n / 5) * 5 + 5)
 
 /** Called often: when a timer has run out, it is written down once and handed back. */
 export function timeUp(s: State, t: number): { state: State; ended: Timer | null } {

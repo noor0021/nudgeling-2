@@ -1,5 +1,5 @@
 import { isGift } from './gifts.ts'
-import { ROUNDS } from './state.ts'
+import { ROUNDS, isRound } from './state.ts'
 
 /**
  * Starting together, without a server. Two phones only have to agree on one thing: the moment
@@ -9,7 +9,8 @@ import { ROUNDS } from './state.ts'
  * It comes after a #, a part of the address that browsers keep to themselves: not even the
  * place that hosts Nudgeling gets to see it.
  */
-export const LENGTHS: number[] = [2, ...ROUNDS]
+/** Quick choices. Any other number of minutes works as well. */
+export const LENGTHS = [2, ...ROUNDS]
 
 export type Seat = {
   /** real clock time, in whole seconds, so every phone shows the same number */
@@ -27,11 +28,11 @@ export const toCode = ({ endsAt, minutes, hat }: Seat) => `${Math.round(endsAt /
 
 /** Links come from outside: anything that is not exactly a clock is nothing. */
 export function fromCode(code: string, now = Date.now()): Seat | null {
-  const m = /^([0-9a-z]{6,7})-(\d{1,2})(?:-([a-z]{1,12}))?$/.exec(code)
+  const m = /^([0-9a-z]{6,7})-(\d{1,3})(?:-([a-z]{1,12}))?$/.exec(code)
   if (!m) return null
   const endsAt = parseInt(m[1], 36) * 1000
   const minutes = Number(m[2])
-  if (!LENGTHS.includes(minutes)) return null
+  if (!isRound(minutes)) return null
   // Clocks of phones differ a little. More than that, and the time in the link is made up.
   if (endsAt - now > (minutes + 5) * 60_000) return null
   return { endsAt, minutes, hat: isGift(m[3]) ? m[3] : null }

@@ -257,5 +257,16 @@ test('without the question about energy there are five tasks, today too', () => 
 })
 
 test('a long round earns a longer break', () => {
-  assert.deepEqual([15, 25, 50].map(r.restAfter), [5, 5, 10])
+  assert.deepEqual([1, 15, 25, 50, 75, 90, 180].map(r.restAfter), [5, 5, 5, 10, 10, 15, 15])
+})
+
+test('minutes of my own go in fives, small ones in single minutes, and never too far', () => {
+  assert.deepEqual([180, 175, 27, 25, 10, 6, 5, 2, 1].map(r.lessTime), [175, 170, 25, 20, 5, 5, 4, 1, 1])
+  assert.deepEqual([1, 4, 5, 6, 25, 27, 175, 178, 180].map(r.moreTime), [2, 5, 10, 10, 30, 30, 180, 180, 180])
+  // From one end to the other and back, every number on the way is a round somebody can have.
+  let n = 1
+  for (let i = 0; i < 60; i++) n = r.moreTime(n)
+  assert.equal(n, 180)
+  for (let i = 0; i < 60; i++) n = r.lessTime(n)
+  assert.equal(n, 1)
 })

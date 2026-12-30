@@ -56,12 +56,17 @@ test('a link holds the same second for everyone, and nothing made up', () => {
   const code = codeIn(new URL(link).hash)!
   assert.deepEqual(fromCode(code, now), seat)
   assert.deepEqual(fromCode(toCode({ ...seat, hat: null }), now), { ...seat, hat: null })
-  for (const bad of ['', 'x', `${code}!`, code.replace('-25', '-26'), code.replace('-25', '-2'), code.replace('beanie', 'beard'), '<script>', 'zzzzzz-25']) {
+  for (const bad of ['', 'x', `${code}!`, code.replace('-25', '-0'), code.replace('-25', '-181'), code.replace('-25', '-2'), code.replace('beanie', 'beard'), '<script>', 'zzzzzz-25']) {
     const s = fromCode(bad, now)
     assert.ok(s === null || s.hat === null, bad)
   }
   assert.equal(fromCode('zzzzzz-25', now), null)
   assert.equal(codeIn('#/today'), null)
+  // Any number of minutes somebody can have, up to three hours.
+  for (const minutes of [1, 2, 37, 137, 180]) {
+    const own = { endsAt: wholeSecond(now + minutes * 60_000), minutes, hat: 'sunglasses' }
+    assert.deepEqual(fromCode(codeIn(new URL(linkTo(own, 'https://example.org/')).hash)!, now)?.minutes, minutes)
+  }
 })
 
 test('things to wear: the first bone brings one, the next is never far, and none moves further away', () => {
@@ -115,9 +120,20 @@ test('saved data is checked field by field', () => {
 
 test('odd settings fall back to what everyone starts with', () => {
   const today = '2026-12-29'
-  const { hints, moves, large, sky, asks, round, tells, away } = clean({ hints: 'no', moves: 0, large: 'yes', sky: 'rain', asks: null, round: 26, tells: 1, away: ['pick', 'safe', 7, 'music', 'pick'] }, today)
+  const { hints, moves, large, sky, asks, round, tells, away } = clean({ hints: 'no', moves: 0, large: 'yes', sky: 'rain', asks: null, round: 26.5, tells: 1, away: ['pick', 'safe', 7, 'music', 'pick'] }, today)
   assert.deepEqual({ hints, moves, large, sky, asks, round, tells, away }, { hints: true, moves: true, large: false, sky: 'outside', asks: true, round: 25, tells: false, away: ['music', 'pick'] })
   // Someone who used the app before there were settings notices nothing.
   const { hints: h, moves: m, asks: a, away: w } = clean({ met: true, bones: 3 }, today)
   assert.deepEqual([h, m, a, w], [true, true, true, []])
+})
+
+test('a round can have any whole number of minutes, from one to three hours', () => {
+  const today = '2026-12-29'
+  const kept = (round: unknown) => clean({ round }, today).round
+  assert.deepEqual([1, 2, 15, 37, 180].map(kept), [1, 2, 15, 37, 180])
+  assert.deepEqual([0, -5, 181, 2.5, NaN, Infinity, '40', null, [30], undefined].map(kept), Array(10).fill(25))
+  // A clock that runs is as long as it was started.
+  const timer = { kind: 'focus', minutes: 180, endsAt: 5, left: null }
+  assert.deepEqual(clean({ timer }, today).timer, timer)
+  assert.equal(clean({ seat: { endsAt: 5, minutes: 180, hat: null } }, today).seat?.minutes, 180)
 })

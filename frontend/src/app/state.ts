@@ -7,9 +7,11 @@ export type Level = 'low' | 'okay' | 'high'
 
 export const SKIES = ['outside', 'day', 'evening', 'night'] as const
 export type Sky = (typeof SKIES)[number]
-/** How long one round of focus is, in minutes. */
-export const ROUNDS = [15, 25, 50] as const
-export type Round = (typeof ROUNDS)[number]
+/** Quick choices for one round of focus, in minutes. Somebody can also have a number of their own, from the shortest to the longest. */
+export const ROUNDS = [15, 25, 50]
+export const SHORTEST = 1
+export const LONGEST = 180
+export const isRound = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= SHORTEST && n <= LONGEST
 
 export type Task = {
   id: string
@@ -88,7 +90,8 @@ export type State = {
   winter: boolean
   /** ask about the energy each day */
   asks: boolean
-  round: Round
+  /** how many minutes one round of focus has */
+  round: number
   /** a note from the browser when a clock runs out */
   tells: boolean
   /** tools that were put away. What is in them stays. */
@@ -260,7 +263,7 @@ export function clean(raw: unknown, today: string): State {
     sky: oneOf(raw.sky, SKIES) ?? 'outside',
     winter: raw.winter === true,
     asks: raw.asks !== false,
-    round: ROUNDS.find((n) => n === raw.round) ?? 25,
+    round: isRound(raw.round) ? raw.round : 25,
     tells: raw.tells === true,
     away: TOOL_IDS.filter((t) => Array.isArray(raw.away) && raw.away.includes(t)),
     ahead: count(raw.ahead, 1e13),
@@ -270,7 +273,7 @@ export function clean(raw: unknown, today: string): State {
 function readTimer(v: unknown): Timer | null {
   if (!isObject(v)) return null
   const kind = oneOf(v.kind, ['start', 'focus', 'break', 'buddy'] as const)
-  const minutes = count(v.minutes, 180)
+  const minutes = count(v.minutes, LONGEST)
   const endsAt = typeof v.endsAt === 'number' && Number.isFinite(v.endsAt) ? v.endsAt : null
   const left = typeof v.left === 'number' && Number.isFinite(v.left) ? Math.min(minutes * 60_000, Math.max(0, v.left)) : null
   if (!kind || !minutes || (endsAt === null) === (left === null)) return null
@@ -286,6 +289,6 @@ function readStart(v: unknown, tasks: Task[]): Start | null {
 
 function readSeat(v: unknown): Seat | null {
   if (!isObject(v) || typeof v.endsAt !== 'number' || !Number.isFinite(v.endsAt)) return null
-  const minutes = count(v.minutes, 60)
+  const minutes = count(v.minutes, LONGEST)
   return minutes ? { endsAt: v.endsAt, minutes, hat: text(v.hat, 20) || null } : null
 }

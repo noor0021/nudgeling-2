@@ -35,7 +35,7 @@ test('a seat can be left empty, and an old one says so', async ({ page }) => {
   await button(page, 'Not now').click()
   await expect(page.locator('.name')).toBeVisible()
   // Opened in a tab where Nudgeling is open already, and in a new one.
-  for (const bad of [`${soon(-60_000)}-15`, `${soon(9 * 3_600_000)}-15`, `${soon(60_000)}-10`, 'x', '%3Cscript%3E']) {
+  for (const bad of [`${soon(-60_000)}-15`, `${soon(9 * 3_600_000)}-15`, `${soon(60_000)}-0`, `${soon(60_000)}-181`, 'x', '%3Cscript%3E']) {
     await page.evaluate((code) => (location.hash = `#with=${code}`), bad)
     await expect(title(page)).toHaveText('That one is over')
     if (bad === 'x') {

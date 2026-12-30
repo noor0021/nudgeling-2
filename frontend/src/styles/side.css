@@ -72,6 +72,8 @@
 .setting b, .setting .note { display: block }
 .setting:focus-visible { outline-offset: -4px }
 .setting-more { flex-wrap: wrap; gap: 10px; padding-bottom: 15px }
+.setting-more .minutes { width: 100%; justify-content: space-between; border-radius: 22px; background: rgb(220 235 217 / .5) }
+.setting-more .chips { width: 100% }
 .setting[aria-disabled] { cursor: default }
 .setting[aria-disabled] .switch { opacity: .55 }
 .switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #b9bcc9; transition: background-color .2s }

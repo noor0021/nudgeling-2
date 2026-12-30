@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { clockFace, now } from '../app/time.ts'
 import { Button, Page, Stage } from '../ui/kit.tsx'
+import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { unlock } from '../ui/sounds.ts'
 
 const AROUND = 2 * Math.PI * 128
@@ -16,21 +18,36 @@ export function Focus() {
   const left = timer ? r.leftOf(timer, t) : total
   const rest = timer?.kind === 'break'
   const pause = r.restAfter(round)
+  const [typing, setTyping] = useState(false)
+  const pick = (n: number) => set((s) => ({ ...s, round: n }))
   const main = () => {
     unlock()
     const at = now()
-    set((s) => (!timer ? r.startTimer(s, at, 'focus', round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
+    set((s) => (!timer ? r.startTimer(s, at, 'focus', s.round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
   }
   const sub = rest ? 'Look out of the window. Drink something.' : one ? `One thing: ${one[0].toLowerCase()}${one.slice(1)}.` : 'One thing at a time.'
   return (
     <Page scene="focus" title={rest ? 'Little break' : 'Focus time'} name={timer ? `${clockFace(left)} ${rest ? 'break' : 'focus'}` : 'Focus time'} sub={sub} biscuit={running ? (rest ? { mood: 'joy' } : { pose: 'lie', mood: 'asleep' }) : { mood: 'happy' }}>
-      <div className="ring" role="timer" aria-label={`${clockFace(left)} left`}>
-        <svg viewBox="0 0 270 270" aria-hidden="true">
-          <circle className="ring-back" cx="135" cy="135" r="128" />
-          <circle className="ring-go" cx="135" cy="135" r="128" strokeDasharray={AROUND} strokeDashoffset={-AROUND * (1 - left / total)} data-on={timer !== null || undefined} />
-        </svg>
-        <span className="fraunces">{clockFace(left)}</span>
-      </div>
+      <Minutes className="dial" value={round} onPick={pick} off={timer !== null}>
+        <div className="ring" role="timer" aria-label={`${clockFace(left)} left`} data-long={(timer?.minutes ?? round) >= 100 || undefined}>
+          <svg viewBox="0 0 270 270" aria-hidden="true">
+            <circle className="ring-back" cx="135" cy="135" r="128" />
+            <circle className="ring-go" cx="135" cy="135" r="128" strokeDasharray={AROUND} strokeDashoffset={-AROUND * (1 - left / total)} data-on={timer !== null || undefined} />
+          </svg>
+          {timer ? (
+            <span className="fraunces">{clockFace(left)}</span>
+          ) : (
+            <Typed value={round} face={clockFace(left)} onPick={pick} onTyping={setTyping}>
+              <span className="fraunces">{clockFace(left)}</span>
+            </Typed>
+          )}
+        </div>
+        {!timer && (
+          <p className="note dial-note" aria-hidden="true">
+            {typing ? 'minutes' : 'Tap to type'}
+          </p>
+        )}
+      </Minutes>
       <Stage />
       <Button onClick={main}>{!timer ? 'Start' : running ? 'Pause' : 'Go on'}</Button>
       <div className="pair gap-12">

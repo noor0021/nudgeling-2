@@ -5,6 +5,7 @@ import { clockFace, now } from '../app/time.ts'
 import { LENGTHS, fromCode, linkTo, wholeSecond, type Seat } from '../app/together.ts'
 import { qr } from '../app/qr.ts'
 import { Button, Choices, Page, Sheet, Stage } from '../ui/kit.tsx'
+import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { say } from '../ui/toast.ts'
 import { unlock } from '../ui/sounds.ts'
 import { go } from '../ui/route.ts'
@@ -18,11 +19,12 @@ export function Buddy() {
   const t = useNow(running)
   const left = timer ? r.leftOf(timer, t) : round * 60_000
   const [inviting, setInviting] = useState(false)
+  const pick = (n: number) => set((s) => ({ ...s, round: n }))
 
   const main = () => {
     unlock()
     const at = now()
-    set((s) => (!timer ? r.startTimer(s, at, 'buddy', round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
+    set((s) => (!timer ? r.startTimer(s, at, 'buddy', s.round) : running ? r.pauseTimer(s, at) : r.resumeTimer(s, at)))
   }
   return (
     <Page
@@ -38,9 +40,17 @@ export function Buddy() {
         </button>
       }
     >
-      <p className="clock card" role="timer" aria-label={`${clockFace(left)} left`}>
-        <span className="fraunces">{clockFace(left)}</span>
-      </p>
+      <Minutes className="desk-clock" value={round} onPick={pick} off={timer !== null}>
+        <div className="clock card" role="timer" aria-label={`${clockFace(left)} left`} data-long={(timer?.minutes ?? round) >= 100 || undefined}>
+          {timer ? (
+            <span className="fraunces">{clockFace(left)}</span>
+          ) : (
+            <Typed value={round} face={clockFace(left)} onPick={pick}>
+              <span className="fraunces">{clockFace(left)}</span>
+            </Typed>
+          )}
+        </div>
+      </Minutes>
       <Stage />
       {seat && running ? (
         <Button look="paper" onClick={() => set(r.clearTimer)}>
@@ -77,9 +87,14 @@ function Invite({ seat, onClose }: { seat: Seat | null; onClose: () => void }) {
       ) : (
         <>
           <p className="note">Pick how long. Then your friend scans a code or opens a link, and both clocks end at the same second. No account, nothing to install.</p>
-          <Choices className="gap-m" label="How long" options={LENGTHS.map((n) => ({ name: `${n} min`, value: n }))} value={minutes} onPick={setMinutes} />
+          <Minutes className="gap-m" value={minutes} onPick={setMinutes}>
+            <Typed value={minutes} face={`${minutes} min`} onPick={setMinutes}>
+              <span className="fraunces">{minutes}</span> min
+            </Typed>
+          </Minutes>
+          <Choices className="gap-12" label="How long" options={LENGTHS.map((n) => ({ name: `${n} min`, value: n }))} value={minutes} onPick={setMinutes} />
           <Button className="gap-m" onClick={start}>
-            Start {minutes} minutes
+            Start {r.plural(minutes, 'minute')}
           </Button>
         </>
       )}
@@ -94,7 +109,7 @@ function Code({ seat }: { seat: Seat }) {
   const size = dots.length + 8
   const path = dots.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${x + 4} ${y + 4}h1v1h-1z`] : []))).join('')
   const share = async () => {
-    const text = 'Two minutes, together? Open this and start with me.'
+    const text = `${r.plural(seat.minutes, 'minute')}, together? Open this and start with me.`
     if (navigator.share) {
       try {
         return await navigator.share({ title: 'Nudgeling', text, url: link })
@@ -145,7 +160,7 @@ export function Join({ arg }: { arg: string | null }) {
   return (
     <Page scene="buddy" nav={false} title={over ? 'That one is over' : 'A friend saved you a seat'} name="Together" sub={over ? 'The desk is free again. Start a new one any time.' : 'Same clock, wherever you are. Bring your thing.'} biscuit={{ pose: 'desk', mood: 'happy', friend: over ? null : { wears: seat?.hat ?? null } }}>
       {!over && (
-        <p className="clock card" role="timer">
+        <p className="clock card" role="timer" data-long={seat.minutes >= 100 || undefined}>
           <span className="fraunces">{clockFace(left)}</span>
         </p>
       )}
