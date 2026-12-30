@@ -1,5 +1,5 @@
 /**
- * What is in the Toolbox, in the order, the words and the colours of the design. Each of them can
+ * What is in the Toolbox, in the order, the words and the colours of the design, and Breathing after them. Each of them can
  * be put away in the settings. Safe Corner is not in this list: it is always there.
  */
 export const TOOLS = [
@@ -11,6 +11,7 @@ export const TOOLS = [
   { id: 'habits', name: 'Habits', sub: 'No streak guilt', tile: 'paper' },
   { id: 'welcome', name: 'Welcome back', sub: 'Restart gently', tile: 'pink' },
   { id: 'tiny', name: 'Make it tiny', sub: 'A 2-minute start', tile: 'lavender' },
+  { id: 'breathe', name: 'Breathing', sub: 'Slow down a bit', tile: 'blue' },
 ] as const
 
 export type ToolId = (typeof TOOLS)[number]['id']

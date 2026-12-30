@@ -6,7 +6,7 @@ test('every tile of the toolbox leads somewhere, and back again', async ({ page 
   await demo(page, 'tools')
   for (const [tile, name] of [
     ['Music', 'Feeling down?'], ['Focus timer', 'Focus time'], ['Body double', 'Study buddy'], ['Pick for me', 'Pick for me'], ['Brain dump', 'Brain dump'],
-    ['Habits', 'Tiny habits'], ['Welcome back', 'Good to see you'], ['Make it tiny', 'Just 2 minutes'], ['Safe Corner', 'Safe Corner'],
+    ['Habits', 'Tiny habits'], ['Welcome back', 'Good to see you'], ['Make it tiny', 'Just 2 minutes'], ['Breathing', 'Breathe'], ['Safe Corner', 'Safe Corner'],
   ] as const) {
     await page.locator('.tile', { hasText: tile }).click()
     await expect(title(page)).toHaveText(name)
@@ -136,6 +136,35 @@ test('the safe corner keeps words, and lets them go', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Breathe in' })).toBeVisible()
   await button(page, 'That’s enough').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('breathing: four ways, each at its own pace, and it stops whenever somebody wants', async ({ page }) => {
+  await page.clock.install()
+  await demo(page, 'breathe')
+  const says = page.locator('.care h1')
+  const left = page.locator('.breathe-left')
+  for (const [name, beats] of [
+    ['Long breath out', [['Breathe in', 4], ['And let it out', 6], ['Breathe in', 4]]],
+    ['Four corners', [['Breathe in', 4], ['Hold it softly', 4], ['And let it out', 4], ['Rest', 4], ['Breathe in', 4]]],
+    ['Two sips of air', [['Breathe in', 2], ['One more sip', 1], ['And let it out', 6], ['Breathe in', 2]]],
+    ['Along your hand', [['Up a finger, breathe in', 4], ['Down again, breathe out', 4], ['Up a finger, breathe in', 4]]],
+  ] as const) {
+    await button(page, new RegExp(name)).click()
+    await expect(says).toHaveText('Get comfortable')
+    await page.clock.runFor(1000)
+    for (const [word, seconds] of beats) {
+      await expect(says).toHaveText(word)
+      await expect(left).toHaveText(String(seconds))
+      await page.clock.runFor(seconds * 1000)
+    }
+    if (name === 'Along your hand') await expect(page.getByText('Finger 2 of 5')).toBeVisible()
+    await button(page, 'That’s enough').click()
+    await page.clock.runFor(400)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(title(page)).toHaveText('Breathe')
+    await page.clock.runFor(600)
+    await breath(page)
+  }
 })
 
 test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({ page }) => {

@@ -5,6 +5,7 @@ import { detail, smaller, suggest } from '../../frontend/src/app/steps.ts'
 import { WHY_IDS, WHYS, wayIn } from '../../frontend/src/app/stuck.ts'
 import { GIFTS, nextGift } from '../../frontend/src/app/gifts.ts'
 import { CHAPTERS, stopsFor } from '../../frontend/src/app/stops.ts'
+import { BREATHS, beatAt } from '../../frontend/src/app/breaths.ts'
 import { codeIn, fromCode, linkTo, toCode, wholeSecond } from '../../frontend/src/app/together.ts'
 import { qr } from '../../frontend/src/app/qr.ts'
 import { clean, fresh, sample } from '../../frontend/src/app/state.ts'
@@ -136,4 +137,19 @@ test('a round can have any whole number of minutes, from one to three hours', ()
   const timer = { kind: 'focus', minutes: 180, endsAt: 5, left: null }
   assert.deepEqual(clean({ timer }, today).timer, timer)
   assert.equal(clean({ seat: { endsAt: 5, minutes: 180, hat: null } }, today).seat?.minutes, 180)
+})
+
+test('four ways to breathe: never out shorter than in, nothing held for long, and the seconds add up', () => {
+  assert.equal(BREATHS.length, 4)
+  for (const b of BREATHS) {
+    const all = b.beats.reduce((n, x) => n + x.s, 0)
+    const inside = b.beats.filter((x) => /breathe in|sip/i.test(x.word)).reduce((n, x) => n + x.s, 0)
+    const out = b.beats.filter((x) => /out/i.test(x.word)).reduce((n, x) => n + x.s, 0)
+    assert.ok(out >= inside, b.id)
+    for (const x of b.beats) assert.ok(x.s <= 6 && (x.s <= 4 || /out/i.test(x.word)), `${b.id}: ${x.word}`)
+    let t = 0
+    for (const round of [1, 2, 3]) for (const x of b.beats) for (let left = x.s; left > 0; left--) assert.deepEqual(beatAt(b, t++), { beat: x, left, round })
+    assert.equal(t, 3 * all)
+    assert.doesNotMatch(`${b.name} ${b.when} ${b.note}`, /cure|heal|proven|treat|anxiety|panic/i)
+  }
 })

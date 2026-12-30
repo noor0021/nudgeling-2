@@ -9,7 +9,7 @@ import type { ToolId } from '../app/tools.ts'
  * can walk from one screen to the next.
  */
 const ROUTES = [
-  'door', 'enter', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'back', 'join',
+  'door', 'enter', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'breathe', 'welcome', 'back', 'join',
 ] as const
 export type Route = (typeof ROUTES)[number]
 /** The settings are no screen. They open over the one that is there. */

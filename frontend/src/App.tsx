@@ -32,6 +32,7 @@ import { Buddy, Join } from './screens/Buddy.tsx'
 import { Pick } from './screens/Pick.tsx'
 import { Dump } from './screens/Dump.tsx'
 import { Habits } from './screens/Habits.tsx'
+import { Breathe } from './screens/Breathe.tsx'
 import { Welcome } from './screens/Welcome.tsx'
 import { Back } from './screens/Back.tsx'
 import { Side } from './screens/Side.tsx'
@@ -42,12 +43,12 @@ import { Tour } from './screens/Tour.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
   door: Landing, enter: Enter, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
-  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, join: Join,
+  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, breathe: Breathe, welcome: Welcome, back: Back, join: Join,
 }
 
 const TABS: { name: Route; label: string; also: Route[] }[] = [
   { name: 'today', label: 'Today', also: ['empty'] },
-  { name: 'tools', label: 'Tools', also: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome'] },
+  { name: 'tools', label: 'Tools', also: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'breathe', 'welcome'] },
   { name: 'bones', label: 'Bones', also: ['back'] },
   { name: 'safe', label: 'Safe', also: [] },
 ]

@@ -8,7 +8,7 @@ import type { Side } from './stage.ts'
 type Lot = number | readonly [x: number, on: 'near']
 
 export type SceneId =
-  | 'door' | 'hello' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
+  | 'door' | 'hello' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'breathe' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
 
 export type Prop = 'bones' | 'fetch' | 'treat' | 'kennel' | 'notes' | 'desk'
 
@@ -68,6 +68,7 @@ export const SCENES: Record<SceneId, Scene> = {
   focus: { calm: true, sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -31, k: 0.75 }, sun: null, room: 185, wide: { ground: 0.8, at: 0.52, k: 0.9, sun: [0.89, 0.2] } },
   dump: { calm: true, sky: SKY.meadow, land: GRASS, hills: [130, null], dog: null, sun: null, room: 160, wide: { ground: 0.8, at: 0.5, k: 0.9, sun: [0.87, 0.16] } },
   habits: { sky: SKY.sky, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -64, k: 0.65 }, sun: null, room: 260, tree: -122, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
+  breathe: { calm: true, sky: SKY.down, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -64, k: 0.65 }, sun: null, room: 260, tree: -122, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
   buddy: { calm: true, sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -136, k: 1 }, sun: null, room: 367, most: 1.2, props: ['desk'], wide: { ground: 0.84, at: 0.5, k: 1.1, sun: [0.88, 0.18] } },
   pick: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-90, null], dog: { x: 0, y: -85, k: 0.75 }, sun: null, room: 326, tree: -122, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.87, 0.2] } },
   empty: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-84, null], dog: { x: 0, y: -80, k: 0.75 }, sun: null, room: 200, tree: -124, wide: { ground: 0.77, at: 0.5, k: 0.98, sun: [0.88, 0.17] } },

@@ -3,7 +3,7 @@ import type { State } from '../../frontend/src/app/state.ts'
 import { button, play, title, today } from './app.ts'
 
 /** Looks at a page the way a careful person would: is anything cut off, covered, or hard to read? */
-export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
+export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'breathe', 'buddy', 'pick', 'welcome', 'settings', 'hello']
 
 export async function to(page: Page, name: string) {
   await page.evaluate((n) => {
@@ -244,7 +244,7 @@ export const MOMENTS: Moment[] = [
   { name: 'the end of the settings', hash: 'settings', tap: (p) => p.locator('.side-list').evaluate((e) => e.scrollTo(0, 1e6)) },
   { name: 'starting over?', hash: 'settings', tap: (p) => p.locator('.side').getByRole('button', { name: /^Start over/ }).click() },
   { name: 'some tools put away', hash: 'tools', change: () => ({ away: ['music', 'pick', 'habits'] }) },
-  { name: 'all tools put away', hash: 'tools', change: () => ({ away: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'tiny'] }) },
+  { name: 'all tools put away', hash: 'tools', change: () => ({ away: ['music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'welcome', 'tiny', 'breathe'] }) },
   { name: 'no question about energy', hash: 'today', change: () => ({ asks: false, energy: null }) },
   { name: 'long rounds', hash: 'focus', change: () => ({ round: 50 }) },
   { name: 'three hours of my own', hash: 'focus', change: () => ({ round: 180 }) },
@@ -255,6 +255,7 @@ export const MOMENTS: Moment[] = [
   { name: 'Spotify', hash: 'music', tap: (p) => button(p, 'Connect Spotify').click() },
   { name: 'someone to talk to', hash: 'music', tap: (p) => button(p, 'Tell someone you trust.').click() },
   { name: 'breathing', hash: 'safe', tap: (p) => button(p, 'Breathe with Biscuit').click() },
+  { name: 'breathing along a hand', hash: 'breathe', tap: async (p) => (await button(p, /Along your hand/).click(), await p.getByText('Finger 1 of 5').waitFor()) },
 ]
 
 /** Goes to such a moment without loading the page again: the app follows what "another tab" saved. */

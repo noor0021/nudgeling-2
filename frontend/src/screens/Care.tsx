@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { BREATHS, SMALL, beatAt, type BreathId } from '../app/breaths.ts'
 import { HELPLINE, heavy } from '../app/care.ts'
 import { Button } from '../ui/kit.tsx'
 import { go } from '../ui/route.ts'
@@ -11,14 +12,14 @@ import { helpNear } from '../app/helplines.ts'
  * When words sound heavy, people come before tasks. Nothing is sorted, shortened or sent. Biscuit
  * stays, and says who can listen right now.
  */
-type Open = { view: 'care' | 'breathe'; said: boolean; meant?: () => void }
+type Open = { view: 'care' | 'breathe'; said: boolean; way: BreathId; meant?: () => void }
 let open: Open | null = null
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((f) => f())
 
-/** `said`: heavy words were written just now. Else somebody only looks for someone to talk to. */
-export function openCare(view: Open['view'] = 'care', meant?: () => void, said = meant !== undefined) {
-  open = { view, said, meant }
+/** `said`: heavy words were written just now. Else somebody only looks for someone to talk to. `way`: how to breathe. */
+export function openCare(view: Open['view'] = 'care', meant?: () => void, said = meant !== undefined, way: BreathId = 'long') {
+  open = { view, said, way, meant }
   tell()
 }
 const close = () => {
@@ -37,7 +38,7 @@ export function Care() {
   return now ? <Layer key="care" {...now} /> : null
 }
 
-function Layer({ view: first, said, meant }: Open) {
+function Layer({ view: first, said, way, meant }: Open) {
   const el = useRef<HTMLDialogElement>(null)
   const [view, setView] = useState(first)
   useEffect(() => {
@@ -94,7 +95,7 @@ function Layer({ view: first, said, meant }: Open) {
           </Button>
         </div>
       ) : (
-        <Breathe onDone={() => (first === 'breathe' ? void leave() : setView('care'))} />
+        <Breathe way={way} onDone={() => (first === 'breathe' ? void leave() : setView('care'))} />
       )}
       <Edge at="top" colour="var(--top)" />
       <Edge at="bottom" colour="var(--ground)" />
@@ -102,31 +103,30 @@ function Layer({ view: first, said, meant }: Open) {
   )
 }
 
-const PARTS = [
-  { word: 'Breathe in', ms: 4000, size: 1 },
-  { word: 'Hold it softly', ms: 2000, size: 1 },
-  { word: 'And let it out', ms: 6000, size: 0.62 },
-]
-
-/** In for four, out for six: the longer breath out is what calms. */
-function Breathe({ onDone }: { onDone: () => void }) {
-  const [n, setN] = useState(-1)
+/** The circle and Biscuit breathe, and somebody breathes with them. The seconds are there for whoever wants less movement. */
+function Breathe({ way, onDone }: { way: BreathId; onDone: () => void }) {
+  const b = BREATHS.find((x) => x.id === way) ?? BREATHS[0]
+  const [t, setT] = useState(-1)
   useEffect(() => {
-    const t = setTimeout(() => setN((x) => x + 1), n < 0 ? 900 : PARTS[n % 3].ms)
-    return () => clearTimeout(t)
-  }, [n])
-  const part = n < 0 ? null : PARTS[n % 3]
-  const round = Math.floor(Math.max(0, n) / 3) + 1
+    const clock = setInterval(() => setT((x) => x + 1), 1000)
+    return () => clearInterval(clock)
+  }, [])
+  const at = t < 0 ? null : beatAt(b, t)
+  const of = 'of' in b ? b.of : 4
+  const over = at !== null && at.round > of
   return (
     <div className="care-in breathe">
       <h1 id="care-title" aria-live="polite">
-        {part?.word ?? 'Get comfortable'}
+        {at?.beat.word ?? 'Get comfortable'}
       </h1>
+      <p className="breathe-left fraunces" aria-hidden="true">
+        {at?.left ?? ''}
+      </p>
       <div className="lung" aria-hidden="true">
-        <i style={{ transform: `scale(${part?.size ?? 0.62})`, transitionDuration: `${part && part.size !== 1 ? 6000 : part?.word === 'Breathe in' ? 4000 : 600}ms` }} />
-        <Biscuit size={170} mood={n < 0 ? 'calm' : 'asleep'} />
+        <i style={{ transform: `scale(${at?.beat.size ?? SMALL})`, transitionDuration: `${(at?.beat.s ?? 1) * 1000}ms` }} />
+        <Biscuit size={170} mood={at ? 'asleep' : 'calm'} />
       </div>
-      <p>{round > 4 ? 'You can stop whenever you like.' : 'Follow the circle. There is no wrong way.'}</p>
+      <p>{over ? 'You can stop whenever you like.' : 'of' in b && at ? `Finger ${at.round} of ${b.of}` : b.note}</p>
       <Button look="paper" onClick={onDone}>
         That’s enough
       </Button>
