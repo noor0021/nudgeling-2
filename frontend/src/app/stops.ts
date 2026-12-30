@@ -69,15 +69,15 @@ const skies = (own: Sky): Tap[] =>
     const at = (SKIES.indexOf(own) + n) % 4
     return { on: `.sky:nth-child(${at + 1})`, then: (s) => ({ ...s, sky: SKIES[at] }) }
   })
-const group = (n: number) => `.side-group:nth-child(${n}) .settings`
+const group = (id: 'world' | 'day' | 'things') => `#side-${id} .settings`
 /** Every part of them, in pieces that fit on a small phone. */
 const settings = (own: Sky): Part[] => [
   { on: 'today', side: true, via: '.menu', at: '.skies', taps: skies(own), says: 'This little bone opens the settings. Which sky do you like best?' },
-  { on: 'today', side: true, at: `${group(1)} > :nth-child(n + 2)`, paw: `${group(1)} > :nth-child(2) .switch`, says: 'Switch off my sounds, my movement or my hints, or make all letters larger.' },
+  { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, says: 'Switch off my sounds, my movement or my hints, or make all letters larger.' },
   { on: 'today', side: true, at: '.shelf', paw: '.slot:nth-child(4) svg', taps: [{ then: (s) => ({ ...s, away: ['pick'] }) }, { then: as }], says: 'Tap away the tools you don’t use. What’s in them stays safe.' },
-  { on: 'today', side: true, at: `${group(3)} > :nth-child(-n + 2)`, paw: `${group(3)} > :first-child .switch`, says: 'Should I ask about your energy each day? And how long is a focus round?' },
-  { on: 'today', side: true, at: `${group(3)} > :last-child`, paw: `${group(3)} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' },
-  { on: 'today', side: true, at: group(4), paw: `${group(4)} > :first-child`, says: 'See this tour again, save a copy of everything, or start over.' },
+  { on: 'today', side: true, at: `${group('day')} > :nth-child(-n + 2)`, paw: `${group('day')} > :first-child .switch`, says: 'Should I ask about your energy each day? And how long is a focus round?' },
+  { on: 'today', side: true, at: `${group('day')} > :last-child`, paw: `${group('day')} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' },
+  { on: 'today', side: true, at: group('things'), paw: `${group('things')} > :first-child`, says: 'See this tour again, save a copy of everything, or start over.' },
 ]
 
 const TOOLS: Part[] = [

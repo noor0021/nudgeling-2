@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { Behind, BehindHead, Boot, OnBack, OnBody, OnEyes, OnHead, OnNeck } from './Clothes.tsx'
 
 export type Pose = 'sit' | 'walk' | 'run' | 'sniff' | 'lie' | 'desk'
-export type Mood = 'happy' | 'joy' | 'calm' | 'sleepy' | 'asleep' | 'listen' | 'jam' | 'think'
+export type Mood = 'happy' | 'joy' | 'calm' | 'sleepy' | 'asleep' | 'listen' | 'jam' | 'think' | 'shy' | 'peek'
 
 type Props = {
   /** how wide the drawing is, in pixels. He is drawn 160 wide. */
@@ -157,6 +157,15 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
         <g className="b-neck">
           <path className="b-collar" d="M-22 24C-7.3 32 7.3 32 22 24" />
           <OnNeck id={wears} />
+        </g>
+        {/* His paws over his eyes, while somebody types a password. */}
+        <g className="b-hands">
+          {[-1, 1].map((x) => (
+            <g key={x} className={x < 0 ? 'b-hand' : 'b-hand b-hand-right'}>
+              <path d={`M${21 * x} 44C${33 * x} 30 ${31 * x} 10 ${15 * x}-5`} />
+              <ellipse cx={13 * x} cy="-8" rx="12" ry="9.5" transform={`rotate(${-28 * x} ${13 * x} -8)`} />
+            </g>
+          ))}
         </g>
         </g>
         <Leg name="near-front" boots={boots} />

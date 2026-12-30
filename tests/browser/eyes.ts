@@ -39,12 +39,15 @@ function wrong(): string[] {
   for (const el of [...controls, ...words]) {
     const b = box(el)
     if (b.left < edge.left - 0.5 || b.right > edge.right + 0.5) out.push(`out at the side: ${say(el)}`)
-    if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') out.push(`cut: ${say(el)}`)
+    // A line to type in may hold more than it shows.
+    if (el.tagName !== 'INPUT' && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') out.push(`cut: ${say(el)}`)
   }
   const all = [...new Set([...controls, ...words])]
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
       if (all[i].contains(all[j]) || all[j].contains(all[i])) continue
+      // "Show" stands inside its field, which keeps that place free.
+      if (all[j].className === 'field-eye' && all[i].parentElement === all[j].parentElement) continue
       const a = box(all[i])
       const b = box(all[j])
       const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)

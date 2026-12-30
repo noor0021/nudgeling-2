@@ -11,11 +11,15 @@ let saving = true
 /** False when the browser refuses to keep anything, for example in some private windows. */
 export const isSaving = () => saving
 
+/** What this tab wrote or read last. */
+let known: string | null = null
+
 function read(): State {
   const today = dayOf(Date.now())
   try {
     const saved = localStorage.getItem(KEY)
     if (saved) {
+      known = saved
       const s = clean(JSON.parse(saved), today)
       if (DEMO) setAhead(s.ahead)
       return arrive(s, now())
@@ -28,7 +32,9 @@ function read(): State {
 
 function write(s: State) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s))
+    const words = JSON.stringify(s)
+    localStorage.setItem(KEY, words)
+    known = words
     saving = true
   } catch {
     saving = false
@@ -74,18 +80,36 @@ export function pretend(day: State | null) {
 /** A part of the state, for a component. `pick` returns something that is already in it. */
 export const useApp = <T,>(pick: (s: State) => T): T => useSyncExternalStore(subscribe, () => pick(state))
 
+/** The real day, also while a made-up one is on the screens. */
+export const real = () => own ?? state
+/** The real day as the account has it, put together with this one (account.ts). */
+export function adopt(next: State) {
+  if (!own) return set(() => next)
+  own = next
+  write(next)
+}
+
 /** Another tab changed something: this one follows. */
-addEventListener('storage', (e) => {
-  if (e.key !== KEY || !e.newValue) return
+function follow(words: string) {
   try {
-    const next = clean(JSON.parse(e.newValue), dayOf(now()))
+    const next = clean(JSON.parse(words), dayOf(now()))
+    known = words
     if (own) return void (own = next)
     state = next
     for (const f of listeners) f()
   } catch {
     // half written: the next one will be whole
   }
-})
+}
+addEventListener('storage', (e) => e.key === KEY && e.newValue && follow(e.newValue))
+
+/** A page that the browser had put aside heard nothing of what other tabs did. */
+export function catchUp() {
+  if (!saving) return
+  const words = localStorage.getItem(KEY)
+  if (words && words !== known) follow(words)
+}
+addEventListener('pageshow', (e) => e.persisted && catchUp())
 
 /* ---------- the clock ---------- */
 

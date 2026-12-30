@@ -118,6 +118,13 @@
   transition: box-shadow .16s;
 }
 .field textarea:focus, .field input:focus { box-shadow: 0 0 0 4px rgb(156 143 196 / .28) }
+/* one line, with a word at its end */
+.field-in { position: relative }
+.field-in input { text-overflow: ellipsis }
+.field-in:has(.field-eye) input { padding-right: 78px }
+.field-eye { position: absolute; inset: 4px 4px 4px auto; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: .875rem; color: var(--ink) }
+.field-note { margin-top: 8px }
+.field-note[data-no], .enter-no { font-weight: 700 }
 .field ::placeholder { color: #757575; opacity: 1 }
 .note { font-size: .875rem; line-height: 1.25rem }
 /* words of the person can be of any length */

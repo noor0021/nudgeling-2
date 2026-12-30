@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useApp } from '../app/store.ts'
+import { get, useApp } from '../app/store.ts'
+import { lookUp, mustAsk } from '../app/account.ts'
 import { Button, useTitle } from '../ui/kit.tsx'
-import { go } from '../ui/route.ts'
+import { currentPlace, go } from '../ui/route.ts'
 import { still, wait } from '../ui/motion.ts'
 import { mayPlay, unlock } from '../ui/sounds.ts'
 import { biscuit, isHere, useWorld } from '../world/stage.ts'
@@ -9,7 +10,7 @@ import { biscuit, isHere, useWorld } from '../world/stage.ts'
 /**
  * One screen, nothing to scroll: the name, the puppy, one button. If the browser keeps the page
  * silent until it is touched, the button first calls him, so that his bark can be heard exactly
- * when it is seen.
+ * when it is seen. Then the way goes to the page to sign up or log in (once), and on into the app.
  */
 export function Landing() {
   useTitle('Nudgeling')
@@ -45,9 +46,14 @@ export function Landing() {
     }
   }, [])
 
-  const next = () => {
+  const going = useRef(false)
+  const next = async () => {
     unlock()
-    go(met ? 'today' : 'hello')
+    if (going.current) return
+    going.current = true
+    // Mostly this is known long before he is here. If the server says nothing, it goes on without an account.
+    await Promise.race([lookUp(), wait(1200)])
+    if (currentPlace().name === 'door') go(mustAsk() ? 'enter' : get().met ? 'today' : 'hello')
   }
 
   return (
@@ -70,7 +76,7 @@ export function Landing() {
           Call Biscuit
         </Button>
       ) : (
-        <Button className="door-start" onClick={next}>
+        <Button className="door-start" onClick={() => void next()}>
           {met ? 'Carry on' : 'Start'}
         </Button>
       )}

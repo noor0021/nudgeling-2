@@ -19,6 +19,8 @@ import { Edge } from '../world/Edge.tsx'
 import { useLight } from '../world/light.ts'
 import { helper, openConsent, useAi } from './Ai.tsx'
 import { aiReady } from '../app/ask.ts'
+import { logOut, lookUp, removeAccount, useAccount, type Trouble } from '../app/account.ts'
+import { Field } from './Enter.tsx'
 
 /**
  * The settings. They slide over whatever screen is there, and everything in them shows at once what
@@ -38,7 +40,9 @@ const TITLE = 'Settings · Nudgeling'
 
 function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: () => void }) {
   const el = useRef<HTMLDialogElement>(null)
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState<'over' | 'out' | 'gone' | null>(null)
+  const shut = () => setAsking(null)
+  const { who } = useAccount()
   const [answer, setAnswer] = useState<Answer | null>(null)
   const turn = useRef(0)
   const light = useLight()
@@ -89,7 +93,8 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
           <World reply={reply} />
           <Toolbox />
           <Day />
-          <Things onStartOver={() => setAsking(true)} />
+          <Yours onLeave={setAsking} />
+          <Things onStartOver={() => setAsking('over')} />
         </div>
         {open && !tour && (
           <>
@@ -99,18 +104,20 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
           </>
         )}
       </dialog>
-      {asking && (
-        <Sheet title="Start over?" onClose={() => setAsking(false)}>
-          <p>Your tasks, bones, habits and notes leave this device. There is no copy anywhere else, so save one first if you’re not sure.</p>
+      {asking === 'out' && <LogOut onClose={shut} />}
+      {asking === 'gone' && <Remove onClose={shut} />}
+      {asking === 'over' && (
+        <Sheet title="Start over?" onClose={shut}>
+          <p>Your tasks, bones, habits and notes leave {who ? 'this device and your account' : 'this device'}. There is no copy anywhere else, so save one first if you’re not sure.</p>
           <div className="pair gap-m">
-            <Button look="line" onClick={() => setAsking(false)}>
+            <Button look="line" onClick={shut}>
               Keep it all
             </Button>
             <Button
               className="btn-small"
               onClick={() => {
                 const old = get()
-                setAsking(false)
+                shut()
                 stop()
                 startOver()
                 go('door', null, { replace: true, way: -1 })
@@ -138,6 +145,7 @@ type Answer = keyof typeof ANSWER
 /** The list runs under the sky, so everything that is scrolled away goes over the hill. */
 function Top({ answer }: { answer: Answer | null }) {
   const ai = useAi()
+  const { who } = useAccount()
   const wears = useApp((s) => s.wears)
   const sky = useApp((s) => s.sky)
   return (
@@ -171,7 +179,8 @@ function Top({ answer }: { answer: Answer | null }) {
         <button type="button" className="head-action" onClick={closeSide}>
           Close
         </button>
-        <p className="note">{ai === 'on' ? 'Kept on this device. The AI sees only what you ask it.' : 'Everything stays on this device.'}</p>
+        <p className="note">{who ? 'Saved in your account.' : ai === 'on' ? 'Kept on this device.' : 'Everything stays on this device.'}
+          {ai === 'on' && ' The AI sees only what you ask it.'}</p>
       </div>
     </header>
   )
@@ -190,7 +199,7 @@ function World({ reply }: { reply: (a: Answer) => void }) {
   const quiet = useQuiet()
   const pick = (to: Sky) => set((s) => ({ ...s, sky: to }))
   return (
-    <Group name="Biscuit’s world">
+    <Group name="Biscuit’s world" id="world">
       <ul className="settings card">
         <li>
           <div className="skies" role="radiogroup" aria-label="The sky">
@@ -331,7 +340,7 @@ function Day() {
     setLooking(false)
   }
   return (
-    <Group name="Your day">
+    <Group name="Your day" id="day">
       <ul className="settings card">
         <li>
           <Switch on={asks} label="Ask about my energy" hint={asks ? 'Once a day, so the list fits' : 'Not asked. Five tasks, every day'} onChange={(on) => set((s) => r.askEnergy(s, on))} />
@@ -372,6 +381,122 @@ function Day() {
   )
 }
 
+/* ---------- an account ---------- */
+
+/** Only there where the site has a database. While nobody knows yet, it can be tried. */
+function Yours({ onLeave }: { onLeave: (how: 'out' | 'gone') => void }) {
+  const { ready, who, saved } = useAccount()
+  useEffect(() => void lookUp(), [])
+  if (ready === false) return null
+  return (
+    <Group name="Your account" id="account">
+      <ul className="settings card">
+        {who ? (
+          <>
+            <li>
+              <div className="setting">
+                <span>
+                  <b>{who}</b>
+                  <span className="note">{saved ? 'Everything is saved, for all your devices.' : 'Something new is on its way to your account…'}</span>
+                </span>
+              </div>
+            </li>
+            <li>
+              <Action label="Log out" hint="Your day stays in your account" onClick={() => onLeave('out')} />
+            </li>
+            <li>
+              <Action label="Delete my account" hint="This device keeps its copy" onClick={() => onLeave('gone')} />
+            </li>
+          </>
+        ) : (
+          <li>
+            <Action label="Sign up or log in" hint="Your tasks and bones, on every device" onClick={() => go('enter')} />
+          </li>
+        )}
+      </ul>
+    </Group>
+  )
+}
+
+function LogOut({ onClose }: { onClose: () => void }) {
+  const note = useApp((s) => s.note.trim() !== '')
+  const [busy, setBusy] = useState(false)
+  const [no, setNo] = useState(false)
+  const leave = async () => {
+    if (busy) return
+    setBusy(true)
+    setNo(false)
+    stop()
+    const t = await logOut()
+    setBusy(false)
+    if (t) return setNo(true)
+    onClose()
+    go('door', null, { replace: true, way: -1 })
+    say('Logged out. Your day waits in your account.')
+  }
+  return (
+    <Sheet title="Log out?" onClose={onClose}>
+      <p>Your day stays safe in your account and leaves this device.{note && ' What you wrote in the Safe Corner is only here. It goes too, so copy it first if you want to keep it.'}</p>
+      {no && (
+        <p className="note gap-s" role="alert">
+          <b>Biscuit can’t reach your account right now, and nothing should get lost. Try again in a moment.</b>
+        </p>
+      )}
+      <div className="pair gap-m">
+        <Button look="line" onClick={onClose}>
+          Stay
+        </Button>
+        <Button className="btn-small" aria-disabled={busy || undefined} onClick={() => void leave()}>
+          {busy ? 'One moment…' : 'Log out'}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}
+
+const GONE: Partial<Record<Trouble, string>> = { wrong: 'That’s not your password.', busy: 'Those were many tries. Take a short break, then try again.' }
+
+function Remove({ onClose }: { onClose: () => void }) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [no, setNo] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const remove = async () => {
+    if (busy) return
+    setBusy(true)
+    const t = password ? await removeAccount(password) : 'wrong'
+    setBusy(false)
+    if (t) {
+      setNo(GONE[t] ?? 'Biscuit can’t reach your account right now. Try again in a moment.')
+      return field.current?.focus()
+    }
+    onClose()
+    say('Your account is gone. Your day is still here.')
+  }
+  return (
+    <Sheet title="Delete your account?" onClose={onClose}>
+      <p>Your name, your password and your saved day leave the server for good. What is on this device stays here.</p>
+      <form
+        className="gap-m"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void remove()
+        }}
+      >
+        <Field label="Your password" field={field} no={no} name="password" type="password" value={password} onText={setPassword} maxLength={200} autoComplete="current-password" enterKeyHint="done" />
+        <div className="pair gap-m">
+          <Button look="line" onClick={onClose}>
+            Keep it
+          </Button>
+          <Button type="submit" className="btn-small" aria-disabled={busy || undefined}>
+            {busy ? 'One moment…' : 'Delete it'}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  )
+}
+
 /* ---------- what belongs to you ---------- */
 
 function save() {
@@ -399,9 +524,10 @@ async function bringBack(f: File) {
 
 function Things({ onStartOver }: { onStartOver: () => void }) {
   const phone = useInstall()
+  const { who } = useAccount()
   const file = useRef<HTMLInputElement>(null)
   return (
-    <Group name="Your things">
+    <Group name="Your things" id="things">
       <ul className="settings card">
         <li>
           <Action label="How it works" hint="Biscuit shows you around" onClick={() => go('hello', 'around')} />
@@ -429,11 +555,11 @@ function Things({ onStartOver }: { onStartOver: () => void }) {
           <input ref={file} type="file" accept="application/json,.json" className="sr" tabIndex={-1} aria-hidden="true" onChange={(e) => (e.target.files?.[0] && void bringBack(e.target.files[0]), (e.target.value = ''))} />
         </li>
         <li>
-          <Action label="Start over" hint="Empties everything on this device" onClick={onStartOver} />
+          <Action label="Start over" hint={who ? 'Empties this device and your account' : 'Empties everything on this device'} onClick={onStartOver} />
         </li>
       </ul>
       <p className="note side-end">
-        {isSaving() ? 'No account and no tracking. Your list lives in this browser.' : 'This browser doesn’t keep anything, so your list is gone when you close it.'}
+        {isSaving() ? `No tracking. Your list lives in this browser${who ? ' and in your account. The Safe Corner stays only here.' : ', and nowhere else.'}` : 'This browser doesn’t keep anything, so your list is gone when you close it.'}
       </p>
       <p className="note side-end">
         <a href={DEMO ? './#/today' : './?demo#/today'}>{DEMO ? 'Leave the sample day' : 'Look at a sample day'}</a>

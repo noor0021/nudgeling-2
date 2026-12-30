@@ -14,6 +14,7 @@ import { biscuit } from './world/stage.ts'
 import { World } from './world/World.tsx'
 import { BonePath } from './world/Biscuit.tsx'
 import { Landing } from './screens/Landing.tsx'
+import { Enter } from './screens/Enter.tsx'
 import { Hello } from './screens/Hello.tsx'
 import { Energy } from './screens/Energy.tsx'
 import { Today } from './screens/Today.tsx'
@@ -39,7 +40,7 @@ import { DemoBar } from './screens/DemoBar.tsx'
 import { Tour } from './screens/Tour.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
-  door: Landing, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
+  door: Landing, enter: Enter, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
   tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, welcome: Welcome, back: Back, join: Join,
 }
 

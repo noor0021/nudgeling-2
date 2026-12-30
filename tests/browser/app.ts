@@ -13,6 +13,8 @@ export const test = base.extend<{ page: Page }>({
     const trouble: string[] = []
     // The server lets each visitor ask a few times a minute. Every test is another visitor.
     await page.route('**/api/biscuit', (r) => r.continue({ headers: { ...r.request().headers(), 'x-real-ip': `10.${info.workerIndex % 250}.${Math.floor(Math.random() * 250)}.${++visitors % 250}` } }))
+    // Most tests are about the app without accounts. account.spec.ts opens this door again.
+    await page.route('**/api/account*', (r) => r.fulfill({ json: { ready: false, who: null } }))
     page.on('pageerror', (e) => trouble.push(e.message))
     page.on('console', (m) => {
       if (m.type() !== 'error') return

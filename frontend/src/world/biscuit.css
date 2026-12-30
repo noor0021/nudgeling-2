@@ -141,8 +141,16 @@
 [data-mood='listen'] { .b-tilt { transform: rotate(11deg) } .b-ear-right { transform: rotate(-16deg) } .b-lick { opacity: 0 } }
 .w-turn[data-right] [data-mood='listen'] { .b-tilt { transform: rotate(-11deg) } .b-ear-right { transform: none } .b-ear-left { transform: rotate(16deg) } }
 .b-open { transform-origin: 0 -8px; transition: transform .2s }
+[data-mood='shy'], [data-mood='peek'] { .b-lick { opacity: 0 } .b-tilt { transform: translateY(3px) } .b-ear-left { transform: rotate(-7deg) } .b-ear-right { transform: rotate(7deg) } .b-hand { transform: none; opacity: 1 } }
+[data-mood='peek'] { .b-hand-right { transform: translate(5px, 12px) rotate(9deg) } .b-tilt { transform: translateY(2px) rotate(-5deg) } }
 [data-bark] { .b-woof { opacity: 1 } .b-mouth { opacity: 0 } .b-tilt { transform: translateY(-4px) rotate(-7deg) } .b-ear-left { transform: rotate(14deg) } .b-ear-right { transform: rotate(-14deg) } }
 [data-bone] { .b-carry { opacity: 1 } .b-lick { opacity: 0 } }
+
+/* His paws come up from below, one a moment after the other, and are gone when they are down. */
+.b-hand { transform: translate(0, 46px) scale(.86); opacity: 0; transform-origin: 0 44px; transition: transform .3s cubic-bezier(.3, 1.25, .5, 1), opacity .1s }
+.b-hand-right { transition-delay: .04s }
+.b-hand path { fill: none; stroke: #dcae7f; stroke-width: 15; stroke-linecap: round }
+.b-hand ellipse { fill: #d9a97a }
 
 /* ---------- small life: breathing, blinking, wagging ---------- */
 .b-breath { transform-origin: 0 86px; animation: b-breathe 1.9s ease-in-out infinite alternate }
