@@ -7,7 +7,9 @@ import type { Gift } from '../app/gifts.ts'
  * twice: once from the front, and once from the side for when he stands on four legs.
  */
 type Wears = { id: string | null }
-const pick = (id: string | null, things: Partial<Record<Gift, ReactNode>>, else_: ReactNode = null) => (id !== null && Object.hasOwn(things, id) ? things[id as Gift] : else_)
+/** `winter`: the cap and the muffler of the winter world. They are no gift: they come and go with the snow. */
+type Thing = Gift | 'winter'
+const pick = (id: string | null, things: Partial<Record<Thing, ReactNode>>, else_: ReactNode = null) => (id !== null && Object.hasOwn(things, id) ? things[id as Thing] : else_)
 
 /** The same shape on both sides. */
 const Both = ({ children }: { children: ReactNode }) => (
@@ -92,6 +94,21 @@ export const OnHead = ({ id }: Wears) =>
           <circle className="g-gem-b" cx="10.5" cy="-32.6" r="1.9" />
         </Both>
         <circle className="g-gem" cy="-34" r="2.5" />
+      </g>
+    ),
+    winter: (
+      <g className="g-santa">
+        {/* The top of it falls to one side, and to the other when he turns round. */}
+        <g className="g-tip">
+          <g className="g-flop">
+            <path className="g-red" d="M-9-50C1-61.5 23-60 33-44.5C36-39.5 37-35 37-31.5L31-25L21-26L13-41.5Z" />
+            <path className="g-fold-red" d="M28.5-29.5C28-37.5 23.5-43.5 14.5-46" />
+            <circle className="g-pom" cx="33.6" cy="-27.6" r="6.7" />
+          </g>
+        </g>
+        <path className="g-red" d="M-25.5-21C-25-43-14-55.5 1-55.5C16-55.5 25-43 25.5-21C10-28.5-10-28.5-25.5-21Z" />
+        <path className="g-fold-red" d="M-13.5-45C-8-49.5-2-51 4-50" />
+        <path className="g-trim" d="M-26.5-19.5C-10-28.5 10-28.5 26.5-19.5" />
       </g>
     ),
   })
@@ -179,6 +196,30 @@ export const OnNeck = ({ id, side = false }: Wears & { side?: boolean }) =>
         </g>
       ),
       cape: <path className="g-star" d={STAR} transform={side ? 'translate(-25 34.5) rotate(-14) scale(.94)' : 'translate(0 33.4)'} />,
+      winter: side ? (
+        <g className="g-muffler">
+          <g className="g-tail">
+            <path className="g-knit" d="M-8 26L5 23L12 49L-1.5 52.5Z" />
+            <path className="g-stripe" d="M-5.4 34.8L7 31.5M-3.2 43L9.2 39.7" />
+            <path className="g-fringe" d="M.3 53L1.2 57M4.8 51.8L5.9 55.8M9.3 50.6L10.5 54.4" />
+          </g>
+          <path className="g-wrap" d="M-31 25.5C-22 31.5-4 27.5 7 13" />
+          <path className="g-stripe" d="M-25.5 21L-28 34.5M-14.5 21.5L-12 34.5M-3 16.5L3.4 28.2" />
+        </g>
+      ) : (
+        <g className="g-muffler">
+          <g className="g-tail">
+            <path className="g-knit" d="M-14 30L-3 32.5L-7.5 51L-19 48.2Z" />
+            <path className="g-stripe" d="M-16.5 39.5L-5 42.3" />
+            <path className="g-fringe" d="M-17 49.5L-18 53.3M-13 50.5L-14 54.3M-9 51.5L-10 55.3" />
+            <path className="g-knit" d="M1 31L14 28.5L19.5 57L6 59.6Z" />
+            <path className="g-stripe" d="M3.3 41L16.3 38.5M5 50L18 47.5" />
+            <path className="g-fringe" d="M8 60.5L8.7 64.5M12.6 59.7L13.4 63.7M17.2 58.8L18.1 62.6" />
+          </g>
+          <path className="g-wrap" d="M-24 22.5C-9 32.5 9 32.5 24 22.5" />
+          <path className="g-stripe" d="M-19 18.5L-21.5 32M-6 22.8L-7 36.6M7.5 22.6L9.5 36.4M19.5 18.2L22.5 31.2" />
+        </g>
+      ),
     },
     <circle className="b-tag" cx={side ? -26 : 0} cy={side ? 35.5 : 34} r="5" />,
   )

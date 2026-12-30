@@ -46,6 +46,8 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
   const [answer, setAnswer] = useState<Answer | null>(null)
   const turn = useRef(0)
   const light = useLight()
+  const winter = useApp((s) => s.winter)
+  const again = `${light}${winter}`
   useSwipe(el)
 
   const reply = async (a: Answer) => {
@@ -99,8 +101,8 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
         {open && !tour && (
           <>
             <Toasts />
-            <Edge at="top" colour="var(--side-top)" again={light} late={450} />
-            <Edge at="bottom" colour="var(--near)" again={light} late={450} />
+            <Edge at="top" colour="var(--side-top)" again={again} late={450} />
+            <Edge at="bottom" colour="var(--near)" again={again} late={450} />
           </>
         )}
       </dialog>
@@ -147,6 +149,7 @@ function Top({ answer }: { answer: Answer | null }) {
   const ai = useAi()
   const { who } = useAccount()
   const wears = useApp((s) => s.wears)
+  const winter = useApp((s) => s.winter)
   const sky = useApp((s) => s.sky)
   return (
     <header className="side-top">
@@ -173,7 +176,7 @@ function Top({ answer }: { answer: Answer | null }) {
         ))}
       </div>
       <i className="side-sun" aria-hidden="true" />
-      <Biscuit className={`side-dog ${answer === 'hop' ? 'hops' : ''}`} size={88} wears={wears} mood={sky === 'night' ? 'calm' : 'happy'} barking={answer === 'bark'} talking={answer === 'talk'} />
+      <Biscuit className={`side-dog ${answer === 'hop' ? 'hops' : ''}`} size={winter ? 74 : 88} wears={wears} winter={winter} mood={sky === 'night' ? 'calm' : 'happy'} barking={answer === 'bark'} talking={answer === 'talk'} />
       <div className="side-head">
         <h2 id="side-title">Settings</h2>
         <button type="button" className="head-action" onClick={closeSide}>
@@ -196,6 +199,7 @@ function World({ reply }: { reply: (a: Answer) => void }) {
   const hints = useApp((s) => s.hints)
   const large = useApp((s) => s.large)
   const sky = useApp((s) => s.sky)
+  const winter = useApp((s) => s.winter)
   const quiet = useQuiet()
   const pick = (to: Sky) => set((s) => ({ ...s, sky: to }))
   return (
@@ -205,12 +209,25 @@ function World({ reply }: { reply: (a: Answer) => void }) {
           <div className="skies" role="radiogroup" aria-label="The sky">
             {SKIES.map((x, i) => (
               <button key={x} type="button" role="radio" aria-checked={sky === x} tabIndex={sky === x ? 0 : -1} className="sky" onClick={() => pick(x)} onKeyDown={(e) => arrows(e, i, SKIES.length, (n) => pick(SKIES[n]))}>
-                <Picture of={x} />
+                <Picture of={x} winter={winter} />
                 <span>{SKY[x]}</span>
               </button>
             ))}
           </div>
           <p className="note skies-note">{sky === 'outside' ? 'Goes with the real time: day, evening, night.' : `Always ${SKY[sky].toLowerCase()}. Auto goes with the real time.`}</p>
+        </li>
+        <li>
+          <Switch
+            on={winter}
+            label="Winter world"
+            hint="Snow, a tree and a Santa cap"
+            onChange={(on) => {
+              set((s) => ({ ...s, winter: on }))
+              if (!on) return
+              void biscuit('hop')
+              reply('hop')
+            }}
+          />
         </li>
         <li>
           <Switch
@@ -231,7 +248,7 @@ function World({ reply }: { reply: (a: Answer) => void }) {
             on={moves && !quiet}
             off={quiet}
             label="Movement"
-            hint={quiet ? 'Your device asks for less of it' : 'Walking, wagging, falling petals'}
+            hint={quiet ? 'Your device asks for less of it' : `Walking, wagging, falling ${winter ? 'snow' : 'petals'}`}
             onChange={(on) => {
               set((s) => ({ ...s, moves: on }))
               if (!on) return
@@ -263,18 +280,24 @@ function World({ reply }: { reply: (a: Answer) => void }) {
 const HILL = 'M0 41C13 33 28 34 42 39C54 43 63 39 72 35V56H0Z'
 const FAR = 'M0 33C16 28 30 31 44 34C56 36 64 32 72 29V56H0Z'
 
+/** the two hills under each sky, and the same in the snow */
+const LAND = { day: ['#dcebd9', '#bcd8bb'], evening: ['#b9c3ad', '#9db39b'], night: ['#4e6a7d', '#3f5b6b'] }
+const SNOW: typeof LAND = { day: ['#dfe9f4', '#f7fafd'], evening: ['#cbb7d6', '#efd6df'], night: ['#4a5f9a', '#6a80b4'] }
+
 /** The four skies. The first one is half and half: it goes with the hour. */
-function Picture({ of }: { of: Sky }) {
+function Picture({ of, winter }: { of: Sky; winter: boolean }) {
+  const land = winter ? SNOW : LAND
+  const bright = land[of === 'evening' ? 'evening' : 'day']
   return (
     <svg className={`sky-${of}`} viewBox="0 0 72 56" aria-hidden="true">
       {of !== 'night' && (
         <g>
-          <path fill={of === 'evening' ? '#f3b9ab' : '#d9ebf6'} d="M0 0H72V56H0Z" />
+          <path fill={of === 'evening' ? '#f3b9ab' : winter ? '#bcd5ec' : '#d9ebf6'} d="M0 0H72V56H0Z" />
           {of === 'evening' && <path fill="#ffdcb0" opacity=".8" d="M0 24H72V56H0Z" />}
           <circle cx={of === 'outside' ? 18 : 50} cy={of === 'evening' ? 30 : 17} r="12" fill={of === 'evening' ? '#fcd9b0' : '#fbf0cc'} />
           <circle cx={of === 'outside' ? 18 : 50} cy={of === 'evening' ? 30 : 17} r="7.5" fill={of === 'evening' ? '#f3a469' : '#f3d678'} />
-          <path fill={of === 'evening' ? '#b9c3ad' : '#dcebd9'} d={FAR} />
-          <path fill={of === 'evening' ? '#9db39b' : '#bcd8bb'} d={HILL} />
+          <path fill={bright[0]} d={FAR} />
+          <path fill={bright[1]} d={HILL} />
         </g>
       )}
       {(of === 'night' || of === 'outside') && (
@@ -283,8 +306,8 @@ function Picture({ of }: { of: Sky }) {
           <circle cx={of === 'outside' ? 55 : 50} cy="17" r="7.5" fill="#fdf6dc" />
           <circle cx={of === 'outside' ? 51.5 : 46.5} cy="14.5" r="6" fill="#414670" />
           <path fill="#fffdf8" d={of === 'night' ? 'M12 10a1.3 1.3 0 1 0 .01 0ZM25 20a1 1 0 1 0 .01 0ZM31 8a1 1 0 1 0 .01 0ZM64 9a1 1 0 1 0 .01 0Z' : 'M43 26a1 1 0 1 0 .01 0ZM65 27a1.2 1.2 0 1 0 .01 0Z'} />
-          <path fill="#4e6a7d" d={FAR} />
-          <path fill="#3f5b6b" d={HILL} />
+          <path fill={land.night[0]} d={FAR} />
+          <path fill={land.night[1]} d={HILL} />
         </g>
       )}
     </svg>

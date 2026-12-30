@@ -22,15 +22,33 @@ export const mix = (a: string, b: string, much: number) => {
   return `#${parts(a).map((v, i) => Math.round(v + (to[i] - v) * much).toString(16).padStart(2, '0')).join('')}`
 }
 
+type What = 'sky' | 'far' | 'near'
+type Mix = readonly [colour: string, much: number]
 /** What the hour makes of the colours of a scene. Biscuit himself is always in a good light. */
-const HOUR = {
+const HOUR: Record<'evening' | 'night', Record<What, Mix>> = {
   evening: { sky: ['#f9c4ae', 0.5], far: ['#b9b09f', 0.46], near: ['#8f9d88', 0.44] },
   night: { sky: ['#262a5a', 0.86], far: ['#2a4a66', 0.8], near: ['#213e57', 0.82] },
-} as const
-export const lit = (light: Light, what: 'sky' | 'far' | 'near', colour: string) => (light === 'day' ? colour : mix(colour, ...(HOUR[light][what] as readonly [string, number])))
-/** The first and the last line of the sky. In the evening and at night a second colour runs over it (world.css). */
-export const skyEnds = (light: Light, sky: string) =>
-  light === 'day' ? [sky, sky] : light === 'evening' ? [mix(sky, '#a492d6', 0.5), mix(sky, '#ffdeb4', 0.55)] : [mix(sky, '#1e214e', 0.5), mix(sky, '#8680be', 0.34)]
+}
+/** Snow takes on much more of the light around it than grass does. */
+const SNOWY: typeof HOUR = {
+  evening: { sky: ['#f4b7b4', 0.55], far: ['#b592c4', 0.38], near: ['#eebfc6', 0.5] },
+  night: { sky: ['#20265a', 0.88], far: ['#374a86', 0.84], near: ['#465d97', 0.84] },
+}
+export const lit = (light: Light, what: What, colour: string, winter = false) => (light === 'day' ? colour : mix(colour, ...(winter ? SNOWY : HOUR)[light][what]))
+
+/** Every screen keeps a touch of its own colour under the snow. */
+const COLD: Record<What, Mix> = { sky: ['#c2d7ec', 0.84], far: ['#cedcec', 0.9], near: ['#e6eef8', 0.92] }
+export const cold = (what: What, colour: string) => mix(colour, ...COLD[what])
+
+/** The first and the last line of the sky. In the evening, at night and in winter a second colour runs over it (world.css, winter.css). */
+export const skyEnds = (light: Light, sky: string, winter = false) =>
+  light === 'evening'
+    ? [mix(sky, '#a492d6', 0.5), mix(sky, '#ffdeb4', 0.55)]
+    : light === 'night'
+      ? [mix(sky, '#1e214e', 0.5), mix(sky, '#8680be', 0.34)]
+      : winter
+        ? [mix(sky, '#a6c4e4', 0.45), mix(sky, '#ffffff', 0.5)]
+        : [sky, sky]
 
 /** Days that go by in seconds, in the introduction: the light of the moment, and who is up in the sky. */
 type Passing = { light: Light; moon: boolean } | null

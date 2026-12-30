@@ -71,6 +71,7 @@ function Wardrobe({ onClose }: { onClose: () => void }) {
     clearTimeout(calm.current)
     calm.current = window.setTimeout(() => setGlad((x) => ({ ...x, now: false })), 1200)
   }
+  const winter = useApp((s) => s.winter)
   return (
     <Sheet title="Biscuit’s wardrobe" onClose={onClose}>
       <div className="mirror-top">
@@ -81,6 +82,7 @@ function Wardrobe({ onClose }: { onClose: () => void }) {
       <p className="note center" role="status">
         {trying ? `Just trying it on. Yours in ${plural(trying.at - bones, 'more bone')}.` : next ? `${plural(next.at - bones, 'more bone')} until the ${next.name.toLowerCase()}.` : 'He has everything a puppy could wish for.'}
       </p>
+      {winter && <p className="note center">Out in the snow he wears his warm cap and his muffler.</p>}
       <ul className="wear">
         {GIFTS.map((g) => {
           const mine = bones >= g.at

@@ -73,7 +73,7 @@ const group = (id: 'world' | 'day' | 'things') => `#side-${id} .settings`
 /** Every part of them, in pieces that fit on a small phone. */
 const settings = (own: Sky): Part[] => [
   { on: 'today', side: true, via: '.menu', at: '.skies', taps: skies(own), says: 'This little bone opens the settings. Which sky do you like best?' },
-  { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, says: 'Switch off my sounds, my movement or my hints, or make all letters larger.' },
+  { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, taps: [{ then: (s) => ({ ...s, winter: !s.winter }) }, { then: as }], says: 'You can make it snow! And you can switch off my sounds, my movement or my hints.' },
   { on: 'today', side: true, at: '.shelf', paw: '.slot:nth-child(4) svg', taps: [{ then: (s) => ({ ...s, away: ['pick'] }) }, { then: as }], says: 'Tap away the tools you don’t use. What’s in them stays safe.' },
   { on: 'today', side: true, at: `${group('day')} > :nth-child(-n + 2)`, paw: `${group('day')} > :first-child .switch`, says: 'Should I ask about your energy each day? And how long is a focus round?' },
   { on: 'today', side: true, at: `${group('day')} > :last-child`, paw: `${group('day')} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' },
@@ -97,8 +97,8 @@ export const stopsFor = (how: { sky: Sky; met: boolean }): Stop[] =>
   [TODAY, settings(how.sky), TOOLS, BONES, safe(how.met)].flatMap((list, chapter) => list.map((x) => ({ ...x, chapter })))
 
 /** The day he shows: the one of the design, with the sky, the sounds and the letters this person chose. */
-export const madeUp = ({ sounds, moves, hints, large, sky, wears, ai, aiBy, tells, ahead }: State, today: string): State => ({
+export const madeUp = ({ sounds, moves, hints, large, sky, winter, wears, ai, aiBy, tells, ahead }: State, today: string): State => ({
   ...sample(today),
   energy: { day: today, level: 'low' },
-  ...{ sounds, moves, hints, large, sky, wears, ai, aiBy, tells, ahead },
+  ...{ sounds, moves, hints, large, sky, winter, wears, ai, aiBy, tells, ahead },
 })

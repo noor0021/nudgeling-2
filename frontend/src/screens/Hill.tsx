@@ -5,8 +5,8 @@ import { talkTime } from '../ui/Bubble.tsx'
 import { clamp, onPage, still, wait } from '../ui/motion.ts'
 import { Biscuit, type Mood } from '../world/Biscuit.tsx'
 import { SPEED, stepFor, trot, whereNow, type Gait } from '../world/gait.ts'
-import { Grown, crest, type Plant } from '../world/Life.tsx'
-import { lit, useLight } from '../world/light.ts'
+import { Grown, crest, frozen, type Plant } from '../world/Life.tsx'
+import { cold, lit, useLight } from '../world/light.ts'
 import type { Mouth } from '../world/stage.ts'
 import { Shade } from '../world/World.tsx'
 
@@ -26,11 +26,11 @@ const NEAR = ridge(13, 60)
 const FAR = ridge(15, 250)
 /** in pixels from the left */
 const GROWS: Plant[] = [[18, 'grass', 1, 0], [64, 'daisy', 0.86, 15], [112, 'grass', 0.8, 0], [126, 'grass', 0.6, 0], [170, 'tulip', 0.86, 19], [214, 'grass', 1.05, 0], [268, 'bell', 0.84, 13], [306, 'grass', 0.8, 0], [352, 'daisy', 0.8, 20], [396, 'grass', 0.95, 0]]
-const Plants = memo(() =>
+const Plants = memo(({ winter }: { winter: boolean }) =>
   [0, 1, 2, 3, 4].flatMap((round) =>
     GROWS.map(([px, kind, size, down]) => {
       const x = px + round * PERIOD
-      return <Grown key={x} plant={[x / LONG, kind, size, 0]} top={crest(NEAR, x) + down} wind={3} />
+      return <Grown key={x} plant={[x / LONG, winter ? frozen(kind) : kind, size, 0]} top={crest(NEAR, x) + down} wind={3} />
     }),
   ),
 )
@@ -41,6 +41,7 @@ const Plants = memo(() =>
  */
 export function Hill({ chapter, mood, bone, says, gaze, onMouth }: { chapter: number; mood: Mood; bone: boolean; says: string | null; gaze: { lx: number; ly: number } | null; onMouth: (m: Mouth) => void }) {
   const wears = useApp((s) => s.wears)
+  const winter = useApp((s) => s.winter)
   const light = useLight()
   const near = useRef<HTMLDivElement>(null)
   const far = useRef<HTMLDivElement>(null)
@@ -124,7 +125,8 @@ export function Hill({ chapter, mood, bone, says, gaze, onMouth }: { chapter: nu
     }
   }, [says])
 
-  const colours = { '--near': lit(light, 'near', '#c9dfc8'), '--far': lit(light, 'far', '#dcebd9'), '--grass': lit(light, 'near', '#a9c9ad') } as CSSProperties
+  const colour = (what: 'far' | 'near', c: string) => lit(light, what, winter ? cold(what, c) : c, winter)
+  const colours = { '--near': colour('near', '#c9dfc8'), '--far': colour('far', '#dcebd9'), '--grass': lit(light, 'near', winter ? '#a3bfc4' : '#a9c9ad', winter) } as CSSProperties
   return (
     <div className="t-hill" style={colours} aria-hidden="true">
       <div ref={far} className="t-land t-far">
@@ -136,12 +138,12 @@ export function Hill({ chapter, mood, bone, says, gaze, onMouth }: { chapter: nu
         <svg width={LONG} height="400">
           <path d={NEAR} />
         </svg>
-        <Plants />
+        <Plants winter={winter} />
       </div>
       <div ref={dog} className="w-actor t-dog" style={{ '--lx': gait ? undefined : gaze?.lx, '--ly': gait ? undefined : gaze?.ly } as CSSProperties}>
         <Shade pose={gait?.pose ?? 'sit'} right={side.right} />
         <div className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as CSSProperties) : undefined}>
-          <Biscuit pose={gait?.pose ?? 'sit'} mood={mood} bone={bone} wears={wears} talking={talking} />
+          <Biscuit pose={gait?.pose ?? 'sit'} mood={mood} bone={bone} wears={wears} winter={winter} talking={talking} />
         </div>
       </div>
     </div>

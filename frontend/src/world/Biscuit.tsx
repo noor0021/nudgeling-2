@@ -11,6 +11,8 @@ type Props = {
   mood?: Mood
   bone?: boolean
   wears?: string | null
+  /** a Santa cap and a muffler. What he has on his head or around his neck waits meanwhile, the rest stays on. */
+  winter?: boolean
   barking?: boolean
   /** his mouth moves, for as long as he explains something */
   talking?: boolean
@@ -51,8 +53,9 @@ const Leg = ({ name, boots }: { name: string; boots: boolean }) => (
  * Biscuit. One drawing with joints: every part has a place for each pose, and CSS moves it there.
  * Sitting is exactly the drawing of the design. He walks to the left; to walk right he is mirrored.
  */
-export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false, wears = null, barking = false, talking = false, idle = null, className = '', style }: Props) {
+export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false, wears = null, winter = false, barking = false, talking = false, idle = null, className = '', style }: Props) {
   const boots = wears === 'boots'
+  const warm = winter ? 'winter' : wears
   return (
     <svg
       className={`biscuit ${className}`}
@@ -103,12 +106,12 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
         </g>
         <g className="b-side">
           <path className="b-collar" d="M-31 26.5C-22 31.5-4 27.5 7 13" />
-          <OnNeck id={wears} side />
+          <OnNeck id={warm} side />
         </g>
         <g className="b-head">
           <g className="b-nod">
             <g className="b-tilt">
-              <BehindHead id={wears} />
+              <BehindHead id={warm} />
               <ellipse className="b-fur" cy="-4" rx="34" ry="30" />
               <g className="b-ear b-ear-left">
                 <g className="b-swish">
@@ -150,13 +153,13 @@ export function Biscuit({ size = 160, pose = 'sit', mood = 'happy', bone = false
                 </g>
                 <OnEyes id={wears} />
               </g>
-              <OnHead id={wears} />
+              <OnHead id={warm} />
             </g>
           </g>
         </g>
         <g className="b-neck">
           <path className="b-collar" d="M-22 24C-7.3 32 7.3 32 22 24" />
-          <OnNeck id={wears} />
+          <OnNeck id={warm} />
         </g>
         {/* His paws over his eyes, while somebody types a password. */}
         <g className="b-hands">

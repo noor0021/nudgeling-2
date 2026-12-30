@@ -324,6 +324,24 @@
 [data-pose='lie'] .b-far-front .g-rubber { fill: #f2c94f }
 .g-star { fill: #f8e3a1; stroke: #f8e3a1; stroke-width: 1.6; stroke-linejoin: round }
 
+.g-red { fill: #cf4f55 }
+.g-fold-red { fill: none; stroke: #b23f47; stroke-width: 2.2; stroke-linecap: round }
+.g-pom { fill: #fffdf8 }
+.g-trim { fill: none; stroke: #fffdf8; stroke-width: 10.5; stroke-linecap: round }
+.g-muffler .g-wrap { stroke: #4b7a60; stroke-width: 14 }
+.g-muffler .g-knit { fill: #4b7a60; stroke: #4b7a60 }
+.g-muffler .g-fringe { stroke: #4b7a60 }
+.g-muffler .g-stripe { stroke: #f7efe0; stroke-width: 3.6 }
+
+/* the top of the cap stays on its side while he is mirrored. Then it falls to the other one, so that it is behind him. */
+.g-tip { transition: transform .24s var(--e) }
+.w-turn[data-right] .g-tip { transform: scaleX(-1) }
+.w-turn[data-right] :is([data-pose='walk'], [data-pose='run'], [data-pose='sniff']) .g-tip { transform: none }
+[data-now] .g-tip { transition: none }
+.g-flop { transform-origin: 6px -50px }
+[data-pose='walk'] .g-flop { animation: g-swing calc(var(--step) / 2) ease-in-out infinite alternate }
+[data-pose='run'] .g-flop { --from: -10deg; --to: -26deg; animation: g-swing calc(var(--step) / 2) ease-in-out infinite alternate }
+
 /* cloth: it hangs down while he stands, and flies behind him when he runs */
 .b-side .g-tail { transform-origin: -2px 26px }
 .g-cape-side { transform-origin: -10px 26px }

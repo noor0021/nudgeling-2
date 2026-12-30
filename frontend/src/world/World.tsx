@@ -11,9 +11,10 @@ import { Pile } from './Pile.tsx'
 import { PAIR, SCENES, type Scene } from './scenes.ts'
 import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useGuide, useLook, useTelling, wide, type Act, type Mouth, type Side } from './stage.ts'
 import { boop } from './boop.ts'
-import { Butterfly, Drift, Fore, Plants, type Air } from './Life.tsx'
+import { Butterfly, Drift, Fore, Plants, crest, type Air } from './Life.tsx'
+import { Fireworks, Snow, TREE, Tree } from './Winter.tsx'
 import { Edges } from './Edge.tsx'
-import { lit, mix, passTo, skyEnds, useLight, usePassing, type Light } from './light.ts'
+import { cold, lit, mix, passTo, skyEnds, useLight, usePassing, type Light } from './light.ts'
 
 /** The hill of the design. It starts at the left edge, at height 0, and is 390 wide. */
 const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
@@ -21,7 +22,7 @@ const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
 const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-30C1510-18 1560-4 1600 8V3200H0Z'
 const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V3200H0Z'
 
-type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
+type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** the foot of the tree in winter, and its size */ tree: (Spot & { k: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
 
 const DRAWN = 160
 
@@ -61,13 +62,17 @@ function measure(): Plan {
     const at = { x: anchor.x + own, y: ground }
     const beside = at.x - (46 * size) / DRAWN - 10 - (left + 20) >= 236
     const pile = scene.pile && { x: anchor.x + scene.pile.x * spread, y: anchor.y + scene.pile.y * spread }
+    const near = ground - 22 * scale
+    // The tree stands on the front hill, a few steps behind him.
+    const [place, times] = scene.wide.tree ?? [0.84, 1.14]
+    const tree = { x: left + free * place, y: ground - 24 * scale, k: times * scale }
     return {
       wide: true,
       scale: spread,
-      // Clear of the navigation, whatever the height of the window.
-      sun: { x: W * scene.wide.sun[0], y: Math.max(H * (scene.wide.sun[1] + 0.06), H > 500 ? 192 : 130), on: true },
+      // Clear of the navigation, whatever the height of the window. In winter the tree is on the right, so it shines from the other side.
+      sun: { x: get().winter ? left + free * 0.27 : W * scene.wide.sun[0], y: Math.max(H * (scene.wide.sun[1] + 0.06), H > 500 ? 192 : 130), on: true },
       far: ground - 74 * scale,
-      near: ground - 22 * scale,
+      near,
       anchor: { x: anchor.x, y: anchor.y + (scene.roomy?.cast ?? 0) * spread },
       dog: at,
       friend: friend ? { x: anchor.x + 66 * spread, y: ground } : null,
@@ -75,6 +80,7 @@ function measure(): Plan {
       mouth: mouthOf(at, size, beside ? 'left' : 'above', true, left + 20, pile ? pile.x - (scene.pile!.half + 8) * spread : W - 20),
       // It may grow out of the window: that is how big it feels.
       pile: pile ? { ...pile, high: pile.y / spread + 60 } : null,
+      tree,
       way: 'wide',
       sky: H * 0.2,
     }
@@ -103,27 +109,37 @@ function measure(): Plan {
   // On the first page the sun stays above the name, however short the window is.
   const [, top = 0, low = top] = scene.sun ?? []
   const high = look.scene === 'door' ? Math.min(top, H * 0.085) : H <= 750 ? low : top
-  const k = hasDog ? hasDog.k * scale : 0
   const side = (column / 390) * (Math.abs(hasDog?.x ?? 0) > 100 ? 1 : scale)
   const feet = hasDog ? base + hasDog.y * scale : base
+  // With his winter cap on he is 150 high instead of 126. Where that would reach the words above, he is drawn a little smaller.
+  const k = hasDog ? Math.min(hasDog.k * scale, get().winter ? (feet - all.top - 4) / 150 : Infinity) : 0
   // His ears and his tail stay on the page, also when he steps aside.
   const dog = hasDog ? { x: clamp(8 + 48 * k, anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
   const size = DRAWN * k * (friend ? PAIR : 1)
   // Below the last words. What flies stays under this line, and so does the pile.
   const sky = Math.max(50, all.top + 16)
   const pile = scene.pile && { x: anchor.x + scene.pile.x * scale, y: base + scene.pile.y * scale }
+  const far = landBase + hills[0] * (land ? 1 : scale)
+  const near = hills[1] === null ? Math.max(page.scrollHeight, H) + 60 : landBase + hills[1] * scale
+  // The tree is as large as the sky above it allows.
+  const lot = roomy ? roomy.tree : scene.tree
+  const [off, hill] = typeof lot === 'object' ? [lot[0], near] : [lot ?? 0, far]
+  const foot = { x: anchor.x + off * (column / 390) * (Math.abs(off) > 100 ? 1 : scale), y: 0 }
+  foot.y = hill + crest(HILL, (foot.x / W) * 390) + 13 * scale
+  const grown = Math.min(1.12 * scale, (foot.y - sky + 4) / TREE)
   return {
     wide: false,
     scale,
     sun: wide.matches ? { x: W * scene.wide.sun[0], y: H * scene.wide.sun[1], on: true } : scene.sun ? { x: W - scene.sun[0] - (W - column) / 2 + Math.max(0, 390 - W) * 0.8, y: high, on: true } : null,
-    far: landBase + hills[0] * (land ? 1 : scale),
-    near: hills[1] === null ? Math.max(page.scrollHeight, H) + 60 : landBase + hills[1] * scale,
+    far,
+    near,
     anchor: { x: anchor.x, y: anchor.y + (roomy?.cast ?? 0) * scale },
     dog,
     friend: friend && hasDog ? { x: anchor.x + 66 * scale, y: feet } : null,
     size,
     mouth: dog && mouthOf(dog, size, roomy?.says ?? scene.says ?? 'above', false, 0, pile ? pile.x - (scene.pile!.half + 7) * scale : W),
     pile: pile ? { ...pile, high: (pile.y - sky) / scale } : null,
+    tree: lot !== undefined && grown > 0.4 ? { ...foot, k: grown } : null,
     way: `${roomy ? 'middle' : 'corner'}${aside}`,
     sky,
   }
@@ -136,6 +152,7 @@ export function World() {
   const look = useLook()
   const scene = SCENES[look.scene]
   const wears = useApp((s) => s.wears)
+  const winter = useApp((s) => s.winter)
   const light = useLight()
   const passing = usePassing()
   const now = useRef<Light>(light)
@@ -151,6 +168,8 @@ export function World() {
   const hop = useRef<HTMLDivElement>(null)
   const air = useRef<HTMLDivElement>(null)
   const pile = useRef<HTMLDivElement>(null)
+  const tree = useRef<HTMLDivElement>(null)
+  const fires = useRef<HTMLDivElement>(null)
 
   const [isWide, setWide] = useState(wide.matches)
   const [gait, setGait] = useState<Gait>(null)
@@ -212,6 +231,17 @@ export function World() {
       })
   }
 
+  /** The sparks of the new year have the sky between the last words and the hills. */
+  const openSky = () => {
+    const el = fires.current
+    const p = plan.current
+    if (!el || !p) return
+    const left = p.wide ? (p.mouth?.from ?? 0) : 0
+    const high = p.far - p.sky
+    Object.assign(el.style, { left: `${left}px`, top: `${p.sky}px`, width: `${document.documentElement.clientWidth - left}px`, height: `${Math.max(0, high)}px` })
+    el.toggleAttribute('data-none', high < 84)
+  }
+
   /** Moves everything to where it belongs. `ms` 0: at once, as when the window is dragged. */
   const settle = (ms: number, walk: boolean) => {
     const p = measure()
@@ -246,6 +276,22 @@ export function World() {
       else glide(s, p.sun ?? { x: now.x, y: now.y - shift }, ms * 1.25, EASE.travel)
       s.style.opacity = p.sun ? '1' : '0'
     }
+    const t = tree.current
+    if (t) {
+      const before = Number(t.style.getPropertyValue('--k')) || 0
+      const from = whereNow(t)
+      const now = p.tree ?? { ...from, y: from.y - shift, k: before }
+      const goal = `translate3d(${now.x}px, ${now.y}px, 0)`
+      t.getAnimations().forEach((a) => a.id === 'glide' && a.cancel())
+      t.style.setProperty('--k', String(now.k))
+      t.style.transform = goal
+      // It goes with the land. Where there was none, it fades in at its place.
+      if (!quiet && before && t.style.opacity !== '0' && p.tree) t.animate([{ transform: `translate3d(${from.x}px, ${from.y - shift}px, 0) scale(${(from.k * before) / now.k})` }, { transform: goal }], { duration: ms, easing: EASE.travel }).id = 'glide'
+      t.style.opacity = p.tree ? '1' : '0'
+    }
+    openSky()
+    // On a longer page a flake has further to fall, and takes longer.
+    root.current?.style.setProperty('--slow', clamp(0.7, root.current.offsetHeight / 860, 3).toFixed(2))
     if (cast.current) {
       cast.current.style.transform = `translate3d(${p.anchor.x}px, ${p.anchor.y}px, 0)`
       cast.current.style.setProperty('--s', String(p.scale))
@@ -339,6 +385,14 @@ export function World() {
     settle(700, true)
   }, [look.scene, look.friend !== null, isWide])
   useEffect(() => () => passTo(null), [])
+
+  // It begins to snow, or it stops. The tree has to know where to stand.
+  const snowed = useRef(winter)
+  useLayoutEffect(() => {
+    if (snowed.current === winter) return
+    snowed.current = winter
+    settle(0, false)
+  }, [winter])
 
   // He steps aside for his bubble, and back when it is gone.
   const told = useRef(telling)
@@ -676,11 +730,14 @@ export function World() {
     }
   }
 
-  const sky = lit(light, 'sky', scene.sky)
-  const back = lit(light, 'far', scene.land[0])
-  const front = lit(light, 'near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1])
+  const colour = (what: 'sky' | 'far' | 'near', c: string) => lit(light, what, winter ? cold(what, c) : c, winter)
+  const sky = colour('sky', scene.sky)
+  const back = colour('far', scene.land[0])
+  const front = colour('near', isWide && scene.hills[1] === null ? '#c9dfc8' : scene.land[1])
+  /** Grass on a hill of this colour. In the snow it is frozen. */
+  const grass = (what: 'far' | 'near', i: 0 | 1, much: number) => lit(light, what, winter ? '#a3bfc4' : mix(scene.land[i], '#6f9f80', much), winter)
   // Around the page the browser goes on with its colour: the first line of the sky, which changes as slowly as the sky does.
-  const [top, low] = skyEnds(light, sky)
+  const [top, low] = skyEnds(light, sky, winter)
   const bottom = isWide || scene.hills[1] !== null ? front : scene.hills[0] < 100 ? back : low
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top)
@@ -691,12 +748,15 @@ export function World() {
     return () => clearTimeout(t)
   }, [top, bottom])
 
+  const sparks = winter && light === 'night' && !scene.calm && !quiet && !passing
+  useLayoutEffect(openSky, [sparks])
+
   // He falls asleep once he lies, not on the way there.
   const mood = extra.mood ?? guide?.mood ?? (gait && look.mood === 'asleep' ? 'sleepy' : look.mood)
   const says = word ?? (gait ? null : look.says)
   return (
     <>
-      <div ref={root} className="world" data-light={light} data-passing={passing ? (passing.moon ? 'moon' : 'sun') : undefined} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': back, '--near': front, '--far-grass': lit(light, 'far', mix(scene.land[0], '#6f9f80', 0.34)), '--near-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.36)), '--fore-grass': lit(light, 'near', mix(scene.land[1], '#6f9f80', 0.6)) } as React.CSSProperties}>
+      <div ref={root} className="world" data-light={light} data-passing={passing ? (passing.moon ? 'moon' : 'sun') : undefined} data-wide={isWide || undefined} data-scene={look.scene} data-calm={scene.calm || undefined} style={{ '--sky': sky, '--far': back, '--near': front, '--far-grass': grass('far', 0, 0.34), '--near-grass': grass('near', 1, 0.36), '--fore-grass': grass('near', 1, 0.6), '--fir': winter ? lit(light, 'far', '#7fa8a2', true) : undefined } as React.CSSProperties}>
         <div className="w-sky" />
         <div className="w-night" aria-hidden="true">
           {STARS.map(([x, y, r], i) => (
@@ -712,17 +772,27 @@ export function World() {
           <Cloud />
           <Cloud />
         </div>
-        <Hill at={far} on="far" path={isWide ? FAR : HILL} wide={isWide} />
-        <Hill at={near} on="near" path={isWide ? NEAR : HILL} wide={isWide} />
-        <Drift />
+        {sparks && (
+          <div ref={fires} className="w-fires" aria-hidden="true">
+            <Fireworks />
+          </div>
+        )}
+        <Hill at={far} on="far" path={isWide ? FAR : HILL} wide={isWide} winter={winter} />
+        <Hill at={near} on="near" path={isWide ? NEAR : HILL} wide={isWide} winter={winter} />
+        {winter && (
+          <div ref={tree} className="w-tree" aria-hidden="true">
+            <Tree />
+          </div>
+        )}
+        {winter ? <Snow /> : <Drift />}
         <div ref={cast} className="w-cast" aria-hidden="true">
-          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="back" />
+          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} winter={winter} layer="back" />
         </div>
-        <div ref={pal} className="w-actor" aria-hidden="true">
+        <div ref={pal} className="w-actor w-pal" aria-hidden="true">
           {look.friend && (
             <>
               <Shade pose={look.pose} />
-              <Biscuit pose={look.pose} mood={look.mood} wears={look.friend.wears} />
+              <Biscuit pose={look.pose} mood={look.mood} wears={look.friend.wears} winter={winter} />
             </>
           )}
         </div>
@@ -730,7 +800,7 @@ export function World() {
           <Shade pose={gait?.pose ?? look.pose} right={side.right} />
           <div ref={air} className="w-air">
             <div ref={hop} className="w-turn" data-right={side.right || undefined} data-tuck={side.tuck || undefined} data-now={side.now || undefined} style={gait?.step ? ({ '--pace': `${Math.round(gait.step)}ms` } as React.CSSProperties) : undefined}>
-              <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? guide?.bone ?? look.bone} wears={wears} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
+              <Biscuit pose={gait?.pose ?? look.pose} mood={mood} bone={extra.bone ?? guide?.bone ?? look.bone} wears={wears} winter={winter} barking={barking} talking={talking} idle={guest ? 'nose' : idle} />
             </div>
           </div>
           {says && (
@@ -746,8 +816,9 @@ export function World() {
           <button className="w-pet" aria-label="Pet Biscuit" onClick={() => void biscuit(getLook().scene === 'door' ? 'bark' : 'pet')} />
         </div>
         {look.pile && <Pile at={pile} bursts={look.pile === 'bursts'} />}
-        <Fore />
+        <Fore winter={winter} />
         <Butterfly
+          winter={winter}
           air={openAir}
           rest={rest && !telling && !scene.calm}
           watch={(at) => eyes.current(at)}
@@ -762,8 +833,9 @@ export function World() {
           }}
         />
         <div className="w-cast w-front" aria-hidden="true" ref={useFollow(cast)}>
-          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} layer="front" />
+          <Props of={scene.props ?? []} took={extra.took === true} friend={look.friend !== null} winter={winter} layer="front" />
         </div>
+        {winter && <Snow front />}
       </div>
       <Edges top={top} bottom={bottom} wide={isWide} />
     </>
@@ -788,12 +860,12 @@ function useFollow(lead: RefObject<HTMLDivElement | null>) {
   return el
 }
 
-const Hill = ({ at, on, path, wide }: { at: RefObject<HTMLDivElement | null>; on: 'far' | 'near'; path: string; wide: boolean }) => (
+const Hill = ({ at, on, path, wide, winter }: { at: RefObject<HTMLDivElement | null>; on: 'far' | 'near'; path: string; wide: boolean; winter: boolean }) => (
   <div ref={at} className={`w-hill w-${on}`} aria-hidden="true">
     <svg className="w-land" viewBox={`0 -60 ${wide ? 1600 : 390} 130`} preserveAspectRatio="none">
       <path d={path} />
     </svg>
-    <Plants on={on} path={path} wide={wide} />
+    <Plants on={on} path={path} wide={wide} winter={winter} />
   </div>
 )
 

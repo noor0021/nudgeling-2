@@ -132,6 +132,10 @@ test.describe('@chrome every single thing he shows can be seen', () => {
       await page.setViewportSize({ width, height })
       await all(page, (s) => ({ ...s, large: true }))
     })
+  test('in the winter world, where he wears a cap', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await all(page, (s) => ({ ...s, winter: true }))
+  })
 })
 
 test.describe('@chrome his words are easy to read', () => {
@@ -164,11 +168,11 @@ test.describe('@chrome his words are easy to read', () => {
 
 test.describe('behind the clock and the bar of a phone the colours go on, light or dark', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
-  for (const light of ['day', 'evening', 'night'] as const)
-    test(light, async ({ page }) => {
+  for (const [light, winter] of [['day', false], ['evening', false], ['night', false], ['day', true], ['night', true]] as const)
+    test(winter ? `${light}, in the snow` : light, async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 714 })
       await quickly(page)
-      await real(page, 'hello/around', (s) => ({ ...s, sky: light }))
+      await real(page, 'hello/around', (s) => ({ ...s, sky: light, winter }))
       await begun(page)
       await hold(page)
       const found: string[] = []
@@ -216,7 +220,7 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await expect(page.locator('.side')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')
     // One stop for each part of them, down to the last one.
-    for (const words of ['Switch off my sounds', 'Tap away the tools', 'how long is a focus round?', 'An AI may help me', 'See this tour again']) {
+    for (const words of ['You can make it snow!', 'Tap away the tools', 'how long is a focus round?', 'An AI may help me', 'See this tour again']) {
       await breath(page)
       await next(page).click()
       await expect(says(page)).toContainText(words)

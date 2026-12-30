@@ -24,6 +24,7 @@ export function dress() {
   const put = () => {
     document.documentElement.toggleAttribute('data-still', still())
     document.documentElement.toggleAttribute('data-large', get().large)
+    document.documentElement.toggleAttribute('data-winter', get().winter)
   }
   put()
   listen(put)

@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react'
 import { clamp, useStill, wait } from '../ui/motion.ts'
+import { Flake } from './Winter.tsx'
 
 /*
  * What lives by itself: wind in the grass, petals, fireflies, and a butterfly that Biscuit cannot
@@ -28,7 +29,7 @@ export function crest(path: string, x: number) {
   return n[n.length - 1]
 }
 
-type Kind = 'grass' | 'daisy' | 'tulip' | 'bell'
+type Kind = 'grass' | 'daisy' | 'tulip' | 'bell' | 'fir' | 'holly'
 /** where it grows (0 to 1 from the left), what, its size, and how far below the crest it stands */
 export type Plant = [x: number, kind: Kind, size: number, down: number]
 
@@ -41,16 +42,30 @@ const MANY: Record<'far' | 'near', Plant[]> = {
   near: [[0.03, 'grass', 1.8, 0], [0.055, 'daisy', 1.6, 34], [0.15, 'grass', 1.4, 0], [0.25, 'tulip', 1.6, 40], [0.34, 'grass', 1.8, 0], [0.365, 'grass', 1.2, 0], [0.46, 'daisy', 1.5, 52], [0.54, 'grass', 1.5, 0], [0.6, 'bell', 1.6, 30], [0.72, 'grass', 1.7, 0], [0.79, 'daisy', 1.7, 60], [0.845, 'grass', 1.3, 0], [0.865, 'grass', 1.8, 0], [0.92, 'tulip', 1.7, 36], [0.98, 'daisy', 1.4, 28]],
 }
 
+/** Under the snow: small firs on the back hill, and what is still green on the front one. */
+const FEW_SNOW: typeof FEW = {
+  far: [[0.03, 'fir', 1.5, 7], [0.085, 'fir', 1.05, 5], [0.15, 'fir', 1.75, 9], [0.215, 'fir', 1.15, 5], [0.43, 'fir', 1.1, 6], [0.485, 'fir', 1.5, 8], [0.55, 'fir', 0.95, 5], [0.8, 'fir', 1.1, 6], [0.865, 'fir', 1.7, 9], [0.93, 'fir', 1.25, 6], [0.985, 'fir', 1.6, 8]],
+  near: [[0.045, 'holly', 1, 9], [0.1, 'grass', 0.95, 0], [0.25, 'grass', 0.7, 0], [0.6, 'grass', 0.85, 0], [0.715, 'holly', 0.86, 9], [0.9, 'grass', 0.8, 0], [0.955, 'holly', 1.05, 12]],
+}
+const MANY_SNOW: typeof MANY = {
+  far: [[0.015, 'fir', 3.2, 12], [0.05, 'fir', 2.2, 8], [0.082, 'fir', 3.8, 14], [0.125, 'fir', 2.5, 9], [0.2, 'fir', 2.1, 8], [0.235, 'fir', 3.2, 12], [0.3, 'fir', 2.4, 9], [0.41, 'fir', 2.1, 8], [0.442, 'fir', 3, 12], [0.485, 'fir', 2.3, 9], [0.55, 'fir', 2.6, 10], [0.585, 'fir', 3.6, 14], [0.625, 'fir', 2.2, 8], [0.7, 'fir', 2.5, 9], [0.735, 'fir', 3.3, 12], [0.865, 'fir', 2.3, 9], [0.9, 'fir', 3.7, 14], [0.94, 'fir', 2.6, 10], [0.982, 'fir', 3.3, 12]],
+  near: [[0.03, 'grass', 1.6, 0], [0.06, 'holly', 1.8, 24], [0.16, 'grass', 1.2, 0], [0.26, 'holly', 1.6, 30], [0.35, 'grass', 1.5, 0], [0.47, 'holly', 1.6, 44], [0.55, 'grass', 1.3, 0], [0.73, 'grass', 1.4, 0], [0.79, 'holly', 1.8, 58], [0.86, 'grass', 1.5, 0], [0.975, 'holly', 1.7, 28]],
+}
+
 /** Grass and flowers on a hill. A gust comes from the left and reaches one after the other. */
-export const Plants = memo(function Plants({ on, path, wide }: { on: 'far' | 'near'; path: string; wide: boolean }) {
-  return (wide ? MANY : FEW)[on].map((p) => <Grown key={p[0]} plant={p} top={crest(path, p[0] * (wide ? 1600 : 390)) * (wide ? 1.8 : 1) + p[3]} wind={wide ? 2.6 : 1.4} />)
+export const Plants = memo(function Plants({ on, path, wide, winter }: { on: 'far' | 'near'; path: string; wide: boolean; winter: boolean }) {
+  const list = winter ? (wide ? MANY_SNOW : FEW_SNOW) : wide ? MANY : FEW
+  return list[on].map((p) => <Grown key={`${p[1]}${p[0]}`} plant={p} top={crest(path, p[0] * (wide ? 1600 : 390)) * (wide ? 1.8 : 1) + p[3]} wind={wide ? 2.6 : 1.4} />)
 })
 
+/** What grows in the snow in the place of a flower. */
+export const frozen = (kind: Kind): Kind => (kind === 'grass' ? kind : 'holly')
+
 /** Large ones at the lower edge of a wide window, closer to us than Biscuit is. */
-export const Fore = memo(function Fore() {
+export const Fore = memo(function Fore({ winter }: { winter: boolean }) {
   return (
     <div className="w-fore" aria-hidden="true">
-      {CLOSE.map((p) => (
+      {CLOSE.map(([x, kind, size, down]): Plant => [x, winter ? frozen(kind) : kind, size, down]).map((p) => (
         <Grown key={p[0]} plant={p} top={p[3]} wind={2.6} />
       ))}
     </div>
@@ -60,7 +75,7 @@ const CLOSE: Plant[] = [[0.012, 'grass', 5.2, 4], [0.034, 'daisy', 3.5, 8], [0.0
 
 /** `wind`: how many seconds a gust needs from one side to the other. */
 export const Grown = ({ plant: [x, kind, size], top, wind }: { plant: Plant; top: number; wind: number }) => (
-  <span className="w-plant" style={{ left: `${x * 100}%`, top, scale: String(size), '--late': `${(x * wind - 7).toFixed(2)}s` } as CSSProperties}>
+  <span className={`w-plant w-is-${kind}`} style={{ left: `${x * 100}%`, top, scale: String(size), '--late': `${(x * wind - 7).toFixed(2)}s` } as CSSProperties}>
     <svg viewBox="-13 -28 26 28" width="26" height="28">
       {DRAWN[kind]}
     </svg>
@@ -94,6 +109,21 @@ const DRAWN: Record<Kind, React.ReactNode> = {
       </g>
     </>
   ),
+  fir: (
+    <>
+      <path className="w-needles" d="M0-26.5C2-23 4.5-20 7-18L4.5-17.5C6.5-14.5 8.5-12 10.5-10.5L7-9.5C8.5-6.5 10.5-4 12.5-2.5C5-.5-5-.5-12.5-2.5C-10.5-4-8.5-6.5-7-9.5L-10.5-10.5C-8.5-12-6.5-14.5-4.5-17.5L-7-18C-4.5-20-2-23 0-26.5Z" />
+      <path className="w-powder" d="M0-27C1.5-24.2 3.2-22 5-20.3C3.5-18.8 1.8-20.6 0-19.4C-1.8-20.6-3.5-18.8-5-20.3C-3.2-22-1.5-24.2 0-27ZM-9-11.7C-7.5-13-6.2-14.7-5-16.6C-3.5-13.5-2-14.5 0-13.5C2-14.5 3.5-13.5 5-16.6C6.2-14.7 7.5-13 9-11.7C6.5-9.5 4-11.8 2-10C.5-11-1-11-2-10C-4-11.8-6.5-9.5-9-11.7ZM-11-3.7C-9.5-5-8.3-6.7-7.3-8.5C-5-5.5-3-7 0-5.5C3-7 5-5.5 7.3-8.5C8.3-6.7 9.5-5 11-3.7C7.5-1.2 4.5-3.7 2-2C.5-3-1-3-2-2C-4.5-3.7-7.5-1.2-11-3.7Z" />
+    </>
+  ),
+  holly: (
+    <>
+      <path className="w-leaf" d="M0-3C-3.5-3.5-4.5-1-7-1.5C-7.5-4-10-4.5-12.5-3.5C-11.5-6-12.5-8-14.5-9.5C-12-10-11.5-12-12-14.5C-9.5-13-7.5-14-6-15.5C-5.5-13-3.5-12.5-1-13C-2-10-.5-6.5 0-3Z" />
+      <path className="w-leaf" d="M0-3C3.5-3.5 4.5-1 7-1.5C7.5-4 10-4.5 12.5-3.5C11.5-6 12.5-8 14.5-9.5C12-10 11.5-12 12-14.5C9.5-13 7.5-14 6-15.5C5.5-13 3.5-12.5 1-13C2-10 .5-6.5 0-3Z" />
+      <circle className="w-berry" cx="-2.8" cy="-4" r="2.9" />
+      <circle className="w-berry" cx="2.9" cy="-4.3" r="2.9" />
+      <circle className="w-berry" cy="-8.3" r="2.9" />
+    </>
+  ),
 }
 
 /** Petals on the wind by day, and fireflies from the evening on. */
@@ -123,6 +153,8 @@ const GLOWS: [x: number, y: number, a: number, b: number][] = [[12, 21, 7, 5.3],
 export type Air = { wide: boolean; k: number; left: number; right: number; top: number; low: number; nose: Spot | null }
 
 type Fly = {
+  /** In winter it is a flake of snow. It sinks down, and on his nose it melts. */
+  winter: boolean
   /** where it can fly right now */
   air: () => Air | null
   /** he sits, and nobody wants anything from him */
@@ -156,7 +188,7 @@ function curve(points: Spot[]) {
 const between = (a: number, b: number) => a + Math.random() * (b - a)
 
 /** It comes by every now and then. If he sits still, it lands on his nose. */
-export function Butterfly({ air, rest, watch, onNose }: Fly) {
+export function Butterfly({ winter, air, rest, watch, onNose }: Fly) {
   const el = useRef<HTMLDivElement>(null)
   const quiet = useStill()
   const now = useRef({ rest, air, watch, onNose })
@@ -202,6 +234,7 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       const a = now.current.air()
       if (!a || document.hidden) return
       const fromLeft = Math.random() < 0.5
+      if (winter) return sink(a, fromLeft)
       const speed = a.wide ? 0.2 : 0.115
       const out = (left: boolean): Spot => ({ x: left ? -50 : a.right + 50, y: between(a.top, a.low) })
       const lands = a.nose !== null && (visits++ === 0 || Math.random() < 0.6)
@@ -237,6 +270,32 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       delete fly.dataset.on
     }
 
+    /** It swings from side to side on its way down. If he sits still, it lands on his nose, and if not, in the snow. */
+    const sink = async (a: Air, left: boolean) => {
+      const speed = a.wide ? 0.075 : 0.05
+      const by = (left ? -1 : 1) * a.k
+      const over = a.nose ?? some(a)
+      const top = Math.max(a.top - 10, over.y - 260 * a.k)
+      const deep = over.y - top
+      fly.style.setProperty('--fly', `${clamp(13, 15 * a.k, 26)}px`)
+      fly.dataset.on = ''
+      const way = [0.02, 0.3, 0.6, 0.86].map((t, i) => ({ x: over.x + [34, -20, 16, -6][i] * by, y: top + deep * t }))
+      const lands = (await go(a, [...way, over], speed, 'linear')) && a.nose !== null && now.current.rest
+      const nose = now.current.air()?.nose
+      if (lands && nose && Math.hypot(nose.x - over.x, nose.y - over.y) < 2) {
+        now.current.watch(null)
+        fly.dataset.sits = ''
+        now.current.onNose(true)
+        const until = performance.now() + between(1800, 2800)
+        while (alive && now.current.rest && performance.now() < until) await wait(50)
+        now.current.onNose(false)
+      }
+      now.current.watch(null)
+      delete fly.dataset.on
+      await wait(420)
+      delete fly.dataset.sits
+    }
+
     void (async () => {
       await wait(3200)
       while (alive) {
@@ -250,15 +309,19 @@ export function Butterfly({ air, rest, watch, onNose }: Fly) {
       delete fly.dataset.on
       delete fly.dataset.sits
     }
-  }, [quiet])
+  }, [quiet, winter])
 
   return (
-    <div ref={el} className="w-fly" aria-hidden="true">
-      <div className="w-flit">
-        <Wing />
-        <Wing right />
-        <i />
-      </div>
+    <div ref={el} className="w-fly" data-flake={winter || undefined} aria-hidden="true">
+      {winter ? (
+        <Flake />
+      ) : (
+        <div className="w-flit">
+          <Wing />
+          <Wing right />
+          <i />
+        </div>
+      )}
     </div>
   )
 }

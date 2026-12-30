@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { get, pretend, set } from '../app/store.ts'
+import { get, pretend, set, useApp } from '../app/store.ts'
 import { CHAPTERS, madeUp, stopsFor, type Stop } from '../app/stops.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button } from '../ui/kit.tsx'
@@ -11,7 +11,7 @@ import { MOMENT } from '../ui/tap.ts'
 import { getView, setView, type View } from '../ui/tour.ts'
 import type { Spot } from '../world/gait.ts'
 import { biscuit, setGuide, setTelling, useMouth, useWide, wide, type Mouth } from '../world/stage.ts'
-import { lit, useLight } from '../world/light.ts'
+import { cold, lit, useLight } from '../world/light.ts'
 import { Edge } from '../world/Edge.tsx'
 import { Hill } from './Hill.tsx'
 
@@ -33,6 +33,7 @@ export function Tour() {
   const [gaze, setGaze] = useState<Gaze | null>(null)
   const isWide = useWide()
   const light = useLight()
+  const winter = useApp((s) => s.winter)
   const root = useRef<HTMLDivElement>(null)
   const paw = useRef<HTMLDivElement>(null)
   /** Where he talks: on phones the one on the hill, and else the one in the picture. */
@@ -369,8 +370,8 @@ export function Tour() {
       <p className="sr" role="status">
         {part === 'told' ? stop.says : ''}
       </p>
-      <Edge at="top" colour={dim ? `color-mix(in srgb, var(--shade) var(--much), ${sky})` : sky} again={light} />
-      <Edge at="bottom" colour={isWide ? 'var(--below)' : lit(light, 'near', '#c9dfc8')} again={light} />
+      <Edge at="top" colour={dim ? `color-mix(in srgb, var(--shade) var(--much), ${sky})` : sky} again={`${light}${winter}`} />
+      <Edge at="bottom" colour={isWide ? 'var(--below)' : lit(light, 'near', winter ? cold('near', '#c9dfc8') : '#c9dfc8', winter)} again={`${light}${winter}`} />
     </div>
   )
 }

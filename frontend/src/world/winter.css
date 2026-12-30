@@ -1,0 +1,144 @@
+/* ---------- the winter world (Winter.tsx). Everything here waits for [data-winter] ---------- */
+
+/* cold and blue at the top, and light where the snow begins. light.ts knows both ends of it */
+[data-winter] .world[data-light='day'] .w-sky::before { opacity: 1; background: linear-gradient(rgb(166 196 228 / .45), rgb(255 255 255 / 0) 54%, rgb(255 255 255 / .5)) }
+[data-winter] .w-clouds svg { opacity: .5 }
+
+/* ---------- snow. A flake falls once through the whole picture, and swings a little from side to side ---------- */
+.w-snow { inset: 0; pointer-events: none; container-type: size; transition: opacity .8s; animation: w-snow-in 1.6s both }
+@keyframes w-snow-in { from { opacity: 0 } }
+.w-snow i {
+  position: absolute;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  animation: w-fall calc(var(--time) * var(--slow, 1)) linear calc(var(--late) * var(--slow, 1)) infinite, w-swing var(--pace) ease-in-out var(--late) infinite alternate;
+}
+@keyframes w-fall { from { transform: translate3d(calc(var(--blow) * -1), -20px, 0) } to { transform: translate3d(var(--blow), 100cqh, 0) } }
+@keyframes w-swing { from { translate: calc(var(--sway) * -1) 0 } to { translate: var(--sway) 0 } }
+.w-snow-front i { background: none; border-radius: 0 }
+.w-snow-front svg { width: 100%; height: 100%; animation: w-spin calc(var(--pace) * 5) linear infinite }
+@keyframes w-spin { to { transform: rotate(360deg) } }
+.w-snow path, .w-fly path { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round }
+/* a phone needs fewer of them */
+.w-snow i:nth-child(n + 31) { display: none }
+.w-snow-front i:nth-child(n + 7) { display: none }
+@media (min-width: 600px) { .w-snow i:nth-child(-n + 62) { display: block } .w-snow-front i:nth-child(n + 7) { display: none } .w-snow-front i:nth-child(-n + 10) { display: block } }
+.world[data-wide] .w-snow i { display: block }
+/* where somebody wants to concentrate it only snows a little */
+.world[data-calm] .w-snow i:nth-child(2n) { display: none }
+.world[data-calm] .w-snow-front { display: none }
+/* on a wide window the words are on the left, so there it is fainter */
+.world[data-wide] .w-snow [data-left] { opacity: .5 }
+/* less movement: a few flakes hang in the air, so that none of them looks like a dot of a sentence */
+.w-snow[data-rest] i { top: var(--y); opacity: .6 }
+.w-snow[data-rest] i:not(:nth-child(4n + 2)), .w-snow-front[data-rest] { display: none !important }
+[data-light='evening'] .w-snow i { opacity: .92 }
+[data-light='night'] .w-snow:not(.w-snow-front) i { background: #e4eaff; opacity: .85 }
+[data-light='night'] .w-snow path { stroke: #e4eaff }
+
+/* one of them sinks down to his nose */
+.w-fly[data-flake] svg { position: absolute; width: var(--fly); height: var(--fly); left: calc(var(--fly) * -.5); top: calc(var(--fly) * -.5); animation: w-spin 7s linear infinite; transition: scale .4s var(--out), opacity .4s }
+.w-fly[data-flake]:not([data-on]) svg { scale: .2 }
+.w-fly[data-flake][data-sits] svg { animation-play-state: paused }
+
+/* ---------- what grows in it ---------- */
+.w-is-fir svg { animation: none }
+.w-needles { fill: var(--fir); transition: fill .7s ease }
+.w-powder { fill: var(--near); transition: fill .7s ease }
+.w-leaf { fill: #5f8f74; transition: fill .7s ease }
+.w-berry { fill: #cf4f55; transition: fill .7s ease }
+[data-light='evening'] { .w-leaf { fill: #5d7f6c } .w-berry { fill: #c04d57 } }
+[data-light='night'] { .w-leaf { fill: #2f5a62 } .w-berry { fill: #b0526a } }
+
+/* ---------- the tree ---------- */
+.w-tree { left: 0; top: 0; width: 0; height: 0; --k: 1; transition: opacity .3s, translate .9s cubic-bezier(.22, 1, .36, 1); pointer-events: none }
+/* it stands on the front hill of a wide window, and goes with it when the mouse moves */
+.world[data-wide] .w-tree { translate: calc(var(--px, 0) * -15px) 0 }
+.w-fir-in { animation: w-tree-in .7s var(--spring) backwards }
+@keyframes w-tree-in { from { opacity: 0; transform: translateY(16px) scale(.86) } }
+.w-fir { position: absolute; width: calc(130px * var(--k)); height: calc(184px * var(--k)); left: calc(-65px * var(--k)); top: calc(-168px * var(--k)) }
+.w-fir-shade { fill: rgb(61 64 91 / .1) }
+.w-trunk { fill: #9b7658 }
+.w-tier-3 { fill: #4d7f67 }
+.w-tier-2 { fill: #57896f }
+.w-tier-1 { fill: #629378 }
+.w-frost { fill: none; stroke: #fdfeff; stroke-width: 5.4; stroke-linecap: round; stroke-linejoin: round }
+.w-frost-1 { stroke-width: 4.6 }
+.w-beads { fill: none; stroke: #f3d891; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 0 4.6 }
+.w-ball-red { fill: #cf4f55 }
+.w-ball-gold { fill: #f0c659 }
+.w-ball-lilac { fill: #a99bd2 }
+.w-gleam { fill: #fff; opacity: .7 }
+.w-star { fill: #f8d566; stroke: #f8d566; stroke-width: 1.8; stroke-linejoin: round }
+.w-star-glow { opacity: .8; transition: opacity .7s }
+.w-bulb-gold { fill: #ffe9a0 }
+.w-bulb-rose { fill: #ffc2bd }
+.w-bulb-ice { fill: #d5efff }
+.w-halo { opacity: .22; transition: opacity .7s }
+[data-light='evening'] .w-halo { opacity: .8 }
+[data-light='night'] .w-halo { opacity: 1 }
+/* the strings take turns, and there is always one that is bright */
+.w-lights { animation: w-shine 3.3s ease-in-out calc(var(--i) * -1.1s) infinite }
+@keyframes w-shine { 0%, 100% { opacity: 1 } 50% { opacity: .22 } }
+.w-tier, .w-trunk, .w-frost, .w-frost-roof, .w-box, .w-lid, .w-wreath { transition: fill .7s ease, stroke .7s ease }
+[data-light='evening'] { .w-tier-3 { fill: #4a7060 } .w-tier-2 { fill: #547a68 } .w-tier-1 { fill: #5f8471 } .w-frost { stroke: #fbeef0 } }
+[data-light='night'] { .w-tier-3 { fill: #23494f } .w-tier-2 { fill: #2a5359 } .w-tier-1 { fill: #325e62 } .w-frost { stroke: #a9bbe2 } .w-trunk { fill: #5b4a52 } .w-star-glow { opacity: 1 } .w-fir-shade { fill: rgb(16 20 48 / .28) } }
+
+.w-gift-red { .w-box { fill: #cf4f55 } .w-lid { fill: #dc6b6d } .w-ribbon, .w-loops { fill: #fbefdc } }
+.w-gift-lilac { .w-box { fill: #9c8fc4 } .w-lid { fill: #b1a5d6 } .w-ribbon, .w-loops { fill: #f8e3a1 } }
+.w-gift-blue { .w-box { fill: #7fa9cb } .w-lid { fill: #98bfdd } .w-ribbon, .w-loops { fill: #fffdf8 } }
+[data-light='night'] {
+  .w-gift-red { .w-box { fill: #a9455a } .w-lid { fill: #bb5c6b } .w-ribbon, .w-loops { fill: #ddd0d2 } }
+  .w-gift-lilac { .w-box { fill: #7a70ab } .w-lid { fill: #8d83bf } .w-ribbon, .w-loops { fill: #dac995 } }
+  .w-gift-blue { .w-box { fill: #5f83ad } .w-lid { fill: #7697c0 } .w-ribbon, .w-loops { fill: #d8dcec } }
+}
+
+/* ---------- the kennel ---------- */
+.w-frost-roof { fill: #fdfeff }
+.w-wreath { fill: none; stroke: #4d7f67; stroke-width: 4.6 }
+.w-wreath-bow { fill: #cf4f55 }
+[data-light='evening'] .w-frost-roof { fill: #fbeef0 }
+[data-light='night'] { .w-frost-roof { fill: #a9bbe2 } .w-wreath { stroke: #35656a } }
+
+/* ---------- at night, a few sparks for the new year: one goes up behind the hills and opens ---------- */
+.w-fires { pointer-events: none; container-type: size }
+.w-fires[data-none] { display: none }
+.w-burst { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; --r: calc(min(27cqw, 44cqh, 132px) * var(--big)) }
+.world[data-wide] .w-burst { left: var(--wx); top: var(--wy) }
+.w-burst > * { position: absolute; opacity: 0 }
+.w-burst i { left: -2px; width: 4px; height: 15px; border-radius: 2px; animation: w-rise 12.6s linear var(--late) infinite }
+.w-burst svg { left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); height: calc(var(--r) * 2); animation: w-open 12.6s linear var(--late) infinite }
+.w-burst path { fill: none; stroke-width: 5.6; stroke-linecap: round }
+.w-burst .w-inside { animation-name: w-open-in }
+@keyframes w-rise {
+  0% { opacity: 0; transform: translateY(60cqh); animation-timing-function: cubic-bezier(.2, .6, .4, 1) }
+  1% { opacity: .8 }
+  8.6% { opacity: .5; transform: none }
+  8.7%, 100% { opacity: 0; transform: none }
+}
+@keyframes w-open {
+  0%, 8.6% { opacity: 0; transform: scale(.08); animation-timing-function: step-end }
+  8.7% { opacity: 1; transform: scale(.08); animation-timing-function: cubic-bezier(.08, .7, .3, 1) }
+  15% { opacity: 1; transform: none; animation-timing-function: ease-in }
+  23%, 100% { opacity: 0; transform: translateY(12px) scale(1.06) }
+}
+@keyframes w-open-in {
+  0%, 9.6% { opacity: 0; transform: scale(.08); animation-timing-function: step-end }
+  9.7% { opacity: 1; transform: scale(.08); animation-timing-function: cubic-bezier(.08, .7, .3, 1) }
+  15.6% { opacity: 1; transform: none; animation-timing-function: ease-in }
+  21%, 100% { opacity: 0; transform: translateY(12px) scale(1.06) }
+}
+
+/* the muffler of a friend has another colour, so that nobody mixes them up */
+.w-pal .g-muffler { .g-wrap, .g-knit, .g-fringe { stroke: #7f73b3 } .g-knit { fill: #7f73b3 } }
+
+/* ---------- the settings: a piece of the same land on top ---------- */
+:root[data-winter] { --side-top: #cddeee }
+[data-winter][data-light='evening'] { --side-top: color-mix(in srgb, #a492d6 62%, #f2cfd4) }
+[data-winter][data-light='night'] { --side-top: color-mix(in srgb, #1e214e 50%, #353f78) }
+[data-winter] .side { --sky: #cddeee; --far: #d2dfee; --near: #e6eef8 }
+[data-winter][data-light='evening'] .side { --sky: #f0ced2; --far: #d2bfd9; --near: #ecd6df }
+[data-winter][data-light='night'] .side { --sky: #353f78; --far: #41548e; --near: #536a9f }

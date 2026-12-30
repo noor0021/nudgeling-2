@@ -84,6 +84,8 @@ export type State = {
   large: boolean
   /** the light in his world: like outside, or always the same */
   sky: Sky
+  /** snow, a tree with gifts and warm things for him. Off until somebody wants it. */
+  winter: boolean
   /** ask about the energy each day */
   asks: boolean
   round: Round
@@ -138,6 +140,7 @@ export const fresh = (today: string): State => ({
   moves: true,
   large: false,
   sky: 'outside',
+  winter: false,
   asks: true,
   round: 25,
   tells: false,
@@ -255,6 +258,7 @@ export function clean(raw: unknown, today: string): State {
     moves: raw.moves !== false,
     large: raw.large === true,
     sky: oneOf(raw.sky, SKIES) ?? 'outside',
+    winter: raw.winter === true,
     asks: raw.asks !== false,
     round: ROUNDS.find((n) => n === raw.round) ?? 25,
     tells: raw.tells === true,

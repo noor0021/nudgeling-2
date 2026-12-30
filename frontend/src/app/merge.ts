@@ -120,6 +120,7 @@ export function merge(base: Shared | null, mine: Shared, theirs: Shared): Shared
     moves: pick('moves'),
     large: pick('large'),
     sky: pick('sky'),
+    winter: pick('winter'),
     asks: pick('asks'),
     round: pick('round'),
     away: words(b?.away ?? [], mine.away, theirs.away),
