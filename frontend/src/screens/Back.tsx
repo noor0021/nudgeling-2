@@ -17,7 +17,7 @@ export function Back() {
     return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : weekday(d)
   }
   return (
-    <Page scene="bones" cards home="bones" title="Looking back" sub="Only what happened. No gaps, no grades.">
+    <Page scene="bones" cards title="Looking back" sub="Only what happened. No gaps, no grades.">
       {w.days.length === 0 ? (
         <section className="which card">
           <h2>A fresh page</h2>

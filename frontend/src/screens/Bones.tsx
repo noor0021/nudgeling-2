@@ -16,7 +16,7 @@ export function Bones() {
   const inside = bones % KENNEL
   const toGo = KENNEL - inside
   return (
-    <Page scene="bones" cards root title="Biscuit’s collection" sub="Every bone is a time you started.">
+    <Page scene="bones" cards title="Biscuit’s collection" sub="Every bone is a time you started.">
       <section className="box card">
         <p className="box-count">
           <b className="fraunces">{inside}</b> <span>of {KENNEL} bones</span>

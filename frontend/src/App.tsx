@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
-import { beforeLeaving, currentPlace, direction, go, href, usePlace, useSide, type Route } from './ui/route.ts'
+import { back, beforeLeaving, currentPlace, direction, go, href, lastPage, usePlace, useSide, type Route } from './ui/route.ts'
+import { Arrow } from './ui/kit.tsx'
 import { leaveGhost } from './ui/motion.ts'
 import { useView } from './ui/tour.ts'
 import { say } from './ui/toast.ts'
@@ -55,14 +56,14 @@ export function App() {
   const place = usePlace()
   const side = useSide()
   const asked = useApp((s) => !s.asks || energyToday(s, now()) !== null)
-  const back = useApp((s) => s.back)
+  const returned = useApp((s) => s.back)
   const away = useApp((s) => s.away)
   // While Biscuit shows somebody around, he turns the pages, and nothing in them can be touched.
   const around = place.name === 'hello' && place.arg === 'around'
   const view = useView()
   const shown = around ? view : null
   // The day begins with one question, and after some days away with a hello. A tool that was put away has no screen.
-  const name: Route = shown ? shown.on : place.name === 'today' ? (back ? 'welcome' : asked ? 'today' : 'energy') : away.includes(place.name as ToolId) ? 'tools' : place.name
+  const name: Route = shown ? shown.on : place.name === 'today' ? (returned ? 'welcome' : asked ? 'today' : 'energy') : away.includes(place.name as ToolId) ? 'tools' : place.name
   const arg = shown ? shown.arg : place.arg
   const key = `${name}/${(arg ?? '').split('~')[0]}`
   const Screen = SCREENS[name]
@@ -105,7 +106,7 @@ export function App() {
     <>
       <div className="app" data-demo={(DEMO && !around) || undefined} data-tour={around ? (shown?.tabs ? 'tabs' : '') : undefined} inert={around}>
         {(shown || !around) && <Screen key={key} arg={arg} />}
-        <Nav at={name} />
+        <Nav at={name} page={key} />
         {!side && !around && <Toasts />}
         <World />
         <Side tour={shown?.side} />
@@ -118,11 +119,23 @@ export function App() {
   )
 }
 
-function Nav({ at }: { at: Route }) {
+/** Their first button leads on, and there is nothing to go back to. */
+const FIRST: Route[] = ['door', 'enter', 'hello', 'join']
+
+function Nav({ at, page }: { at: Route; page: string }) {
   const on = TABS.findIndex((t) => t.name === at || t.also.includes(at))
   const off = on < 0 || undefined
+  const behind = useApp((s) => lastPage(s) > 0)
+  // A tool that somebody opened by its address belongs to the Toolbox.
+  const home = TABS.find((t) => t.also.includes(at))?.name ?? (at === 'start' ? 'today' : null)
   return (
     <>
+      <div className="arrow" data-off={FIRST.includes(at) || !(behind || home) || undefined}>
+        {/* On each page it is another button: the second half of a double tap does not go back twice. */}
+        <button key={page} type="button" aria-label="Back" onClick={() => back(home ?? 'today')}>
+          <Arrow />
+        </button>
+      </div>
       <button type="button" className="menu" data-off={off} data-root={TABS.some((t) => t.name === at) || undefined} aria-label="Settings" aria-haspopup="dialog" onClick={() => go('settings')}>
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M3 4.5H21M3 19.5H14" />

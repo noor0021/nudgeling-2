@@ -10,6 +10,13 @@ import type { SceneId } from '../world/scenes.ts'
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'main' | 'paper' | 'line' | 'text' | 'chip' }
 export const Button = ({ look = 'main', className = '', ...rest }: ButtonProps) => <button type="button" className={`btn btn-${look} ${className}`} {...rest} />
 
+/** The way back. */
+export const Arrow = () => (
+  <svg className="arrow-to" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <path d="M19.5 12H4.5M11 5.5L4.5 12L11 18.5" />
+  </svg>
+)
+
 /** A link to another screen that looks like whatever it wraps. */
 export function To({ name, arg = null, className, children, label, mark }: { name: Address; arg?: string | null; className?: string; children: ReactNode; label?: string; mark?: string }) {
   return (
@@ -38,8 +45,6 @@ type PageProps = HeaderProps & {
   /** cards reach a little further than the text, as in the design */
   cards?: boolean
   nav?: boolean
-  /** one of the four places of the navigation. On phones the button for the settings is above its title. */
-  root?: boolean
   className?: string
   children: ReactNode
 }
@@ -60,13 +65,13 @@ function useKeptFocus(page: RefObject<HTMLElement | null>) {
 }
 
 /** One screen: its header, its content, and the scene behind it. */
-export function Page({ scene, biscuit = {}, name, cards = false, nav = true, root = false, className = '', children, ...head }: PageProps) {
+export function Page({ scene, biscuit = {}, name, cards = false, nav = true, className = '', children, ...head }: PageProps) {
   useWorld(scene, biscuit)
   useTitle(name ?? (typeof head.title === 'string' ? head.title : 'Nudgeling'))
   const page = useRef<HTMLElement>(null)
   useKeptFocus(page)
   return (
-    <main ref={page} className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${root ? 'root' : ''} ${className}`}>
+    <main ref={page} className={`screen s-${scene} ${cards ? 'wide-side' : ''} ${nav ? '' : 'no-nav'} ${className}`}>
       <Header {...head} />
       {children}
     </main>
@@ -76,7 +81,7 @@ export function Page({ scene, biscuit = {}, name, cards = false, nav = true, roo
 type HeaderProps = {
   title: ReactNode
   sub?: ReactNode
-  /** where "Back" leads when there is nothing behind us */
+  /** the word "Back", for screens without the navigation, and where it leads when nothing is behind us. All others have the arrow (App.tsx). */
   home?: Route
   /** a quiet text button across from the title */
   action?: ReactNode
@@ -87,6 +92,7 @@ function Header({ title, sub, home, action }: HeaderProps) {
     <header className="head">
       {home && (
         <button type="button" className="back" onClick={() => back(home)}>
+          <Arrow />
           Back
         </button>
       )}

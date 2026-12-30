@@ -12,7 +12,7 @@ export function Tools() {
   const tiles = TOOLS.filter((t) => has(s, t.id))
   const gone = TOOLS.length - tiles.length
   return (
-    <Page scene="tools" cards root title="Toolbox" sub="Pick what helps right now.">
+    <Page scene="tools" cards title="Toolbox" sub="Pick what helps right now.">
       <div className="tiles">
         {tiles.map((t) => (
           <To key={t.id} name={t.id === 'tiny' ? (first ? 'start' : 'task') : t.id} arg={t.id === 'tiny' ? (first ? `${first}~tiny` : 'new') : null} className={`tile pressable tile-${t.tile}`}>

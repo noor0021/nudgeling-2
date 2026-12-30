@@ -66,13 +66,15 @@ function wrong(): string[] {
     // On wide windows the page lies over the picture. All of him is beside it, ears and tail as well.
     if (document.querySelector('.world[data-wide]:not([data-scene="door"])') && dog.left < root.getBoundingClientRect().right - 1) out.push(`Biscuit stands behind the page: ${Math.round(root.getBoundingClientRect().right - dog.left)} px`)
   }
-  // The button of the settings has its own place.
-  const menu = document.querySelector('.menu')!
-  if (!sheet && seen(menu)) {
-    const m = menu.getBoundingClientRect()
-    for (const el of [...all, ...document.querySelectorAll('.demo button, .nav, .brand')].filter(seen)) {
+  // The arrow and the button of the settings have their own places.
+  for (const own of ['.arrow button', '.menu']) {
+    const it = document.querySelector(own)!
+    if (sheet || !seen(it)) continue
+    const m = it.getBoundingClientRect()
+    if (m.left < 0) out.push(`${own} is out at the side`)
+    for (const el of [...all, ...document.querySelectorAll('.arrow button, .menu, .demo button, .nav, .brand')].filter((el) => el !== it && seen(el))) {
       const b = box(el)
-      if (Math.min(m.right, b.right) - Math.max(m.left, b.left) > 2 && Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top) > 2) out.push(`the settings button lies on ${say(el)}`)
+      if (Math.min(m.right, b.right) - Math.max(m.left, b.left) > 2 && Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top) > 2) out.push(`${own} lies on ${say(el)}`)
     }
   }
   // At the very end, the last button is clear of the navigation and of the edge.
