@@ -29,7 +29,7 @@ There is also a toolbox: focus timer, study buddy, music, a place to park though
 - **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock.
 - **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. Then he shows you the main things in thirteen short stops, points at each one with his paw and says what it is good for. You can skip it at any moment, and see it again from the settings. Later he says one short thing when you need it, and never twice.
 - **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, how long a round is. Tools you don’t use can be put away, and what is in them stays safe. Only Safe Corner is always there.
-- **Yours.** No account, no tracking, works offline, can be installed. What you write stays in your browser, unless you ask the AI.
+- **Yours.** No tracking, works offline, can be installed. Without an account everything stays in your browser. With one, the same day is on every device you log in to. What you write in the Safe Corner never leaves the device.
 
 ## Where AI helps, and where it doesn’t
 
@@ -47,7 +47,16 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 - It helps to begin. It is told never to do the homework.
 - Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
 - No key, no internet, a used-up limit, a declined or broken answer: the phone takes over. If an answer takes long, nobody has to wait for it.
-- The only server code is [`backend/biscuit.ts`](backend/biscuit.ts). It stores nothing and never logs what anyone wrote.
+- Every question goes through [`backend/biscuit.ts`](backend/biscuit.ts). It stores nothing and never logs what anyone wrote.
+
+## An account, if you want one
+
+- A name and a password, no email. The page comes once, after the first one, and “Continue without an account” is always there. While you type the password, Biscuit covers his eyes.
+- Everything still happens on the device first, so the app is as quick as before and works offline. A moment later it is saved. When two devices changed something at the same time, both changes stay: a deleted task does not come back, and no bone gets lost.
+- What is on the device before you sign up or log in comes along. The Safe Corner does not: it is never sent.
+- The database holds no password, only what scrypt makes of it, and no secret of a session, only its fingerprint. Tasks are saved as readable text, like in most planners. Guessing passwords stops after a few tries.
+- Logging out leaves nothing on the device. Deleting the account takes everything from the server at once.
+- Without a database there is no such page, and everything else works.
 
 ## Why we chose it this way
 
@@ -67,34 +76,35 @@ npm run dev        # http://localhost:5180
 
 - [`/?demo`](http://localhost:5180/?demo) opens a sample day with its own storage. On wide windows it has buttons for “Next morning” and “Come back after 5 days”.
 - The AI is optional: copy `.env.example` to `.env` (Git ignores it) and add one key, `GROQ_API_KEY` or `ANTHROPIC_API_KEY`. On Vercel it is an environment variable with the same name.
+- Accounts are optional too. They need a Postgres database at [Neon](https://neon.com), which is free to start. On Vercel: Storage, Neon, connect it to the project. That sets `DATABASE_URL`, and the tables are made by themselves the first time somebody signs up.
 - To put it online, import the repository on Vercel. Nothing else has to be set.
 
 ```bash
-npm run unit         # every rule of the app, and the server function
+npm run unit         # every rule of the app, and the server
 npx playwright install chromium webkit
 npm test             # the same, plus real browsers: Chrome and the engine of Safari
 npm run test:built   # the finished site: offline, installing, security policy
 ```
 
-The browser tests use a stand-in for the AI, so they need no key and cost nothing. They also look at every screen on 17 window sizes, and measure each word against the pixels behind it, by day and by night.
+The browser tests use a stand-in for the AI and a real Postgres that lives in memory, so they need no key and cost nothing. They also look at every screen on 17 window sizes, and measure each word against the pixels behind it, by day and by night.
 
 ## How it is built
 
-React 19, TypeScript, Vite and plain CSS. No UI library and no animation library. The pictures are drawn in code, and so are the bells and the three pieces of music.
+React 19, TypeScript, Vite and plain CSS, two small functions on Vercel, and Postgres. No UI library and no animation library. The pictures are drawn in code, and so are the bells and the three pieces of music.
 
 | Folder | What is in it |
 |---|---|
-| `frontend/src/app/` | The rules, without any screen: days, bones, steps, reasons, care, the friend’s code |
+| `frontend/src/app/` | The rules, without any screen: days, bones, steps, reasons, care, the friend’s code, and how two devices become one day |
 | `frontend/src/world/` | Sky, hills, light and Biscuit: one drawing that moves from place to place |
 | `frontend/src/screens/` | One file for each screen |
 | `frontend/src/ui/` | Buttons, motion, sounds, music, addresses |
 | `frontend/public/` | Icons, and what makes it an app on a phone |
-| `backend/` | The server: asks the AI, checks its answers, keeps the key secret |
-| `api/` | Only the door to `backend/`. Vercel looks for server functions in a folder with this name |
+| `backend/` | The server: asks the AI and checks its answers (`biscuit.ts`), signs up, logs in and saves (`account.ts`) |
+| `database/` | The tables, and the way to the database |
+| `api/` | Only the doors to `backend/`. Vercel looks for server functions in a folder with this name |
 | `tests/` | Unit tests and browser tests |
 
-There is no database: what somebody writes is saved in their own browser, by `frontend/src/app/store.ts`.
-
+What somebody writes is saved in their own browser first, by `frontend/src/app/store.ts`. With an account, `frontend/src/app/account.ts` takes it along.
 
 Biscuit’s bark is a real small dog: [“Bark 1”](https://freesound.org/people/YUXUANZHAO/sounds/625274/) by YUXUANZHAO, CC0.
 
