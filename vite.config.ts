@@ -5,20 +5,21 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import vercel from './vercel.json' with { type: 'json' }
 
-type Api = typeof import('./backend/biscuit.ts')
+type Door = { GET: (r: Request) => Response | Promise<Response>; POST: (r: Request) => Promise<Response> }
 
-/** Runs the one server function on this computer too, the way Vercel does later. */
+/** Runs the server functions on this computer too, the way Vercel does later. */
 const api = (): Plugin => {
   const answer =
-    (load: () => Promise<Api>): Connect.NextHandleFunction =>
+    (name: string, load: () => Promise<Door>): Connect.NextHandleFunction =>
     async (req, res, next) => {
       try {
         const { GET, POST } = await load()
         const parts: Buffer[] = []
         for await (const part of req) parts.push(part as Buffer)
         const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])))
-        const url = `http://${req.headers.host}/api/biscuit`
-        const reply = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : GET()
+        // The part of the address behind the name, with what is asked for.
+        const url = `http://${req.headers.host}/api/${name}${(req.url ?? '').replace(/^\//, '')}`
+        const reply = req.method === 'POST' ? await POST(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) })) : await GET(new Request(url, { headers }))
         res.statusCode = reply.status
         reply.headers.forEach((v, k) => res.setHeader(k, v))
         res.end(Buffer.from(await reply.arrayBuffer()))
@@ -30,8 +31,13 @@ const api = (): Plugin => {
     }
   return {
     name: 'api',
-    configureServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => server.ssrLoadModule(resolve('backend/biscuit.ts')) as Promise<Api>)),
-    configurePreviewServer: (server) => void server.middlewares.use('/api/biscuit', answer(() => import('./backend/biscuit.ts'))),
+    configureServer(server) {
+      for (const name of ['biscuit', 'account']) server.middlewares.use(`/api/${name}`, answer(name, () => server.ssrLoadModule(resolve(`backend/${name}.ts`)) as Promise<Door>))
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/biscuit', answer('biscuit', () => import('./backend/biscuit.ts')))
+      server.middlewares.use('/api/account', answer('account', () => import('./backend/account.ts')))
+    },
   }
 }
 
@@ -69,7 +75,7 @@ const finish = (): Plugin => {
 
 export default defineConfig(({ mode }) => {
   // The key stays on the server: only names that start with VITE_ ever reach the page.
-  Object.assign(process.env, loadEnv(mode, process.cwd(), ['GROQ_', 'ANTHROPIC_']), process.env)
+  Object.assign(process.env, loadEnv(mode, process.cwd(), ['GROQ_', 'ANTHROPIC_', 'DATABASE_']), process.env)
   return {
     root: 'frontend',
     envDir: process.cwd(),

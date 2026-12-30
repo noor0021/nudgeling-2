@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { fromHere, limit, reply, visitor } from './door.ts'
 
 /**
- * The only server code of Nudgeling. It passes one question from the app to an AI and one small,
+ * Help from an AI. It passes one question from the app to an AI and one small,
  * checked answer back. It saves nothing and writes no words of anyone into a log. Only when a
  * visitor asked stays in memory, for up to an hour, so that nobody can ask without end.
  *
@@ -198,33 +199,11 @@ export function tidy(ask: Ask, raw: unknown, today = new Date().toISOString().sl
   return step && REASONS.includes(a.why as (typeof REASONS)[number]) ? { care: false, why: a.why, say: say(a.say, 180), step, then: each(a.then, 3, 80) } : null
 }
 
-/* ---------- the door ---------- */
+/* ---------- not too often ---------- */
 
-const HEAD = { 'content-type': 'application/json', 'cache-control': 'no-store' }
-const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: HEAD })
-
-/** A soft limit for each visitor. It lives in memory, so it is per server and forgets by itself. */
-const seen = new Map<string, number[]>()
-const PER_HOUR = 40
 const PER_MINUTE = 8
-function tooMany(who: string, t = Date.now()): boolean {
-  const times = (seen.get(who) ?? []).filter((x) => t - x < 3_600_000)
-  if (times.length >= PER_HOUR || times.filter((x) => t - x < 60_000).length >= PER_MINUTE) return true
-  if (seen.size > 5000) seen.clear()
-  seen.set(who, [...times, t])
-  return false
-}
-
-/** Only our own page may ask. */
-function fromHere(request: Request): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return false
-  try {
-    return new URL(origin).host === (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host)
-  } catch {
-    return false
-  }
-}
+const PER_HOUR = 40
+const tooMany = limit(PER_MINUTE, PER_HOUR)
 
 /* ---------- asking ---------- */
 
@@ -291,8 +270,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!helper) return reply(503, { error: 'off' })
   if (!fromHere(request)) return reply(403, { error: 'origin' })
   if (Number(request.headers.get('content-length') ?? 0) > MOST_PHOTO + 20_000) return reply(413, { error: 'big' })
-  const who = (request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for') ?? 'someone').split(',')[0].trim()
-  if (tooMany(who)) return reply(429, { error: 'busy' })
+  if (tooMany(visitor(request))) return reply(429, { error: 'busy' })
 
   let body: Body | null
   try {

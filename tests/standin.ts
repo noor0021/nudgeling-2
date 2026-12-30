@@ -1,8 +1,10 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http'
+import { PGlite } from '@electric-sql/pglite'
 
 /**
- * A stand-in for Claude and for Groq, so that the whole way from the button to the answer can be
- * tested without a key and without costs. What it does depends on a word in the question.
+ * A stand-in for Claude, for Groq and for the database at Neon, so that the whole way from the button
+ * to the answer can be tested without a key and without costs. What the AI does depends on a word in
+ * the question.
  */
 export type Asked = { headers: IncomingMessage['headers']; body: Record<string, any>; words: string }
 export const asked: Asked[] = []
@@ -24,6 +26,32 @@ const message = (text: string, stop = 'end_turn') => ({
   id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: text ? [{ type: 'text', text }] : [], stop_reason: stop, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 },
 })
 
+/* ---------- a database ---------- */
+
+/** A real Postgres that lives in memory, behind the same door as the one at Neon. Each run begins with an empty one. */
+let pg: PGlite | null = null
+const asIs = Object.fromEntries([16, 17, 20, 21, 23, 25, 114, 700, 701, 1043, 1082, 1114, 1184, 1700, 2278, 3802].map((t) => [t, (v: string) => v]))
+type Question = { query: string; params: unknown[] }
+async function query({ query, params }: Question, on: Pick<PGlite, 'query'>) {
+  const r = await on.query<unknown[]>(query, params, { rowMode: 'array', parsers: asIs })
+  return { command: query.trim().split(/\s/)[0].toUpperCase(), rowCount: r.rows.length || (r.affectedRows ?? 0), rows: r.rows, fields: r.fields }
+}
+export async function askDatabase(body: Question | { queries: Question[] }): Promise<{ status: number; answer: unknown }> {
+  pg ??= await PGlite.create()
+  try {
+    if (!('queries' in body)) return { status: 200, answer: await query(body, pg) }
+    const results = await pg.transaction(async (t) => {
+      const all = []
+      for (const q of body.queries) all.push(await query(q, t))
+      return all
+    })
+    return { status: 200, answer: { results } }
+  } catch (e) {
+    const { message, code, detail, constraint } = e as Record<string, unknown>
+    return { status: 400, answer: { message, code, detail, constraint } }
+  }
+}
+
 /** The same in the form of Groq. */
 const choice = (content: string, stop = 'stop') => ({ id: 'chatcmpl-test', object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: stop }], usage: { prompt_tokens: 10, completion_tokens: 10 } })
 
@@ -36,6 +64,11 @@ export function standIn(port = 0): Promise<{ server: Server; url: string }> {
       return void res.destroy()
     }
     const body = raw ? JSON.parse(raw) : {}
+    if (req.url === '/sql') {
+      const { status, answer } = await askDatabase(body)
+      res.writeHead(status, { 'content-type': 'application/json' })
+      return void res.end(JSON.stringify(answer))
+    }
     const groq = req.url?.endsWith('/chat/completions') === true
     const content = body.messages?.at(-1)?.content ?? []
     const words = typeof content === 'string' ? content : content.map((b: { type: string; text?: string }) => b.text ?? `[${b.type}]`).join('\n')
@@ -65,4 +98,4 @@ export function standIn(port = 0): Promise<{ server: Server; url: string }> {
 }
 
 // Run by itself, it serves the browser tests.
-if (process.argv[1]?.endsWith('standin.ts')) void standIn(Number(process.env.PORT ?? 5190)).then(({ url }) => console.log(`stand-in for the AI on ${url}`))
+if (process.argv[1]?.endsWith('standin.ts')) void standIn(Number(process.env.PORT ?? 5190)).then(({ url }) => console.log(`stand-in for the AI and the database on ${url}`))
