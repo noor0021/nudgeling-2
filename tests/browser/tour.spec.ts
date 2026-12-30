@@ -220,7 +220,7 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await expect(page.locator('.side')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')
     // One stop for each part of them, down to the last one.
-    for (const words of ['You can make it snow!', 'Tap away the tools', 'how long is a focus round?', 'An AI may help me', 'See this tour again']) {
+    for (const words of ['Snow or meadow?', 'Tap away the tools', 'how long is a focus round?', 'An AI may help me', 'See this tour again']) {
       await breath(page)
       await next(page).click()
       await expect(says(page)).toContainText(words)

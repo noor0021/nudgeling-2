@@ -259,8 +259,11 @@ test('@chrome a butterfly in the air makes room when words come', async ({ page 
 
 test('@chrome leaving the first page, the butterfly does not end up in the words', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  // Always from the left, where the words of the next page will be.
-  await page.addInitScript(() => (Math.random = () => 0.3))
+  // It lives on the meadow. Always from the left, where the words of the next page will be.
+  await page.addInitScript(() => {
+    Math.random = () => 0.3
+    localStorage.setItem('nudgeling2', '{"winter":false}')
+  })
   await page.goto('/?light=day')
   await page.waitForFunction(() => {
     const fly = document.querySelector<HTMLElement>('.w-fly[data-on]')

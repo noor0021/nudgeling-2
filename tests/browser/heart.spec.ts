@@ -106,6 +106,8 @@ test('a new student is through the first start within a minute', async ({ page }
 })
 
 test('Biscuit plays how it works: a pile, one nudge, a tiny step, a bone, and days that go by', async ({ page }) => {
+  // The play itself takes a quarter of a minute.
+  test.slow()
   await page.goto('/?light=day#/hello')
   const says = page.locator('.screen:not(.ghost) .tip[data-on]')
   const pieces = page.locator('.w-piece:not([data-out])')

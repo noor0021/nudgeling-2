@@ -86,7 +86,7 @@ export type State = {
   large: boolean
   /** the light in his world: like outside, or always the same */
   sky: Sky
-  /** snow, a tree with gifts and warm things for him. Off until somebody wants it. */
+  /** snow, a tree with gifts and warm things for him */
   winter: boolean
   /** ask about the energy each day */
   asks: boolean
@@ -118,6 +118,9 @@ export const task = (title: string, more: Partial<Task> = {}): Task => ({
 })
 export const habit = (name: string, more: Partial<Habit> = {}): Habit => ({ id: newId(), name, done: null, times: 0, fine: false, ...more })
 
+/** What somebody sees who has not chosen yet. For the turn of the year it is winter. `false` brings the green meadow back for everybody new. */
+export const WINTER = true
+
 export const fresh = (today: string): State => ({
   met: false,
   seen: today,
@@ -143,7 +146,7 @@ export const fresh = (today: string): State => ({
   moves: true,
   large: false,
   sky: 'outside',
-  winter: false,
+  winter: WINTER,
   asks: true,
   round: 25,
   tells: false,
@@ -261,7 +264,7 @@ export function clean(raw: unknown, today: string): State {
     moves: raw.moves !== false,
     large: raw.large === true,
     sky: oneOf(raw.sky, SKIES) ?? 'outside',
-    winter: raw.winter === true,
+    winter: typeof raw.winter === 'boolean' ? raw.winter : WINTER,
     asks: raw.asks !== false,
     round: isRound(raw.round) ? raw.round : 25,
     tells: raw.tells === true,

@@ -135,6 +135,9 @@
 /* the muffler of a friend has another colour, so that nobody mixes them up */
 .w-pal .g-muffler { .g-wrap, .g-knit, .g-fringe { stroke: #7f73b3 } .g-knit { fill: #7f73b3 } }
 
+/* the line under the Toolbox lies where the firs are, so it is on paper. The .screen is there for the night, where such lines are light */
+[data-winter] .screen .tiles ~ .resting { margin-top: 12px; color: var(--ink); background: var(--paper) }
+
 /* ---------- the settings: a piece of the same land on top ---------- */
 :root[data-winter] { --side-top: #cddeee }
 [data-winter][data-light='evening'] { --side-top: color-mix(in srgb, #a492d6 62%, #f2cfd4) }

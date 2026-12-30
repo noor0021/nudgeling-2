@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
+import { WINTER } from '../../frontend/src/app/state.ts'
 import { demo, expect, saved, test, title } from './app.ts'
 import { at, calm, edges, faint, hold, MOMENTS, SCREENS, to } from './eyes.ts'
 
-/** The winter world: snow, a tree with gifts, and warm things for Biscuit. Off until somebody wants it. */
+/** The winter world: snow, a tree with gifts, and warm things for Biscuit. For now it is what somebody new sees (WINTER in state.ts). */
 const DEMO = 'nudgeling2.demo'
 const side = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
 const snow = (page: Page) => side(page).getByRole('switch', { name: /Winter world/ })
@@ -21,7 +22,30 @@ const look = (page: Page) =>
 const OFF = { winter: false, snow: 0, tree: 0, petals: 1, warm: 0 }
 const ON = { winter: true, snow: 2, tree: 3, petals: 0, warm: 3 }
 
-test('it is off for everybody, comes with one switch, and stays until it is switched off', async ({ page }) => {
+test('somebody new comes into the snow, and what they choose stays', async ({ page }) => {
+  await page.goto('/?demo#/tools')
+  await expect(title(page)).toHaveText('Toolbox')
+  expect(await look(page)).toMatchObject({ winter: WINTER })
+  await page.goto('/#/tools')
+  await page.reload()
+  await expect(title(page)).toHaveText('Toolbox')
+  expect(await look(page)).toMatchObject({ winter: WINTER })
+  // A day that was saved before there was a winter.
+  await page.evaluate(() => {
+    const { winter: _, ...old } = JSON.parse(localStorage.getItem('nudgeling2')!)
+    localStorage.setItem('nudgeling2', JSON.stringify(old))
+  })
+  await page.reload()
+  await expect(title(page)).toHaveText('Toolbox')
+  expect(await look(page)).toMatchObject({ winter: WINTER })
+  await page.locator('.menu').click()
+  await snow(page).click()
+  await page.reload()
+  await expect(title(page)).toHaveText('Toolbox')
+  expect(await look(page)).toMatchObject({ winter: !WINTER })
+})
+
+test('it comes with one switch, and stays until it is switched off', async ({ page }) => {
   await demo(page, 'today', (s) => ({ ...s, wears: 'beanie', bones: 20 }))
   expect(await look(page)).toEqual(OFF)
   expect((await saved(page, DEMO)).winter).toBe(false)
@@ -135,7 +159,7 @@ test.describe('@chrome in the snow every word stands out', () => {
           await to(page, name)
           for (const w of await faint(page)) found.push(`${name}: ${w}`)
         }
-        for (const m of MOMENTS.filter((m) => /running|over|everything done|clear day|resting|written|breathing|sorted|friend at|further down/.test(m.name))) {
+        for (const m of MOMENTS.filter((m) => /running|over|everything done|clear day|resting|written|breathing|sorted|friend at|further down|some tools put away/.test(m.name))) {
           await at(page, m, base)
           for (const w of await faint(page)) found.push(`${m.name}: ${w}`)
         }

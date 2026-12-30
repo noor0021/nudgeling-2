@@ -28,15 +28,18 @@ export const test = base.extend<{ page: Page }>({
 })
 export { expect }
 
-/** Opens a screen of the sample day, with today's energy already chosen. */
+/** Most tests are on the green meadow of the design. `SNOW=1 npx playwright test look` looks at everything in the winter world instead. */
+const winter = process.env.SNOW === '1'
+
+/** Opens a screen of the sample day, with today's energy already chosen, unless `change` says otherwise. */
 export async function demo(page: Page, hash = 'today', change: (s: State) => State = (s) => s, query = '?demo') {
-  await seed(page, 'nudgeling2.demo', change({ ...sample(today()), energy: { day: today(), level: 'low' } }))
+  await seed(page, 'nudgeling2.demo', change({ ...sample(today()), winter, energy: { day: today(), level: 'low' } }))
   await page.goto(`/${query}#/${hash}`)
 }
 
 /** Opens the real app, for someone who has been here before unless `change` says otherwise. */
 export async function real(page: Page, hash = 'today', change: (s: State) => State = (s) => s) {
-  await seed(page, 'nudgeling2', change({ ...fresh(today()), met: true, energy: { day: today(), level: 'okay' } }))
+  await seed(page, 'nudgeling2', change({ ...fresh(today()), winter, met: true, energy: { day: today(), level: 'okay' } }))
   await page.goto(`/#/${hash}`)
 }
 
