@@ -16,7 +16,7 @@ with you is a puppy called Biscuit.
 
 Can’t begin at all? **“I’m stuck”** asks what is in the way: too big, scared it will be bad, boring, too tired. Each answer has its own way in.
 
-There is also a toolbox: focus timer, study buddy, music, a place to park thoughts, tiny habits, and a private corner to write things out.
+There is also a toolbox: a focus timer with your own minutes, study buddy, music, four ways to breathe, a place to park thoughts, tiny habits, and a private corner to write things out.
 
 ![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
 
@@ -26,9 +26,9 @@ There is also a toolbox: focus timer, study buddy, music, a place to park though
 - **No guilt, by design.** No “overdue”, no red, no streaks to break. Missed days change nothing. After some days away it says “Good to see you”.
 - **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one. The phone knows such words in English and Hindi. For other languages the AI has the same rule: no list, but people to talk to.
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
-- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock.
+- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock. And if you like, it is winter: snow, a tree with gifts, and Biscuit in a Santa cap and a muffler. That is off until you switch it on.
 - **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. Then he shows you the main things in thirteen short stops, points at each one with his paw and says what it is good for. You can skip it at any moment, and see it again from the settings. Later he says one short thing when you need it, and never twice.
-- **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, how long a round is. Tools you don’t use can be put away, and what is in them stays safe. Only Safe Corner is always there.
+- **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, the winter world, how long a round is, from one minute to three hours. Tools you don’t use can be put away, and what is in them stays safe. Only Safe Corner is always there.
 - **Yours.** No tracking, works offline, can be installed. Without an account everything stays in your browser, unless you ask the AI. With one, the same day is on every device you log in to. What you write in the Safe Corner never leaves the device.
 
 ## Where AI helps, and where it doesn’t
