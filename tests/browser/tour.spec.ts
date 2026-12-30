@@ -189,6 +189,8 @@ test.describe('behind the clock and the bar of a phone the colours go on, light 
 
 for (const [width, height] of [[390, 844], [1280, 760]] as const)
   test(`he leads from page to page and taps for you, on ${width} by ${height}`, async ({ page }) => {
+    // He walks and talks at his own speed here, through half of the tour.
+    test.setTimeout(35_000)
     await page.setViewportSize({ width, height })
     await real(page, 'hello/around')
     await begun(page)
@@ -210,9 +212,16 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await expect(title(page)).toHaveText('Three bones today')
     // On to another chapter. The sky changes while he talks about it.
     await inTour(page, 'Settings').click()
-    await expect(says(page)).toContainText('In the settings')
+    await expect(says(page)).toContainText('This little bone opens the settings')
     await expect(page.locator('.side')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-light', 'evening')
+    // One stop for each part of them, down to the last one.
+    for (const words of ['Switch off my sounds', 'Tap away the tools', 'how long is a focus round?', 'An AI may help me', 'See this tour again']) {
+      await breath(page)
+      await next(page).click()
+      await expect(says(page)).toContainText(words)
+    }
+    await breath(page)
     // The settings close before he taps "Tools": what he taps can be seen.
     const seen = page.evaluate(async () => {
       for (let i = 0; i < 400; i++) {
@@ -234,7 +243,7 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await expect(page.locator('.nav')).toBeVisible({ visible: width > 900 })
     // And back.
     await inTour(page, 'Back').click()
-    await expect(says(page)).toContainText('In the settings')
+    await expect(says(page)).toContainText('See this tour again')
     await expect(page.locator('.side')).toBeVisible()
   })
 

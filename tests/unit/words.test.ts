@@ -79,10 +79,10 @@ test('things to wear: the first bone brings one, the next is never far, and none
   for (const { id } of GIFTS) assert.equal(fromCode(codeIn(new URL(linkTo({ endsAt: wholeSecond(now + 60_000), minutes: 25, hat: id }, 'https://example.org/')).hash)!, now)?.hat, id)
 })
 
-test('Biscuit shows only the main things: eight stops, every place, and one short thing each', () => {
+test('Biscuit shows only the main things: thirteen stops, every place, and one short thing each', () => {
   for (const met of [true, false]) {
     const list = stopsFor({ sky: 'outside', met })
-    assert.ok(list.length <= 8, `${list.length} stops`)
+    assert.ok(list.length <= 13, `${list.length} stops`)
     assert.deepEqual([...new Set(list.map((s) => s.chapter))], CHAPTERS.map((_, i) => i))
     for (const { says } of list) assert.ok(says.length <= 85, says)
   }
