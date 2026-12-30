@@ -6,10 +6,13 @@ const SCREENS = ['energy', 'today', 'empty', 'task/new', 'bones', 'back', 'safe'
 
 const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
 
+/** Safari says after a reload that memory shared between threads is off. Nothing here uses it. */
+const FINE = /AudioContext|not cross-origin isolated/
+
 /** Everything the browser complains about, a blocked style or script included. */
 function complaints(page: Page) {
   const found: string[] = []
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/AudioContext/.test(m.text()) && found.push(m.text()))
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !FINE.test(m.text()) && found.push(m.text()))
   page.on('pageerror', (e) => found.push(e.message))
   return found
 }
