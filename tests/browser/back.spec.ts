@@ -179,8 +179,13 @@ test('with the keyboard, and beside the button of the settings', async ({ page, 
   await arrow(page).focus()
   await page.keyboard.press('Tab')
   await expect(page.locator('.menu')).toBeFocused()
-  const [a, b] = await Promise.all(['.arrow button', '.menu'].map((x) => page.locator(x).boundingBox()))
-  expect(b!.x).toBeGreaterThanOrEqual(a!.x + a!.width)
+  // It slides aside for the arrow, so look once it has arrived.
+  await expect
+    .poll(async () => {
+      const [a, b] = await Promise.all(['.arrow button', '.menu'].map((x) => page.locator(x).boundingBox()))
+      return b!.x - (a!.x + a!.width)
+    })
+    .toBeGreaterThanOrEqual(0)
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Enter')
   await at(page, 'Biscuit’s collection')

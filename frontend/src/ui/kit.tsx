@@ -192,6 +192,19 @@ export function arrows(e: KeyboardEvent<HTMLElement>, i: number, count: number, 
   ;(e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus()
 }
 
+/** On or off, in a line that says what it does. */
+export function Switch({ on, off, label, hint, onChange }: { on: boolean; off?: boolean; label: string; hint: string; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-disabled={off || undefined} className="setting" onClick={() => !off && onChange(!on)}>
+      <span>
+        <b>{label}</b>
+        <span className="note">{hint}</span>
+      </span>
+      <i className="switch" aria-hidden="true" />
+    </button>
+  )
+}
+
 /** Sets the title of the window. */
 export function useTitle(title: string) {
   useEffect(() => {

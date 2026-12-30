@@ -73,6 +73,9 @@ test('signs up, saves and logs in on the finished site, and the cookie stays out
   const who = `Built ${Date.now().toString(36)}${test.info().parallelIndex}`
   const fill = async () => {
     await page.getByLabel('Name').fill(who)
+    // Only signing up asks for it.
+    const age = page.getByLabel('Age', { exact: true })
+    if (await age.count()) await age.fill('19')
     await page.getByLabel('Password', { exact: true }).fill('a good password')
     await page.waitForTimeout(600)
     await page.locator('.enter > button[type=submit]').click()

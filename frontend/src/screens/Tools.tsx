@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { Page, To } from '../ui/kit.tsx'
 import { Tip } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { useApp } from '../app/store.ts'
 import { firstOpen, has, plural } from '../app/rules.ts'
 import { TOOLS } from '../app/tools.ts'
+import { askEarly } from '../app/ask.ts'
 import { now } from '../app/time.ts'
 
 export function Tools() {
@@ -11,6 +13,8 @@ export function Tools() {
   const first = firstOpen(s, now())?.id
   const tiles = TOOLS.filter((t) => has(s, t.id))
   const gone = TOOLS.length - tiles.length
+  // "Make it tiny" may offer the AI: then it is known already who that would be.
+  useEffect(askEarly, [])
   return (
     <Page scene="tools" cards title="Toolbox" sub="Pick what helps right now.">
       <div className="tiles">
@@ -20,10 +24,6 @@ export function Tools() {
             <span className="note">{t.id === 'focus' ? t.sub.replace('25', String(s.round)) : t.sub}</span>
           </To>
         ))}
-        <To name="safe" className="tile pressable tile-paper">
-          <b className="fraunces">Safe Corner</b>
-          <span className="note">Write it out</span>
-        </To>
         <div className="tile-dog" data-stage />
       </div>
       <Tip id="tools">Nothing here is homework. Take one thing that helps, or none.</Tip>

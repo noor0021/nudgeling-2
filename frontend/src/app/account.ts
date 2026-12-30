@@ -14,13 +14,15 @@ export type Account = {
   ready: boolean | null
   /** who is logged in here */
   who: string | null
+  /** 18 or older, as said at the sign-up. Null: nobody is logged in, or it was never asked. */
+  adult: boolean | null
   /** nothing on this device is waiting to be saved */
   saved: boolean
 }
-export type Trouble = 'name' | 'password' | 'taken' | 'wrong' | 'busy' | 'away'
+export type Trouble = 'name' | 'age' | 'password' | 'taken' | 'wrong' | 'busy' | 'away'
 
 /** Whose account this device knows, and the day as both had it when they last met. */
-type Memory = { who: string; version: number; base: Shared | null; sent: Shared | null; over?: true }
+type Memory = { who: string; version: number; base: Shared | null; sent: Shared | null; adult?: boolean | null; over?: true }
 const MEMORY = 'nudgeling2.account'
 /** Somebody said that they want no account. They are not asked again. */
 const WITHOUT = 'nudgeling2.without'
@@ -46,6 +48,7 @@ function keep(m: Memory | null) {
   } catch {
     // Then it is known until this page closes, like everything else in such a window.
   }
+  tell({ adult: m?.adult ?? null })
 }
 const mark = (without: boolean) => {
   try {
@@ -64,13 +67,19 @@ const said = () => {
 }
 
 const inside = (m: Memory | null) => (m && !m.over ? m.who : null)
-let account: Account = { ready: DEMO ? false : null, who: inside(recall()), saved: true }
+let account: Account = { ready: DEMO ? false : null, who: inside(recall()), adult: recall()?.adult ?? null, saved: true }
 const listeners = new Set<() => void>()
 function tell(change: Partial<Account>) {
   const next = { ...account, ...change }
   if (same(next, account)) return
   account = next
   for (const f of listeners) f()
+}
+/** Under 18 there is no AI in the app, on no screen and in no setting. It also holds after the time here was over by itself. */
+export const isYoung = () => account.adult === false
+/** A yes to the AI from before the sign-up does not count then. */
+function noAi() {
+  if (isYoung() && real().ai !== 'new') adopt({ ...real(), ai: 'new', aiBy: null })
 }
 export const useAccount = () => useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), () => account)
 
@@ -109,7 +118,7 @@ function take(version: number, words: unknown) {
   const base = m.sent && same(m.sent, theirs) ? theirs : m.base
   const day = merge(base, share(real()), theirs)
   if (!same(day, share(real()))) adopt(clean(join(real(), day, theirs, today), today))
-  keep({ who: m.who, version, base: theirs, sent: null })
+  keep({ who: m.who, version, base: theirs, sent: null, adult: m.adult })
 }
 
 /** The time here is over, from outside: it was too long ago, or the account is gone. The day stays on this device. */
@@ -129,9 +138,11 @@ async function ask() {
   if (!a.ready) return
   if (typeof a.who !== 'string') return void (inside(m) && over())
   // Also when the browser forgot everything but the cookie, as Safari does after a week.
-  if (!m || m.over || m.who !== a.who) keep({ who: a.who, version: -1, base: m?.who === a.who ? m.base : null, sent: m?.who === a.who ? m.sent : null })
+  if (!m || m.over || m.who !== a.who) keep({ who: a.who, version: -1, base: m?.who === a.who ? m.base : null, sent: m?.who === a.who ? m.sent : null, adult: a.adult })
+  else if ((m.adult ?? null) !== a.adult) keep({ ...m, adult: a.adult })
   if (a.day !== null) take(a.version, a.day)
   tell({ who: a.who })
+  noAi()
 }
 
 /** Whatever is new here goes to the account. */
@@ -145,7 +156,7 @@ async function send() {
     tell({ saved: false })
     keep({ ...m!, sent: mine })
     const { status, a } = await call({ do: 'save', version: m!.version, day: JSON.stringify(mine) })
-    if (status === 200) keep({ who: m!.who, version: a.version, base: mine, sent: null })
+    if (status === 200) keep({ who: m!.who, version: a.version, base: mine, sent: null, adult: m!.adult })
     else if (status === 409) take(a.version, a.day)
     else if (status === 401) return over()
     else throw new Error(String(status))
@@ -170,24 +181,25 @@ export const goWithout = () => mark(true)
 /** Who was here before, if the time was over by itself. */
 export const lastWho = () => recall()?.who ?? ''
 
-const NO: Record<string, Trouble> = { name: 'name', password: 'password', taken: 'taken', wrong: 'wrong', busy: 'busy' }
+const NO: Record<string, Trouble> = { name: 'name', age: 'age', password: 'password', taken: 'taken', wrong: 'wrong', busy: 'busy' }
 
 /** Signs up or logs in. What is on this device already comes along. */
-export async function enter(how: 'signup' | 'login', name: string, password: string): Promise<Trouble | null> {
+export async function enter(how: 'signup' | 'login', name: string, password: string, age?: number): Promise<Trouble | null> {
   try {
     const no = await inTurn(async () => {
       catchUp()
       const mine = share(real())
-      const { status, a } = await call({ do: how, name, password, ...(how === 'signup' && { day: JSON.stringify(mine) }) })
+      const { status, a } = await call({ do: how, name, password, ...(how === 'signup' && { age, day: JSON.stringify(mine) }) })
       if (status !== 200) return NO[a.error] ?? 'away'
       const was = recall()
-      if (how === 'signup') keep({ who: a.who, version: a.version, base: mine, sent: null })
+      if (how === 'signup') keep({ who: a.who, version: a.version, base: mine, sent: null, adult: a.adult })
       else {
-        keep({ who: a.who, version: -1, base: was?.who === a.who ? was!.base : null, sent: was?.who === a.who ? was!.sent : null })
+        keep({ who: a.who, version: -1, base: was?.who === a.who ? was!.base : null, sent: was?.who === a.who ? was!.sent : null, adult: a.adult })
         take(a.version, a.day)
       }
       mark(false)
       tell({ ready: true, who: a.who, saved: true })
+      noAi()
       return null
     })
     if (!no) void sync(async () => {})
@@ -270,7 +282,7 @@ if (!DEMO) {
   })
   addEventListener('online', () => account.who && void sync())
   // Another tab logged in or out.
-  addEventListener('storage', (e) => e.key === MEMORY && tell({ who: inside(recall()), saved: true }))
+  addEventListener('storage', (e) => e.key === MEMORY && tell({ who: inside(recall()), adult: recall()?.adult ?? null, saved: true }))
 
   // Whoever said no is not even looked up.
   if (account.who || !said()) void lookUp()

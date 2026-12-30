@@ -92,6 +92,10 @@ test('Biscuit shows only the main things: thirteen stops, every place, and one s
     assert.deepEqual([...new Set(list.map((s) => s.chapter))], CHAPTERS.map((_, i) => i))
     for (const { says } of list) assert.ok(says.length <= 85, says)
   }
+  // Under 18 there is no AI, so he does not show one either. Everything else is the same.
+  const [all, young] = [true, false].map((ai) => stopsFor({ sky: 'outside', met: true, ai }).map((s) => s.says))
+  assert.deepEqual(young, all.filter((says) => !/\bAI\b/.test(says)))
+  assert.equal(young.length, all.length - 1)
 })
 
 test('a QR code has the right size and corners', () => {

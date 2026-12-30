@@ -3,16 +3,16 @@ import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { giftAt } from '../app/gifts.ts'
 import { smaller } from '../app/steps.ts'
-import { askEarly, askSteps, mayAskSoon } from '../app/ask.ts'
+import { aiReady, askEarly, askSteps, mayAskSoon } from '../app/ask.ts'
 import { clockFace, now } from '../app/time.ts'
-import { Button, Page, Stage, To } from '../ui/kit.tsx'
+import { Button, Page, Stage, Switch, To } from '../ui/kit.tsx'
 import { back, go } from '../ui/route.ts'
 import { EASE, growFrom, still } from '../ui/motion.ts'
 import { unlock } from '../ui/sounds.ts'
 import { offerUndo, say } from '../ui/toast.ts'
 import { biscuit } from '../world/stage.ts'
 import { Bone } from '../world/Biscuit.tsx'
-import { helper } from './Ai.tsx'
+import { helper, openConsent, useAi } from './Ai.tsx'
 import { openCare } from './Care.tsx'
 
 /** "Just 2 minutes": one task, one tiny step. Before, during and after those two minutes. */
@@ -25,13 +25,19 @@ export function Start({ arg }: { arg: string | null }) {
   /** steps from the AI for exactly this task, if it was allowed to help */
   const [found, setFound] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const ai = useAi()
+  /** "Make it tiny" offers the AI right here, to whoever has not turned it on. The switch then stays, to turn it off again too. */
+  const missing = how === 'tiny' && (ai === 'new' || ai === 'off')
+  const [offer, setOffer] = useState(missing)
+  if (missing && !offer) setOffer(true)
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
-    askEarly()
+    if (how === 'tiny') void aiReady()
+    else askEarly()
     return () => {
       alive.current = false
     }
@@ -67,16 +73,24 @@ export function Start({ arg }: { arg: string | null }) {
   }
   const less = async () => {
     if (busy) return
-    if (s.ai === 'on') {
+    if (get().ai === 'on') {
       setBusy(true)
       const a = (await mayAskSoon()) ? await askSteps(x.title, x.note, step) : null
       if (!alive.current || get().start?.task === x.id) return
       setBusy(false)
+      // Switched off while it was thinking.
+      if (get().ai !== 'on') return
       if (a?.ok) return setFound(a.value.steps)
       if (a?.why === 'care' && !x.fine) openCare('care', () => {})
     }
     setFound(null)
     setAsked((n) => n + 1)
+  }
+  /** Turned on, it shows at once what it is good for. Turned off, the step of the phone is back. */
+  const flip = async (on: boolean) => {
+    if (on) return void ((await openConsent()) && alive.current && less())
+    setFound(null)
+    set((y) => ({ ...y, ai: 'off' }))
   }
   const finish = () => {
     set((y) => r.tick(y, now(), x.id))
@@ -167,7 +181,13 @@ export function Start({ arg }: { arg: string | null }) {
           </Button>
         </div>
       </Stage>
-      {found && <p className="note center by-ai">From {helper().by}. It can be wrong.</p>}
+      {offer && ai !== 'none' && ai !== 'never' ? (
+        <div className="card ai-offer">
+          <Switch on={ai === 'on'} label="Help from an AI" hint={ai !== 'on' ? 'Finds a tiny step for exactly this task' : found ? `From ${helper().by}. It can be wrong.` : busy ? 'Looking at this one task…' : 'It sees only what you ask it'} onChange={(on) => void flip(on)} />
+        </div>
+      ) : (
+        found && <p className="note center by-ai">From {helper().by}. It can be wrong.</p>
+      )}
       <Button key="start" className="btn-big" onClick={begin}>
         {has ? 'Start 2 minutes' : 'Start and fetch a bone'}
       </Button>

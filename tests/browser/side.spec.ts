@@ -144,7 +144,7 @@ test('a tool that is put away is gone everywhere, and nothing in it is lost', as
   for (const name of ['Music', 'Body double', 'Brain dump']) await flip(page, name).click()
   await expect(flip(page, 'Music')).toHaveAttribute('aria-checked', 'false')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.tile')).toHaveCount(7)
+  await expect(page.locator('.tile')).toHaveCount(6)
   for (const name of ['Music', 'Body double', 'Brain dump']) await expect(page.locator('.tile', { hasText: name })).toHaveCount(0)
   // Not even its address leads there.
   await page.evaluate(() => (location.hash = '#/music'))

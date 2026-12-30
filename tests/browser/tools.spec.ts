@@ -6,13 +6,24 @@ test('every tile of the toolbox leads somewhere, and back again', async ({ page 
   await demo(page, 'tools')
   for (const [tile, name] of [
     ['Music', 'Feeling down?'], ['Focus timer', 'Focus time'], ['Body double', 'Study buddy'], ['Pick for me', 'Pick for me'], ['Brain dump', 'Brain dump'],
-    ['Habits', 'Tiny habits'], ['Welcome back', 'Good to see you'], ['Make it tiny', 'Just 2 minutes'], ['Breathing', 'Breathe'], ['Safe Corner', 'Safe Corner'],
+    ['Habits', 'Tiny habits'], ['Welcome back', 'Good to see you'], ['Make it tiny', 'Just 2 minutes'], ['Breathing', 'Breathe'],
   ] as const) {
     await page.locator('.tile', { hasText: tile }).click()
     await expect(title(page)).toHaveText(name)
     await page.goBack()
     await expect(title(page)).toHaveText('Toolbox')
   }
+})
+
+test('Safe Corner is no tool: it has its own tab, and the Toolbox does not repeat it', async ({ page }) => {
+  await demo(page, 'tools')
+  await expect(page.locator('.tile')).toHaveCount(9)
+  await expect(page.locator('.tiles')).not.toContainText('Safe Corner')
+  await page.locator('.menu').click()
+  await expect(page.locator('#side-toolbox')).not.toContainText('Safe Corner')
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Safe' }).click()
+  await expect(title(page)).toHaveText('Safe Corner')
 })
 
 test('music plays, changes and pauses, also while looking around', async ({ page }) => {

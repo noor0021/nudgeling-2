@@ -204,6 +204,7 @@ const PILE = 'history essay due friday, call mum, clean my room, I never answere
 export const MOMENTS: Moment[] = [
   { name: 'two minutes running', hash: (s) => `start/${first(s).id}`, change: (s) => ({ bones: 40, timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }) },
   { name: 'two minutes over', hash: (s) => `start/${first(s).id}`, change: (s) => ({ start: begun(s, true) }) },
+  { name: 'make it tiny, with the AI on offer', hash: (s) => `start/${first(s).id}~tiny`, tap: (p) => p.getByRole('switch', { name: /Help from an AI/ }).waitFor() },
   { name: 'focus running', hash: 'focus', change: () => ({ timer: { kind: 'focus', minutes: 25, endsAt: inMinutes(17), left: null } }) },
   { name: 'break running', hash: 'focus', change: () => ({ timer: { kind: 'break', minutes: 5, endsAt: inMinutes(3), left: null } }) },
   { name: 'a friend at the desk', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: 'beanie' } }) },

@@ -71,12 +71,12 @@ const skies = (own: Sky): Tap[] =>
   })
 const group = (id: 'world' | 'day' | 'things') => `#side-${id} .settings`
 /** Every part of them, in pieces that fit on a small phone. */
-const settings = (own: Sky): Part[] => [
+const settings = (own: Sky, ai: boolean): Part[] => [
   { on: 'today', side: true, via: '.menu', at: '.skies', taps: skies(own), says: 'This little bone opens the settings. Which sky do you like best?' },
   { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, taps: [{ then: (s) => ({ ...s, winter: !s.winter }) }, { then: as }], says: 'Snow or meadow? And you can switch off my sounds, my movement or my hints.' },
   { on: 'today', side: true, at: '.shelf', paw: '.slot:nth-child(4) svg', taps: [{ then: (s) => ({ ...s, away: ['pick'] }) }, { then: as }], says: 'Tap away the tools you don’t use. What’s in them stays safe.' },
   { on: 'today', side: true, at: `${group('day')} > :nth-child(-n + 2)`, paw: `${group('day')} > :first-child .switch`, says: 'Should I ask about your energy each day? And how long is a focus round?' },
-  { on: 'today', side: true, at: `${group('day')} > :last-child`, paw: `${group('day')} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' },
+  ...(ai ? [{ on: 'today', side: true, at: `${group('day')} > :last-child`, paw: `${group('day')} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' } as const] : []),
   { on: 'today', side: true, at: group('things'), paw: `${group('things')} > :first-child`, says: 'See this tour again, save a copy of everything, or start over.' },
 ]
 
@@ -92,9 +92,9 @@ const safe = (met: boolean): Part[] => [
   { on: 'safe', via: tab('safe'), at: '.diary', all: true, mood: 'calm', says: `The Safe Corner is for heavy moments: write, or breathe with me. ${met ? 'I’m always here.' : 'Now it’s your turn!'}` },
 ]
 
-/** `met`: somebody who knows him already. */
-export const stopsFor = (how: { sky: Sky; met: boolean }): Stop[] =>
-  [TODAY, settings(how.sky), TOOLS, BONES, safe(how.met)].flatMap((list, chapter) => list.map((x) => ({ ...x, chapter })))
+/** `met`: somebody who knows him already. `ai`: false for somebody under 18, who has no AI in the app. */
+export const stopsFor = (how: { sky: Sky; met: boolean; ai?: boolean }): Stop[] =>
+  [TODAY, settings(how.sky, how.ai !== false), TOOLS, BONES, safe(how.met)].flatMap((list, chapter) => list.map((x) => ({ ...x, chapter })))
 
 /** The day he shows: the one of the design, with the sky, the sounds and the letters this person chose. */
 export const madeUp = ({ sounds, moves, hints, large, sky, winter, wears, ai, aiBy, tells, ahead }: State, today: string): State => ({

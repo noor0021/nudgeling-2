@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { get, pretend, set, useApp } from '../app/store.ts'
 import { CHAPTERS, madeUp, stopsFor, type Stop } from '../app/stops.ts'
+import { isYoung } from '../app/account.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button } from '../ui/kit.tsx'
 import { Bubble, talkTime } from '../ui/Bubble.tsx'
@@ -24,7 +25,7 @@ import { Hill } from './Hill.tsx'
 export function Tour() {
   const [{ stops, day, met }] = useState(() => {
     const own = get()
-    return { stops: stopsFor({ sky: own.sky, met: own.met }), day: madeUp(own, dayOf(now())), met: own.met }
+    return { stops: stopsFor({ sky: own.sky, met: own.met, ai: !isYoung() }), day: madeUp(own, dayOf(now())), met: own.met }
   })
   const [n, setN] = useState(0)
   /** On his way, then there, and then he has said it. */

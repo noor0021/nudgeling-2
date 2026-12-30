@@ -11,6 +11,8 @@ export const TABLES = [
     shown text not null,
     -- only what scrypt makes of it, never the password itself
     password text not null,
+    -- in years, on the day of made_at
+    age smallint,
     -- what the app saves, as JSON. Nothing from the Safe Corner
     day text,
     -- goes up by one each time, so that two devices never write over each other
@@ -18,6 +20,8 @@ export const TABLES = [
     made_at timestamptz not null default now(),
     saved_at timestamptz
   )`,
+  // For a database from before the age was asked.
+  `alter table accounts add column if not exists age smallint`,
   `create table if not exists sessions (
     -- a fingerprint of the secret in the cookie: whoever reads this table can log in nowhere
     token text primary key,

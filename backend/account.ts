@@ -3,8 +3,8 @@ import { db, hasDatabase, type Row } from '../database/connect.ts'
 import { fromHere, limit, reply, visitor } from './door.ts'
 
 /**
- * Accounts: a name, a password, and the day that comes along to every device. No email, because the
- * app never writes to anybody. The Safe Corner is not part of a day: it stays on the device, and if
+ * Accounts: a name, a password, an age, and the day that comes along to every device. No email, because
+ * the app never writes to anybody. The age decides one thing: under 18 there is no AI in the app. The Safe Corner is not part of a day: it stays on the device, and if
  * it ever came here by mistake it would be sent back (readDay).
  *
  * GET says whether there are accounts, and who is logged in. POST does one thing: sign up, log in,
@@ -95,6 +95,15 @@ const tidyName = (v: unknown) => (typeof v === 'string' ? v.normalize('NFKC').re
 const goodName = (name: string) => [...name].length >= 2 && name.length <= 40 && NAME.test(name)
 const goodPassword = (v: unknown): v is string => typeof v === 'string' && [...v].length >= 8 && v.length <= 200
 
+/** In whole years. Below that it is a slip of the finger. */
+const goodAge = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 5 && (v as number) <= 120
+const GROWN = 18
+/**
+ * Counted from the age at the sign-up: a birthday may be noticed up to a year late, but never too early.
+ * Null: the account is older than this question. The app only gets this answer, never the age itself.
+ */
+const ADULT = `a.age + extract(year from age(now(), a.made_at)) >= ${GROWN} as adult`
+
 /** The day as the app wrote it, unchanged. Undefined: it is not one. */
 function readDay(v: unknown): string | undefined {
   if (typeof v !== 'string' || v.length > MOST_DAY) return undefined
@@ -122,14 +131,14 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const have = Number(new URL(request.url, 'https://here').searchParams.get('have') ?? -1)
     const [row] = await db(
-      `select a.shown, a.version, case when a.version = $2 then null else a.day end as day, s.until < now() + interval '150 days' as aging
+      `select a.shown, a.version, case when a.version = $2 then null else a.day end as day, ${ADULT}, s.until < now() + interval '150 days' as aging
        from sessions s join accounts a on a.id = s.account where s.token = $1 and s.until > now()`,
       print(token), Number.isInteger(have) && Math.abs(have) < 2 ** 31 ? have : -1,
     )
     if (!row) return reply(200, { ready: true, who: null }, cookie(request, null))
     // Whoever comes back now and then never has to log in again.
     if (row.aging) await db(`update sessions set until = now() + make_interval(days => $2) where token = $1`, print(token), DAYS)
-    return reply(200, { ready: true, who: row.shown, version: row.version, day: row.day }, row.aging ? cookie(request, token) : {})
+    return reply(200, { ready: true, who: row.shown, adult: row.adult, version: row.version, day: row.day }, row.aging ? cookie(request, token) : {})
   } catch (e) {
     return trouble(e)
   }
@@ -163,6 +172,7 @@ async function signUp(request: Request, body: Record<string, unknown>): Promise<
   const shown = tidyName(body.name)
   if (!goodName(shown)) return reply(400, { error: 'name' })
   if (!goodPassword(body.password) || body.password.toLowerCase() === shown.toLowerCase()) return reply(400, { error: 'password' })
+  if (!goodAge(body.age)) return reply(400, { error: 'age' })
   const day = body.day === undefined ? null : readDay(body.day)
   if (day === undefined) return reply(400, { error: 'words' })
   // A whole class can sit behind one address.
@@ -171,10 +181,10 @@ async function signUp(request: Request, body: Record<string, unknown>): Promise<
     await tries.forget()
     return reply(429, { error: 'busy' })
   }
-  const [made] = await db(`insert into accounts (name, shown, password, day, version, saved_at) values ($1, $2, $3, $4, 1, now()) on conflict (name) do nothing returning id`, shown.toLowerCase(), shown, await lock(body.password), day)
+  const [made] = await db(`insert into accounts (name, shown, password, day, age, version, saved_at) values ($1, $2, $3, $4, $5, 1, now()) on conflict (name) do nothing returning id`, shown.toLowerCase(), shown, await lock(body.password), day, body.age)
   if (!made) return reply(409, { error: 'taken' })
   await tidyUp()
-  return reply(200, { who: shown, version: 1, day }, cookie(request, await letIn(made.id)))
+  return reply(200, { who: shown, adult: body.age >= GROWN, version: 1, day }, cookie(request, await letIn(made.id)))
 }
 
 /**
@@ -197,11 +207,11 @@ async function guarded(request: Request, name: string, password: unknown, locked
 
 async function logIn(request: Request, body: Record<string, unknown>): Promise<Response> {
   const name = tidyName(body.name).toLowerCase().slice(0, 100)
-  const [row] = await db(`select id, shown, password, version, day from accounts where name = $1`, name)
+  const [row] = await db(`select a.id, a.shown, a.password, a.version, a.day, ${ADULT} from accounts a where a.name = $1`, name)
   const no = await guarded(request, name, body.password, row?.password ?? null)
   if (no) return no
   await tidyUp()
-  return reply(200, { who: row.shown, version: row.version, day: row.day }, cookie(request, await letIn(row.id)))
+  return reply(200, { who: row.shown, adult: row.adult, version: row.version, day: row.day }, cookie(request, await letIn(row.id)))
 }
 
 /** Only on top of the version this device knows. Otherwise it gets the newer one, and puts both together itself. */

@@ -30,8 +30,8 @@ export async function db(question: string, ...values: Value[]): Promise<Row[]> {
   try {
     return await ask()
   } catch (e) {
-    // 42P01: there is no such table. So this is a new database.
-    if (code(e) !== '42P01') throw e
+    // 42P01: there is no such table, so this is a new database. 42703: no such column, so it is an older one.
+    if (code(e) !== '42P01' && code(e) !== '42703') throw e
     // Two servers may find that out at the same moment. One waits for the other.
     await sql.transaction([sql.query('select pg_advisory_xact_lock(20261230)'), ...TABLES.map((t) => sql.query(t))])
     return ask()

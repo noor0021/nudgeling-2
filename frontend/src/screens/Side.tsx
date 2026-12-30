@@ -4,7 +4,7 @@ import * as r from '../app/rules.ts'
 import { ROUNDS, SKIES, clean, type Sky } from '../app/state.ts'
 import { TOOLS } from '../app/tools.ts'
 import { dayOf, now } from '../app/time.ts'
-import { Button, Choices, Sheet, arrows } from '../ui/kit.tsx'
+import { Button, Choices, Sheet, Switch, arrows } from '../ui/kit.tsx'
 import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { closeSide, go, sidePart, useSide } from '../ui/route.ts'
 import { useQuiet, wait } from '../ui/motion.ts'
@@ -342,7 +342,6 @@ function Toolbox() {
             </button>
           ))}
         </div>
-        <p className="note">Safe Corner is always there.</p>
       </div>
     </Group>
   )
@@ -399,13 +398,13 @@ function Day() {
             />
           </li>
         )}
-        <li>
+        {ai !== 'never' && <li>
           {ai === 'none' ? (
             <Action label="Help from an AI" hint={looking ? 'One moment, Biscuit is looking for it…' : 'Not reachable right now. Tap to try again. Until then Biscuit does it all by himself.'} onClick={() => !looking && void lookAgain()} />
           ) : (
             <Switch on={ai === 'on'} label="Help from an AI" hint={`${helper().name === 'Claude' ? 'Claude' : 'It'} sorts, shrinks and listens. Off unless you say so`} onChange={(on) => (on ? void openConsent() : set((s) => ({ ...s, ai: 'off' })))} />
           )}
-        </li>
+        </li>}
       </ul>
     </Group>
   )
@@ -610,18 +609,6 @@ function Group({ name, id, children }: { name: string; id?: string; children: Re
 }
 
 /** `off`: it cannot be switched here, and the hint says why. */
-function Switch({ on, off, label, hint, onChange }: { on: boolean; off?: boolean; label: string; hint: string; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-disabled={off || undefined} className="setting" onClick={() => !off && onChange(!on)}>
-      <span>
-        <b>{label}</b>
-        <span className="note">{hint}</span>
-      </span>
-      <i className="switch" aria-hidden="true" />
-    </button>
-  )
-}
-
 const Action = ({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) => (
   <button type="button" className="setting" onClick={onClick}>
     <span>

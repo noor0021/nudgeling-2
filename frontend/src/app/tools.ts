@@ -1,6 +1,6 @@
 /**
  * What is in the Toolbox, in the order, the words and the colours of the design, and Breathing after them. Each of them can
- * be put away in the settings. Safe Corner is not in this list: it is always there.
+ * be put away in the settings. Safe Corner is no tool: it has a tab of its own and is always there.
  */
 export const TOOLS = [
   { id: 'music', name: 'Music', sub: 'Feeling down?', tile: 'lavender' },

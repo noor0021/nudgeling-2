@@ -1,4 +1,5 @@
 import { get } from './store.ts'
+import { isYoung } from './account.ts'
 import { heavy } from './care.ts'
 import { dayOf, now } from './time.ts'
 import type { State } from './state.ts'
@@ -6,7 +7,7 @@ import type { Why } from './stuck.ts'
 
 /**
  * Asking an AI, through the one small server function in api/biscuit.ts. Only after the person
- * turned it on, never with heavy words, and never for long: whatever goes wrong, the phone's own
+ * turned it on, never for somebody under 18, never with heavy words, and never for long: whatever goes wrong, the phone's own
  * list takes over.
  */
 /** Who answers. That depends on the key the server has. */
@@ -58,21 +59,22 @@ export const onAi = (f: () => void) => {
 }
 /** Asked while there is still time, so that nothing on the next screen appears late. */
 export const askEarly = () => {
-  if (get().ai !== 'off' && navigator.onLine !== false) void aiReady()
+  if (get().ai !== 'off' && !isYoung() && navigator.onLine !== false) void aiReady()
 }
 
 /** A yes for one company is no yes for another: then it is a new question. */
 export const aiWish = (s: Pick<State, 'ai' | 'aiBy'>, by: By | null) => (s.ai === 'on' && s.aiBy !== by ? 'new' : s.ai)
-export const mayAsk = () => aiWish(get(), helper) === 'on' && navigator.onLine !== false
+export const mayAsk = () => !isYoung() && aiWish(get(), helper) === 'on' && navigator.onLine !== false
 /** The same for someone who is very quick: the server gets a moment to say who is there. */
 export async function mayAskSoon(): Promise<boolean> {
-  if (get().ai !== 'on' || navigator.onLine === false) return false
+  if (isYoung() || get().ai !== 'on' || navigator.onLine === false) return false
   await Promise.race([aiReady(), new Promise((done) => setTimeout(done, 2500))])
   return mayAsk()
 }
 
 async function ask<T>(body: Record<string, unknown>, words: string, wait: number): Promise<Answer<T>> {
   if (heavy(words)) return { ok: false, why: 'care' }
+  if (isYoung()) return { ok: false, why: 'away' }
   try {
     const r = await fetch('/api/biscuit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, by: get().aiBy }), signal: AbortSignal.timeout(wait) })
     if (r.status === 429) return { ok: false, why: 'busy' }

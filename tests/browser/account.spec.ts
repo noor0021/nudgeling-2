@@ -29,9 +29,11 @@ async function phone(browser: Browser, hash = 'enter', state: State | null = nul
   return page
 }
 const name = (page: Page) => page.getByLabel('Name')
+const age = (page: Page) => page.getByLabel('Age', { exact: true })
 const password = (page: Page) => page.getByLabel('Password', { exact: true })
-async function fill(page: Page, who: string, words = PASSWORD) {
+async function fill(page: Page, who: string, words = PASSWORD, years = '19') {
   await name(page).fill(who)
+  if (await age(page).count()) await age(page).fill(years)
   await password(page).fill(words)
   await breath(page)
   await page.locator('.enter > button[type=submit]').click()
@@ -327,14 +329,20 @@ test('with the keyboard alone, and with a screen reader', async ({ page, browser
   if (browserName !== 'webkit') {
     await title(page).focus()
     const stops: string[] = []
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => { const e = document.activeElement as HTMLInputElement; return e.labels?.[0]?.textContent ?? e.getAttribute('aria-label') ?? e.textContent ?? '' }))
     }
-    expect(stops).toEqual(['Log in', 'Name', 'Password', 'Show the password', 'Sign up', 'Continue without an account'])
+    expect(stops).toEqual(['Log in', 'Name', 'Age', 'Password', 'Show the password', 'Sign up', 'Continue without an account'])
   }
   await name(page).focus()
   await page.keyboard.type('Key')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert').filter({ hasText: 'How old are you' })).toBeVisible()
+  await expect(age(page)).toBeFocused()
+  await axe('no age')
+  await page.keyboard.type('19 years')
+  await expect(age(page)).toHaveValue('19')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('alert').filter({ hasText: 'At least 8 characters' })).toBeVisible()
   await expect(password(page)).toBeFocused()
@@ -350,6 +358,70 @@ test('with the keyboard alone, and with a screen reader', async ({ page, browser
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await axe('delete')
   expect(found).toEqual([])
+})
+
+test('under 18 there is no AI in the app, on no screen and on no device', async ({ page, browser }) => {
+  test.slow()
+  const who = newName()
+  const sent: string[] = []
+  const mine = day({ ai: 'on', aiBy: 'claude', tasks: [task('Read chapter 4', { id: 'a', steps: ['Open the book'] })] })
+  /** Every place that has the AI for others. */
+  const nowhere = async (p: Page) => {
+    p.on('request', (r) => r.url().includes('/api/biscuit') && r.method() === 'POST' && sent.push(r.url()))
+    await p.goto('/#/settings')
+    await expect(p.getByRole('switch', { name: /Ask about my energy/ })).toBeVisible()
+    await p.waitForTimeout(700)
+    await expect(p.locator('.side')).not.toContainText('AI')
+    await p.goto('/#/empty')
+    await expect(p.getByText('This happens on your phone.')).toBeVisible()
+    await expect(p.getByText('Photo of a worksheet')).toHaveCount(0)
+    await p.goto('/#/stuck/a')
+    await expect(title(p)).toHaveText('What’s in the way?')
+    await expect(p.getByLabel('Or in your own words')).toHaveCount(0)
+    await p.goto('/#/start/a~tiny')
+    await expect(button(p, 'Smaller, please')).toBeVisible()
+    await p.waitForTimeout(500)
+    await expect(p.getByRole('switch')).toHaveCount(0)
+    await button(p, 'Smaller, please').click()
+    await expect(p.getByRole('dialog')).toHaveCount(0)
+    await expect(p.locator('.screen:not(.ghost)')).not.toContainText('AI')
+  }
+  await begin(page, mine, 'enter')
+  await fill(page, who, PASSWORD, '17')
+  await atToday(page)
+  // A yes from before the sign-up does not count any more.
+  await until(page, (s) => [s.ai, s.aiBy], ['new', null])
+  await nowhere(page)
+  await page.reload()
+  await nowhere(page)
+  const other = await phone(browser, 'enter/login', day({ ai: 'on', aiBy: 'claude' }))
+  await fill(other, who)
+  await atToday(other)
+  await nowhere(other)
+  // Starting over empties the day, but nobody gets older by it.
+  await other.evaluate(() => {
+    const words = JSON.stringify({ met: true })
+    localStorage.setItem('nudgeling2', words)
+    dispatchEvent(new StorageEvent('storage', { key: 'nudgeling2', newValue: words }))
+  })
+  await other.goto('/#/settings')
+  await other.waitForTimeout(700)
+  await expect(other.locator('.side')).not.toContainText('AI')
+  expect(sent).toEqual([])
+  await other.context().close()
+})
+
+test('whoever is 18 says yes once, and the age is not asked again', async ({ page }) => {
+  await begin(page, day(), 'enter')
+  await fill(page, newName(), PASSWORD, '18')
+  await atToday(page)
+  await page.goto('/#/settings')
+  await page.getByRole('switch', { name: /Help from an AI/ }).click()
+  const ask = page.getByRole('dialog', { name: 'Shall Claude help?' })
+  await expect(ask).toContainText('sent to Anthropic')
+  await expect(ask).not.toContainText('18')
+  await ask.getByRole('button', { name: 'Turn it on' }).click()
+  await expect(page.getByRole('switch', { name: /Help from an AI/ })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('two devices side by side: what is added on one shows up on the other', async ({ page, browser }) => {

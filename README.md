@@ -28,7 +28,7 @@ There is also a toolbox: a focus timer with your own minutes, study buddy, music
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
 - **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock. And if you like, it is winter: snow, a tree with gifts, and Biscuit in a Santa cap and a muffler. That is off until you switch it on.
 - **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. Then he shows you the main things in thirteen short stops, points at each one with his paw and says what it is good for. You can skip it at any moment, and see it again from the settings. Later he says one short thing when you need it, and never twice.
-- **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, the winter world, how long a round is, from one minute to three hours. Tools you don’t use can be put away, and what is in them stays safe. Only Safe Corner is always there.
+- **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, the winter world, how long a round is, from one minute to three hours. Tools you don’t use can be put away, and what is in them stays safe. Safe Corner has its own tab and is always there.
 - **Yours.** No tracking, works offline, can be installed. Without an account everything stays in your browser, unless you ask the AI. With one, the same day is on every device you log in to. What you write in the Safe Corner never leaves the device.
 
 ## Where AI helps, and where it doesn’t
@@ -42,7 +42,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 | I’m stuck, in your own words | Understands what is in the way, and answers to that | Eight reasons to tap |
 
 - Who answers depends on the key the server has: an open model at [Groq](https://groq.com) (`openai/gpt-oss-120b`, for photos `qwen/qwen3.8-27b`), or Claude (`claude-opus-5-6`). The app says which one, and a yes for one company is no yes for another.
-- It is **off** until someone who is 18 or older turns it on, after reading what is sent. Safe Corner, habits and the rest of the list are never sent.
+- It is **off** until someone who is 18 or older turns it on, after reading what is sent. That works in the settings, and with a switch right at “Make it tiny”. Whoever signs up with an age under 18 never sees it: not on any screen, not in the settings, not in the tour. Safe Corner, habits and the rest of the list are never sent.
 - You can write in your own language, or mix two. The answer comes back the same way. The app itself is in English.
 - It helps to begin. It is told never to do the homework.
 - Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
@@ -51,7 +51,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 
 ## An account, if you want one
 
-- A name and a password, no email. The page comes once, after the first one, and “Continue without an account” is always there. While you type the password, Biscuit covers his eyes.
+- A name, an age and a password, no email. The age is there for one thing: under 18, the app has no AI. The page comes once, after the first one, and “Continue without an account” is always there. While you type the password, Biscuit covers his eyes.
 - Everything still happens on the device first, so the app is as quick as before and works offline. A moment later it is saved. When two devices changed something at the same time, both are put together: a deleted task does not come back, and no bone gets lost.
 - What is on the device before you sign up or log in comes along. The Safe Corner does not: it is never sent.
 - The database holds no password, only what scrypt makes of it, and no secret of a session, only its fingerprint. Tasks are saved as readable text, so whoever runs the site could read them. Guessing passwords stops after a few tries.

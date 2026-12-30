@@ -204,6 +204,53 @@ test('nobody has to wait: starting while the AI still thinks keeps the step on t
   expect((await saved(page)).tasks[0].steps).toEqual(['Open the book', 'Read a page'])
 })
 
+for (const before of ['new', 'off'] as const)
+  test(`“Make it tiny” offers the AI on the spot, with a switch (${before})`, async ({ page }) => {
+    let sent = 0
+    page.on('request', (r) => r.method() === 'POST' && r.url().includes('/api/') && sent++)
+    await real(page, 'tools', (s) => ({ ...s, ai: before, tasks: [ONE] }))
+    await page.locator('.tile', { hasText: 'Make it tiny' }).click()
+    const step = page.getByRole('heading', { level: 2 })
+    const help = page.getByRole('switch', { name: /Help from an AI/ })
+    await expect(step).toHaveText('Sit down where you would do it')
+    await expect(help).toHaveAttribute('aria-checked', 'false')
+    // First it is said what is sent. A look at that changes nothing.
+    await help.click()
+    const ask = page.getByRole('dialog', { name: 'Shall Claude help?' })
+    await expect(ask).toContainText('sent to Anthropic')
+    await page.keyboard.press('Escape')
+    await expect(ask).toHaveCount(0)
+    await expect(help).toHaveAttribute('aria-checked', 'false')
+    expect([(await saved(page)).ai, sent]).toEqual([before, 0])
+    // Turned on, it helps at once, and nobody was sent to another page.
+    await help.click()
+    await ask.getByRole('button', { name: 'I’m 18 or older, turn it on' }).click()
+    await expect(step).toHaveText('Put the book on the desk')
+    await expect(help).toHaveAttribute('aria-checked', 'true')
+    await expect(help).toContainText('From Claude, an AI. It can be wrong.')
+    await expect(page).toHaveURL(/#\/start\/a~tiny$/)
+    expect([(await saved(page)).ai, sent]).toEqual(['on', 1])
+    // And off again, right there.
+    await breath(page)
+    await help.click()
+    await expect(help).toHaveAttribute('aria-checked', 'false')
+    await expect(step).toHaveText('Sit down where you would do it')
+    expect((await saved(page)).ai).toBe('off')
+  })
+
+test('whoever has the AI already, or no way to reach it, sees no switch at “Make it tiny”', async ({ page }) => {
+  await real(page, 'start/a~tiny', (s) => on({ ...s, tasks: [ONE] }))
+  await button(page, 'Smaller, please').click()
+  await expect(page.getByText('From Claude, an AI. It can be wrong.')).toBeVisible()
+  await expect(page.getByRole('switch')).toHaveCount(0)
+  await page.route('**/api/biscuit', (r) => r.fulfill({ status: 500, body: '' }))
+  await page.evaluate(() => localStorage.setItem('nudgeling2', JSON.stringify({ ...JSON.parse(localStorage.getItem('nudgeling2')!), ai: 'new' })))
+  await page.reload()
+  await expect(button(page, 'Smaller, please')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('switch')).toHaveCount(0)
+})
+
 test('it can be turned off again in the settings', async ({ page }) => {
   await real(page, 'settings', on)
   const help = page.getByRole('switch', { name: /Help from an AI/ })
