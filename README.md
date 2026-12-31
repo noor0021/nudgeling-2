@@ -10,6 +10,8 @@
 
 **Presentation:** [slides (PDF)](docs/Nudgeling-deck.pdf)
 
+**Tester feedback videos:** [video 1](https://drive.google.com/file/d/1sltAGg1LXhztv3qKzt6QSib06NJ8pYbH/view) · [video 2](https://drive.google.com/file/d/1x-d1LlplZv9OBjawmo9-A75d7NQmbsbE/view) · [video 3](https://drive.google.com/file/d/1Kj5N0aUYHU6gl4BE7uxzvgNHDMXWx1Hm/view)
+
 <p align="center"><img src="docs/biscuit.gif" alt="Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting"></p>
 
 You know what to do. You even want to do it. And still you can’t begin. That happens to everybody sometimes, and with ADHD more often: putting off the start is one of the six questions of the [ASRS, a screener for adult ADHD](https://nyulangone.org/files/adhd-screener.pdf).
