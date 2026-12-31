@@ -191,3 +191,17 @@ test('the keys, the words for the AI and the database stay on the server', () =>
   const text = readFileSync(`dist${script}`, 'utf8')
   for (const secret of ['a-key-for-tests', 'ANTHROPIC', 'GROQ', 'You help inside Nudgeling', 'claude-opus', 'gpt-oss', 'DATABASE_URL', 'postgres', 'scrypt', 'select ']) expect(text).not.toContain(secret)
 })
+
+test('the slides come as a PDF, and are not kept on the device', async ({ request }) => {
+  const deck = await request.get('/Nudgeling-deck.pdf')
+  expect(deck.headers()['content-type']).toContain('application/pdf')
+  expect(await deck.body()).toEqual(readFileSync('docs/Nudgeling-deck.pdf'))
+  expect(await (await request.get('/sw.js')).text()).not.toContain('Nudgeling-deck')
+})
+
+test('@chrome without a connection the slides are not there, and the app does not open in their place', async ({ page, context }) => {
+  await page.goto('/')
+  await movedIn(page)
+  await context.setOffline(true)
+  await expect(page.goto('/Nudgeling-deck.pdf')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/)
+})

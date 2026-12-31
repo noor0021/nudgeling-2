@@ -11,10 +11,10 @@
 <h1 align="center">📽️ Our presentation</h1>
 
 <p align="center">
-  <a href="docs/Nudgeling-deck.pdf"><img src="docs/deck-cover.png" width="100%" alt="The first slide of the Nudgeling presentation. Click to open all 11 slides"></a>
+  <a href="https://nudgeling-2.vercel.app/Nudgeling-deck.pdf"><img src="docs/deck-cover.png" width="100%" alt="The first slide of the Nudgeling presentation. Click to open all 11 slides"></a>
 </p>
 
-<h3 align="center"><a href="docs/Nudgeling-deck.pdf">👉 Click here to open all 11 slides (PDF)</a></h3>
+<h3 align="center"><a href="https://nudgeling-2.vercel.app/Nudgeling-deck.pdf">👉 Click here to open all 11 slides (PDF)</a></h3>
 
 ## Team OOPS
 

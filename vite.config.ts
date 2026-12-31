@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -61,7 +61,7 @@ const finish = (): Plugin => {
     },
     closeBundle() {
       const files = readdirSync(out, { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile() && !['sw.js', 'share.png'].includes(f.name))
+        .filter((f) => f.isFile() && !['sw.js', 'share.png', 'Nudgeling-deck.pdf'].includes(f.name))
         .map((f) => join(f.parentPath, f.name))
         .sort()
       const print = createHash('sha256')
@@ -69,6 +69,8 @@ const finish = (): Plugin => {
       const list = files.map((f) => `/${relative(out, f).split(sep).join('/')}`).map((f) => (f === '/index.html' ? '/' : f))
       const worker = readFileSync('frontend/src/offline.js', 'utf8').replace("'VERSION'", `'biscuit-${print.digest('hex').slice(0, 12)}'`).replace("['FILES']", JSON.stringify(list))
       writeFileSync(join(out, 'sw.js'), worker)
+      // GitHub shows a PDF as pictures, without its links. From here the browser opens it, and they work.
+      copyFileSync('docs/Nudgeling-deck.pdf', join(out, 'Nudgeling-deck.pdf'))
     },
   }
 }
