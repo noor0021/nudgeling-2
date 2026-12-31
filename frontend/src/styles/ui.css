@@ -357,5 +357,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 [data-light='night'] :is(.screen, .brand, .menu, .arrow) { color: #fffdf8 }
 [data-light='night'] { --paper: #fbf7f1 }
 @media (hover: hover) and (pointer: fine) {
-  [data-light='night'] :is(.back, .head-action, .btn-text, .resting, .menu, .arrow button):hover { background: rgb(255 253 248 / .14) }
+  [data-light='night'] :is(.back, .head-action, .menu, .arrow button):hover { background: rgb(255 253 248 / .14) }
+  /* these lie on the hills, and snow in the moonlight is light: the words only stand out from something darker */
+  [data-light='night'] :is(.btn-text, .resting):hover { background: rgb(15 17 48 / .24) }
 }
