@@ -3,7 +3,7 @@ import { WINTER } from '../../frontend/src/app/state.ts'
 import { demo, expect, saved, test, title } from './app.ts'
 import { at, calm, edges, faint, hold, MOMENTS, SCREENS, to } from './eyes.ts'
 
-/** The winter world: snow, a tree with gifts, and warm things for Biscuit. For now it is what somebody new sees (WINTER in state.ts). */
+/** The winter world: snow, a tree with gifts, and warm things for Biscuit. Off until somebody wants it (WINTER in state.ts). */
 const DEMO = 'nudgeling2.demo'
 const side = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
 const snow = (page: Page) => side(page).getByRole('switch', { name: /Winter world/ })
@@ -22,7 +22,7 @@ const look = (page: Page) =>
 const OFF = { winter: false, snow: 0, tree: 0, petals: 1, warm: 0 }
 const ON = { winter: true, snow: 2, tree: 3, petals: 0, warm: 3 }
 
-test('somebody new comes into the snow, and what they choose stays', async ({ page }) => {
+test('somebody new comes into the world of everybody, and what they choose stays', async ({ page }) => {
   await page.goto('/?demo#/tools')
   await expect(title(page)).toHaveText('Toolbox')
   expect(await look(page)).toMatchObject({ winter: WINTER })

@@ -120,8 +120,8 @@ export const task = (title: string, more: Partial<Task> = {}): Task => ({
 })
 export const habit = (name: string, more: Partial<Habit> = {}): Habit => ({ id: newId(), name, done: null, times: 0, fine: false, ...more })
 
-/** What everybody sees who has not chosen. For now it is winter. `false` brings the green meadow back for all of them. */
-export const WINTER = true
+/** What everybody sees who has not chosen: the green meadow. `true` is the snow for all of them. */
+export const WINTER = false
 export const isWinter = (s: Pick<State, 'winter'>) => s.winter ?? WINTER
 
 export const fresh = (today: string): State => ({
