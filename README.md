@@ -104,9 +104,19 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 
 | Tool | For what |
 |---|---|
+| [DeepSeek](https://www.deepseek.com) | Research |
+| [Stitch](https://stitch.withgoogle.com) by Google | The design of the screens |
+| [Claude](https://claude.ai) by Anthropic, the chat | To refine the idea and the design |
 | [Claude Code](https://claude.com/claude-code) by Anthropic | To build it. It wrote most of the code, the tests and the drawings (they are code too), step by step with us. What to build, what to change and what to leave out were our decisions |
 | `openai/gpt-oss-120b` and `qwen/qwen3.8-27b` at [Groq](https://groq.com) | Inside the app, for the three places above, and only for those who switch it on |
 | `claude-opus-5-6` by Anthropic | The same three places, if a server has a key for Claude and none for Groq |
+
+## Team OOPS
+
+| Who | What they did |
+|---|---|
+| **Jassnoor Singh** | Idea and concept, building the app, testing, the pitch and the demo video |
+| **Mansi Chokker** | Idea and concept, design |
 
 ## An account, if you want one
 
