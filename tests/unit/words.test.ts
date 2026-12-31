@@ -123,6 +123,19 @@ test('saved data is checked field by field', () => {
   assert.deepEqual(Object.keys(odd.days), ['2026-12-28'])
 })
 
+test('a pile has one to ten books, and a line about where somebody was is short', () => {
+  const today = '2026-12-29'
+  const books = (looks: unknown) => clean({ tasks: [{ id: 'a', title: 'x', looks }] }, today).tasks[0].looks
+  assert.deepEqual([1, 10, 0, 11, 2.5, '7', null, undefined].map(books), [1, 10, null, null, null, null, null, null])
+  assert.equal(clean({ tasks: [{ id: 'a', title: 'x', spot: ` ${'y'.repeat(99)}` }] }, today).tasks[0].spot.length, 79)
+  assert.equal(clean({ tasks: [{ id: 'a', title: 'x', spot: 5 }] }, today).tasks[0].spot, '')
+  const good = { id: 's', task: 'a', title: 'x', day: today, looked: 8, now: 3 }
+  assert.deepEqual(clean({ sizes: [good, { ...good, now: 0 }, { ...good, looked: 'many' }, { ...good, day: 'soon' }, { ...good, title: ' ' }, { ...good, id: 4 }, null] }, today).sizes, [good])
+  // A start from before there was a pile goes on.
+  const start = { task: 'a', step: 'go', day: today, over: false, bone: true, why: null }
+  assert.deepEqual(clean({ tasks: [{ id: 'a', title: 'x' }], start }, today).start, { ...start, looked: null, size: null })
+})
+
 test('odd settings fall back to what everyone starts with', () => {
   const today = '2026-12-29'
   const { hints, moves, large, sky, asks, round, tells, away } = clean({ hints: 'no', moves: 0, large: 'yes', sky: 'rain', asks: null, round: 26.5, tells: 1, away: ['pick', 'safe', 7, 'music', 'pick'] }, today)

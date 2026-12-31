@@ -27,7 +27,7 @@ const PARTS: { scene: SceneId; title: string; sub?: string; says: string; button
   { scene: 'pile', title: 'Too big to start?', says: 'That’s a lot. Shall I give it a nudge?', button: 'Make it tiny' },
   { scene: 'step', title: 'Just 2 minutes', says: 'Only this one thing. The rest can wait.', button: 'Start and fetch a bone' },
   { scene: 'step', title: 'You started', says: 'A bone for starting, not for finishing.', button: 'And if I stop?' },
-  { scene: 'nights', title: 'Then you stop', sub: 'That’s fine. Days go by.', says: 'Good to see you! Your bone is still here.', button: 'Show me around' },
+  { scene: 'nights', title: 'Then you stop', sub: 'That’s fine. Days go by.', says: 'Good to see you! I kept your bone and your place.', button: 'Show me around' },
   { scene: 'hello', title: 'What are you putting off?', says: 'Just one thing. You only have to begin it.', button: 'Make it tiny' },
 ]
 const [PILE, STEP, BONE, NIGHTS, YOURS] = [1, 2, 3, 4, 5]

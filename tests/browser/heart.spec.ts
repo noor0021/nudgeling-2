@@ -1,4 +1,4 @@
-import { breath, button, demo, expect, inTour, play, PLAY, real, saved, silent, test, title, today, twice } from './app.ts'
+import { breath, button, demo, expect, inTour, play, PLAY, real, saved, silent, stopHere, test, title, today, twice } from './app.ts'
 
 test('a double tap on the first page and in the introduction is still one tap', async ({ page }) => {
   await silent(page)
@@ -94,7 +94,7 @@ test('a new student is through the first start within a minute', async ({ page }
   await breath(page)
   await button(page, 'Did it').click()
   await expect(title(page)).toHaveText('You started')
-  await button(page, 'Stop here').click()
+  await stopHere(page, 'Stop here')
   await expect(title(page)).toHaveText('How’s your energy today?')
   await button(page, /Okay/).click()
   await expect(title(page)).toHaveText('One bone today')
@@ -136,7 +136,7 @@ test('Biscuit plays how it works: a pile, one nudge, a tiny step, a bone, and da
   await expect(dog).toHaveAttribute('data-mood', 'asleep')
   // Two nights go by, and then it is the same light as before.
   for (const light of ['night', 'day', 'night', 'day']) await expect(page.locator('html')).toHaveAttribute('data-light', light)
-  await expect(says).toContainText('Your bone is still here.')
+  await expect(says).toContainText('I kept your bone and your place.')
   await expect(dog).toHaveAttribute('data-bone')
   await expect(dog).toHaveAttribute('data-pose', 'sit')
 
@@ -235,7 +235,7 @@ test('two minutes stay two minutes after a refresh, and end by themselves', asyn
   await expect(page.getByRole('timer')).toContainText('1:2')
   await page.clock.runFor(92_000)
   await expect(title(page)).toHaveText('You started')
-  await button(page, 'Stop here').click()
+  await stopHere(page, 'Stop here')
   await expect(title(page)).toHaveText('Three bones today')
 })
 
@@ -243,7 +243,7 @@ test('stopping early is fine, and the bone stays', async ({ page }) => {
   await demo(page)
   await page.locator('.task-main').nth(1).click()
   await button(page, 'Start and fetch a bone').click()
-  await button(page, 'Stop here, that’s fine').click()
+  await stopHere(page)
   await expect(page.getByText('Your bone stays. That was a real start.')).toBeVisible()
   await page.getByRole('link', { name: 'Bones' }).click()
   await expect(page.locator('.box-count')).toContainText('8 of 12 bones')

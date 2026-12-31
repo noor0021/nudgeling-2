@@ -20,7 +20,11 @@ export function forWhen(by: string | null, today: string): string | null {
   return n === 0 ? 'For today' : n === 1 ? 'For tomorrow' : n < 7 ? `For ${weekday(by)}` : `For ${new Date(`${by}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}`
 }
 
-const under = (x: Task, today: string) => [x.note, x.moment, forWhen(x.by, today)].filter(Boolean).join(', ')
+/** What they wrote when they stopped takes the place of the note. When it is for stays. */
+const under = (x: Task, today: string) => {
+  const when = [x.moment, forWhen(x.by, today)].filter(Boolean).join(', ')
+  return x.spot ? [when, `You were here: ${x.spot}`].filter(Boolean).join('. ') : [x.note, when].filter(Boolean).join(', ')
+}
 
 function words(s: State, t: number, list: Task[], left: number): { title: string; sub: string } {
   if (list.length === 0) return { title: 'A clear day', sub: 'Add one small thing, or just rest.' }
@@ -127,7 +131,7 @@ function Row({ x, today, boned, onTick }: { x: Task; today: string; boned: boole
   const li = useRef<HTMLLIElement>(null)
   useMoves(li)
   return (
-    <li ref={li} className="task card" data-done={done || undefined}>
+    <li ref={li} className="task card" data-done={done || undefined} data-kept={x.spot && !done ? '' : undefined}>
       <button type="button" role="checkbox" aria-checked={done} className="tick" aria-label={`${x.title}: done`} onClick={onTick}>
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           <circle cx="22" cy="22" r="21" />

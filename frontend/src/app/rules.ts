@@ -1,6 +1,6 @@
 import { dayOf, daysBetween } from './time.ts'
 import { suggest } from './steps.ts'
-import { LONGEST, SHORTEST, LIMITS, habit, newId, task, type DayLog, type Habit, type Level, type Start, type State, type Task, type Thought, type Timer, type TimerKind } from './state.ts'
+import { BOOKS, LONGEST, SHORTEST, LIMITS, habit, newId, task, type DayLog, type Habit, type Level, type Start, type State, type Task, type Thought, type Timer, type TimerKind } from './state.ts'
 import type { Why } from './stuck.ts'
 import type { Seat } from './together.ts'
 import type { ToolId } from './tools.ts'
@@ -73,6 +73,9 @@ export function todayList(s: State, t: number): { list: Task[]; resting: Task[] 
 
 export const findTask = (s: State, id: string | undefined | null) => s.tasks.find((x) => x.id === id) ?? null
 export const firstOpen = (s: State, t: number) => todayList(s, t).list.find((x) => !isDone(x, dayOf(t))) ?? null
+
+/** The place Biscuit kept, for whoever comes back after some days: the first open task that has one. */
+export const firstKept = (s: State, t: number) => todayList(s, t).list.find((x) => x.spot && !isDone(x, dayOf(t))) ?? s.tasks.find((x) => x.spot && x.done === null) ?? null
 
 /** The step to show: the one saved, or one that fits the words. */
 export const stepOf = (x: Task) => x.steps[x.at] ?? suggest(x.title)[0]
@@ -153,9 +156,9 @@ export function begin(s: State, t: number, id: string, step: string, why: Why | 
   if (!x) return s
   const today = dayOf(t)
   const first = !hasBone(s, t, id)
-  const start: Start = { task: id, step, day: today, over: false, bone: first, why }
+  const start: Start = { task: id, step, day: today, over: false, bone: first, why, looked: x.looks, size: null }
   const next: State = {
-    ...s,
+    ...change(s, id, (y) => ({ ...y, looks: null })),
     met: true,
     start,
     timer: runningTimer('start', 2, t),
@@ -201,6 +204,54 @@ export function stopHere(s: State): State {
 }
 
 const endStart = (s: State): State => ({ ...s, start: null, timer: s.timer?.kind === 'start' ? null : s.timer })
+
+/** "Where were you?" One line for the next time. An empty one takes it away. */
+export const keepPlace = (s: State, id: string, words: string): State => change(s, id, (x) => ({ ...x, spot: words.replace(/\s+/g, ' ').trim().slice(0, LIMITS.spot) }))
+
+/* ---------- how big it looks ---------- */
+
+/** From so many books on something looks big. */
+const BIG = 5
+const pile = (n: number) => Math.min(BOOKS, Math.max(1, Math.round(n)))
+
+/** How big it looks before the start, in books. */
+export const looksLike = (s: State, id: string, n: number): State => change(s, id, (x) => ({ ...x, looks: pile(n) }))
+
+/** The bigger it looks, the smaller the first step: so many sizes below the task's own. */
+export const smallerBy = (looks: number | null) => (looks === null || looks < BIG ? 0 : Math.ceil((looks - BIG + 1) / 2))
+
+/** The same question after the first step. The answer can change, but one start is written down once. */
+export function looksNow(s: State, n: number): State {
+  const st = s.start
+  const x = findTask(s, st?.task)
+  if (!st?.looked || !x) return s
+  const now = pile(n)
+  if (st.size && s.sizes.some((y) => y.id === st.size)) return { ...s, sizes: s.sizes.map((y) => (y.id === st.size ? { ...y, now } : y)) }
+  const id = newId()
+  return { ...s, start: { ...st, size: id }, sizes: [{ id, task: x.id, title: x.title, day: st.day, looked: st.looked, now }, ...s.sizes].slice(0, LIMITS.sizes) }
+}
+
+/** What was answered after the first step of this start, if it was. */
+export const sizeNow = (s: State) => s.sizes.find((x) => x.id === s.start?.size)?.now ?? null
+
+/**
+ * What became of things that looked this big, once they were begun. Only what this person said
+ * themselves, the last five of them, and all of those: if starting did not make them clearly
+ * smaller, Biscuit promises nothing.
+ */
+export function shrank(s: State, id: string, looks: number | null): { times: number; from: number; to: number; about: boolean; own: boolean } | null {
+  if (looks === null || looks < BIG) return null
+  const like = s.sizes.filter((x) => x.looked >= looks - 2).slice(0, 5)
+  const own = like.find((x) => x.task === id)
+  if (own && own.now <= looks - 2) return { times: 1, from: own.looked, to: own.now, about: false, own: true }
+  if (!like.length) return null
+  const mean = like.reduce((n, x) => n + x.now, 0) / like.length
+  return mean <= looks - 2 ? { times: like.length, from: looks, to: pile(mean), about: like.some((x) => x.now !== pile(mean)), own: false } : null
+}
+
+/** How Biscuit says it: their numbers, and nothing else. */
+export const remembers = ({ times, from, to, about, own }: NonNullable<ReturnType<typeof shrank>>) =>
+  own ? `This one shrank from ${from} to ${to} last time.` : `The last ${times === 1 ? 'one' : times} like this shrank to ${about ? 'about ' : ''}${to}.`
 
 /* ---------- timers ---------- */
 
@@ -297,6 +348,9 @@ export function week(s: State, t: number): { starts: number; done: number; minut
   const sum = (k: 'starts' | 'done' | 'minutes') => days.reduce((n, d) => n + d.log[k], 0)
   return { starts: sum('starts'), done: sum('done'), minutes: sum('minutes'), days }
 }
+
+/** The last piles of these seven days, the newest first. */
+export const lately = (s: State, t: number) => s.sizes.filter((x) => daysBetween(x.day, dayOf(t)) >= 0 && daysBetween(x.day, dayOf(t)) < 7).slice(0, 5)
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 export const inWords = (n: number) => WORDS[n] ?? String(n)

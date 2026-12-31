@@ -35,6 +35,8 @@ export type Scene = {
   props?: Prop[]
   /** the foot of the pile in the introduction, and how far it reaches to his side */
   pile?: { x: number; y: number; half: number }
+  /** the foot of the books that somebody piles up themselves (ui/Books.tsx) */
+  books?: { x: number; y: number }
   /** a screen to concentrate or to feel safe on: no butterfly and no petals here, and only a little snow */
   calm?: true
   /** in the winter world, on phones and tablets: where the tree stands. Without this there is no room for it. */
@@ -69,7 +71,7 @@ export const SCENES: Record<SceneId, Scene> = {
   energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196, 138], room: 378, most: 1.3, props: ['bones'], tree: -126, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   today: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, says: 'left', roomy: { from: 168, room: 262, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.15 }, says: 'left', aside: 90, tree: -132 }, tree: -40, wide: { ground: 0.78, at: 0.55, k: 0.92, sun: [0.9, 0.16] } },
   done: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, props: ['bones'], roomy: { from: 150, room: 262, most: 1.16, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.25 }, cast: 70, tree: [-134, 'near'] }, tree: -40, wide: { ground: 0.76, at: 0.5, k: 1.08, sun: [0.9, 0.16] } },
-  start: { calm: true, sky: SKY.cream, land: GRASS, hills: [-154, -88], dog: { x: -45, y: -117, k: 1.1 }, sun: null, room: 280, most: 1.25, props: ['fetch'], tree: 150, wide: { ground: 0.72, at: 0.42, k: 1.06, sun: [0.88, 0.24] } },
+  start: { calm: true, sky: SKY.cream, land: GRASS, hills: [-154, -88], dog: { x: -45, y: -117, k: 1.1 }, sun: null, room: 280, most: 1.25, props: ['fetch'], books: { x: 132, y: -92 }, tree: 150, wide: { ground: 0.72, at: 0.42, k: 1.06, sun: [0.88, 0.24] } },
   bones: { sky: SKY.linen, land: GRASS, hills: [-84, -14], dog: { x: -65, y: -8, k: 0.72 }, sun: null, room: 147, most: 1.08, props: ['kennel'], says: 'above', wide: { ground: 0.76, at: 0.34, k: 0.85, sun: [0.84, 0.15], tree: [0.405, 0.92] } },
   safe: { calm: true, sky: SKY.safe, land: DUSK, hills: [-130, -50], dog: { x: 0, y: -54, k: 0.8 }, sun: [70, 84, 44], room: 168, most: 1.2, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.85, 0.2] } },
   tools: { sky: SKY.linen, land: [GRASS[0], GRASS[0]], hills: [-60, null], dog: { x: 0, y: -11, k: 0.6 }, sun: null, room: 92, says: 'below', wide: { ground: 0.82, at: 0.56, k: 0.92, sun: [0.91, 0.18] } },

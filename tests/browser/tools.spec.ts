@@ -1,4 +1,4 @@
-import { breath, button, demo, expect, real, saved, test, title, twice } from './app.ts'
+import { breath, button, demo, expect, real, saved, stopHere, test, title, twice } from './app.ts'
 
 const DEMO = 'nudgeling2.demo'
 
@@ -190,7 +190,7 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await page.locator('.task-main').first().click()
   await button(page, 'Start and fetch a bone').click()
   await breath(page)
-  await button(page, 'Stop here, that’s fine').click()
+  await stopHere(page)
   await page.getByRole('link', { name: 'Bones' }).click()
   await expect(page.locator('.box-count')).toContainText('0 of 12 bones')
   await expect(page.getByText('1 full kennel')).toBeVisible()

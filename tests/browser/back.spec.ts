@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { breath, button, demo, expect, inTour, real, saved, test, title, twice } from './app.ts'
+import { breath, button, demo, expect, inTour, real, saved, stopHere, test, title, twice } from './app.ts'
 
 /* The way back: an arrow on every page that has a last page. */
 
@@ -73,7 +73,7 @@ test('a task that was only paused is still there', async ({ page }) => {
   await page.locator('.task-main').first().click()
   await button(page, 'Start and fetch a bone').click()
   await breath(page)
-  await button(page, 'Stop here, that’s fine').click()
+  await stopHere(page)
   await at(page, 'Three bones today')
   await breath(page)
   await arrow(page).click()

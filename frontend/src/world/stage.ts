@@ -97,6 +97,23 @@ export function setMouth(m: Mouth | null) {
 }
 export const useMouth = () => useSyncExternalStore(listen, () => mouth)
 
+/* ---------- the books somebody piles up themselves ---------- */
+
+/**
+ * Where they stand: the middle of the lowest one, how large they are drawn, and how high the free space over
+ * it is. `from` is where Biscuit ends. Between him and the pile there is room for a few words, `over` its foot.
+ * Counted like `Mouth`.
+ */
+export type Stand = { x: number; y: number; k: number; high: number; from: number; over: number; fixed: boolean; /** how long the way there takes */ ms: number }
+let stand: Stand | null = null
+export function setStand(s: Stand | null) {
+  if (s && stand && s.fixed === stand.fixed && Math.abs(s.x - stand.x) + Math.abs(s.y - stand.y) + Math.abs(s.from - stand.from) + Math.abs(s.over - stand.over) + Math.abs(s.high - stand.high) + 100 * Math.abs(s.k - stand.k) < 0.5) return
+  if (s === stand) return
+  stand = s
+  for (const f of hearing) f()
+}
+export const useStand = () => useSyncExternalStore(listen, () => stand)
+
 /** While he explains something, he may step aside for his bubble. */
 export function setTelling(on: boolean) {
   if (telling === on) return

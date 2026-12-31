@@ -10,7 +10,7 @@ import { SPEED, stepFor, trot, whereNow, type Gait, type Spot } from './gait.ts'
 import { Props } from './Props.tsx'
 import { Pile } from './Pile.tsx'
 import { PAIR, SCENES, type Scene } from './scenes.ts'
-import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, useGuide, useLook, useTelling, wide, type Act, type Mouth, type Side } from './stage.ts'
+import { biscuit, castAs, getLook, isTelling, nowHere, setMouth, setStand, useGuide, useLook, useTelling, wide, type Act, type Mouth, type Side, type Stand } from './stage.ts'
 import { boop } from './boop.ts'
 import { Butterfly, Drift, Fore, Plants, crest, type Air } from './Life.tsx'
 import { Fireworks, Snow, TREE, Tree } from './Winter.tsx'
@@ -23,12 +23,20 @@ const HILL = 'M0 0C90-52 170-32 240-8C310 16 350-12 390-34V3200H0Z'
 const FAR = 'M0 24C150-30 320-44 520-6C700 28 820 40 980 4C1130-30 1290-52 1430-30C1510-18 1560-4 1600 8V3200H0Z'
 const NEAR = 'M0 10C210 46 420 40 640 6C830-24 1010-34 1200-14C1370 4 1490 26 1600 14V3200H0Z'
 
-type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** the foot of the tree in winter, and its size */ tree: (Spot & { k: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
+type Plan = { scale: number; sun: (Spot & { on: boolean }) | null; far: number; near: number; anchor: Spot; dog: Spot | null; friend: Spot | null; size: number; wide: boolean; mouth: Mouth | null; /** the foot of the pile, and how high it may be */ pile: (Spot & { high: number }) | null; /** where somebody piles up books */ books: Stand | null; /** the foot of the tree in winter, and its size */ tree: (Spot & { k: number }) | null; /** which way of standing here this is */ way: string; /** from here down the sky is free of words */ sky: number }
 
 const DRAWN = 160
 
 /** His mouth is 79 above his feet on his drawing. */
 const mouthOf = (dog: Spot, size: number, side: Side, fixed: boolean, from: number, to: number): Mouth => ({ x: dog.x, y: dog.y - (79 * size) / DRAWN, k: size / DRAWN, side, fixed, from, to })
+
+/** Ten books are 220 high and 124 wide, and the grip sits on top of them. They stay below the last words (`roof`) and inside the window (`edge`). */
+function standing(foot: Spot, scale: number, roof: number, edge: number, from: number, fixed: boolean): Stand {
+  const high = foot.y - roof
+  const k = clamp(0.22, Math.min(0.86 * scale, (high - 26) / 220), 2.3)
+  // The bone lies between him and them. The words are above it.
+  return { x: Math.min(foot.x, edge - 66 * k), y: foot.y, k, high, from, over: 68 * scale, fixed, ms: 0 }
+}
 
 /** A part of the screen that is open now. The one that is leaving is only a picture. */
 const part = (q: string) => {
@@ -64,6 +72,8 @@ function measure(): Plan {
     const beside = at.x - (46 * size) / DRAWN - 10 - (left + 20) >= 236
     const pile = scene.pile && { x: anchor.x + scene.pile.x * spread, y: anchor.y + scene.pile.y * spread }
     const near = ground - 22 * scale
+    // In the tour he talks above it, so there the books stay below his words.
+    const roof = card ? ground - (126 * size) / DRAWN + 10 : H > 500 ? Math.max(76, H * 0.12) : 40
     // The tree stands on the front hill, a few steps behind him.
     const [place, times] = scene.wide.tree ?? [0.84, 1.14]
     const tree = { x: left + free * place, y: ground - 24 * scale, k: times * scale }
@@ -81,6 +91,7 @@ function measure(): Plan {
       mouth: mouthOf(at, size, beside ? 'left' : 'above', true, left + 20, pile ? pile.x - (scene.pile!.half + 8) * spread : W - 20),
       // It may grow out of the window: that is how big it feels.
       pile: pile ? { ...pile, high: pile.y / spread + 60 } : null,
+      books: scene.books ? standing({ x: anchor.x + scene.books.x * spread, y: anchor.y + scene.books.y * spread }, spread, roof, W - 14, at.x + (52 * size) / DRAWN, true) : null,
       tree,
       way: 'wide',
       sky: H * 0.2,
@@ -149,6 +160,8 @@ function measure(): Plan {
     size,
     mouth: dog && mouthOf(dog, size, roomy?.says ?? scene.says ?? 'above', false, 0, pile ? pile.x - (scene.pile!.half + 7) * scale : W),
     pile: pile ? { ...pile, high: (pile.y - sky) / scale } : null,
+    // On a short phone the lower edge of the free space comes before the place where they would stand.
+    books: scene.books && dog ? standing({ x: anchor.x + (scene.books.x * column) / 390, y: Math.min(base + scene.books.y * scale, box.bottom - 5) }, scale, all.top + 4, W - 8, dog.x + 52 * k, false) : null,
     tree: lot !== undefined && grown > 0.4 ? { ...foot, k: grown } : null,
     way: `${roomy ? 'middle' : 'corner'}${aside}`,
     sky,
@@ -261,6 +274,7 @@ export function World() {
     scrolled.current = 0
     plan.current = p
     setMouth(p.mouth)
+    setStand(p.books && { ...p.books, ms: quiet ? 0 : ms })
 
     const glide = (el: HTMLElement | null, to: Spot, time: number, easing: string) => {
       if (!el) return null

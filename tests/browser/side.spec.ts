@@ -10,7 +10,7 @@ const open = async (page: Page) => {
   await menu(page).click()
   await expect(side(page)).toBeVisible()
 }
-const ONE = { id: 'a', title: 'Read a page', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
+const ONE = { id: 'a', title: 'Read a page', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false, looks: null, spot: '' }
 
 test('it opens over the screen and closes in every way, and the screen stays', async ({ page, browserName }) => {
   await demo(page, 'bones')

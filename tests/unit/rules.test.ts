@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as r from '../../frontend/src/app/rules.ts'
-import { fresh, sample, task, type State } from '../../frontend/src/app/state.ts'
+import { clean, fresh, sample, task, type State } from '../../frontend/src/app/state.ts'
 import { dayOf, daysBetween, plusDays } from '../../frontend/src/app/time.ts'
 
 const T = new Date('2026-12-29T10:00:00').getTime()
@@ -100,6 +100,87 @@ test('stopping after the step begins with the next one another time', () => {
   assert.equal(r.findTask(s, id)?.at, 1)
   s = r.stopHere(r.begin(s, T, id, 'x'))
   assert.equal(r.findTask(s, id)?.at, 1, 'stopping early stays')
+})
+
+test('how big it looks is asked before each start, and again after it', () => {
+  let s = day()
+  const { id } = s.tasks[3]
+  const known = s.sizes.length
+  s = r.looksLike(s, id, 8)
+  assert.equal(r.findTask(s, id)?.looks, 8)
+  s = r.begin(s, T, id, 'x')
+  assert.deepEqual([s.start?.looked, r.findTask(s, id)?.looks], [8, null], 'the next start asks anew')
+  s = r.looksNow(r.stepDone(s), 3)
+  assert.equal(r.sizeNow(s), 3)
+  assert.deepEqual({ ...s.sizes[0], id: '' }, { id: '', task: id, title: 'Start the history essay', day: TODAY, looked: 8, now: 3 })
+  // Another two minutes, and another answer: it is still the same start.
+  s = r.looksNow(r.stepDone(r.keepGoing(s, T)), 2)
+  assert.deepEqual([s.sizes.length, s.sizes[0].looked, s.sizes[0].now], [known + 1, 8, 2])
+  // A second start is a second answer.
+  s = r.looksNow(r.stepDone(r.begin(r.looksLike(r.stopHere(s), id, 5), T, id, 'x')), 4)
+  assert.deepEqual([s.sizes.length, s.sizes[0].looked, s.sizes[1].looked], [known + 2, 5, 8])
+})
+
+test('nobody has to say how big it looks: then nothing is asked after it, and nothing is written down', () => {
+  const s = day()
+  const over = r.stepDone(r.begin(s, T, s.tasks[0].id, 'x'))
+  assert.equal(over.start?.looked, null)
+  assert.equal(r.looksNow(over, 3), over)
+  assert.equal(r.sizeNow(over), null)
+  assert.equal(r.looksNow(s, 3), s, 'nor without a start')
+})
+
+test('a pile is never higher than ten books, and never gone', () => {
+  const s = day()
+  const { id } = s.tasks[0]
+  for (const [n, is] of [[0, 1], [-4, 1], [3.6, 4], [10, 10], [99, 10]]) assert.equal(r.findTask(r.looksLike(s, id, n), id)?.looks, is)
+  let many = s
+  for (let i = 0; i < 80; i++) many = r.looksNow(r.begin(r.looksLike(many, id, 9), T, id, 'x'), 1)
+  assert.equal(many.sizes.length, 60)
+  assert.equal(clean(JSON.parse(JSON.stringify(many)), TODAY).sizes.length, 60)
+})
+
+test('the bigger it looks, the smaller the first step', () => {
+  assert.deepEqual([null, 1, 4, 5, 6, 7, 8, 9, 10].map(r.smallerBy), [0, 0, 0, 1, 1, 2, 2, 3, 3])
+})
+
+test('Biscuit only says what this person told him, and promises nothing when starting did not help', () => {
+  const s = day()
+  const [read, reply] = s.tasks
+  const like = (...all: [looked: number, now: number][]) => ({ ...s, sizes: all.map(([looked, now], i) => ({ id: `${i}`, task: '', title: 'x', day: TODAY, looked, now })) })
+  assert.deepEqual(r.shrank(s, read.id, 8), { times: 1, from: 8, to: 3, about: false, own: true }, 'this very task comes first')
+  assert.deepEqual(r.shrank(s, reply.id, 9), { times: 3, from: 9, to: 3, about: true, own: false }, 'the ones that looked at least about as big')
+  assert.equal(r.shrank(s, read.id, 4), null, 'a small one needs no comfort')
+  assert.equal(r.shrank(s, read.id, null), null)
+  assert.equal(r.shrank({ ...s, sizes: [] }, read.id, 9), null, 'he does not know him yet')
+  assert.equal(r.shrank(like([8, 8], [9, 9]), 'a', 8), null, 'it stayed as big')
+  assert.equal(r.shrank(like([8, 2], [8, 10], [8, 9]), 'a', 8), null, 'the bad ones count as well')
+  assert.deepEqual(r.shrank(like([8, 3], [8, 4], [9, 3]), 'a', 8), { times: 3, from: 8, to: 3, about: true, own: false })
+  assert.equal(r.shrank(like([8, 1], [8, 1], [8, 1], [8, 1], [8, 1], [8, 9], [8, 9]), 'a', 8)?.times, 5, 'only the last five')
+  // He says it with their numbers, and "about" is only there when it is not exact.
+  assert.equal(r.remembers(r.shrank(s, read.id, 8)!), 'This one shrank from 8 to 3 last time.')
+  assert.equal(r.remembers(r.shrank(s, reply.id, 9)!), 'The last 3 like this shrank to about 3.')
+  assert.equal(r.remembers(r.shrank(like([8, 2]), 'a', 8)!), 'The last one like this shrank to 2.')
+})
+
+test('where somebody was is one short line on the task, and an empty one takes it away', () => {
+  let s = day()
+  const { id } = s.tasks[0]
+  s = r.keepPlace(r.stopHere(r.begin(s, T, id, 'x')), id, '  page 3,\n second   paragraph ')
+  assert.equal(r.findTask(s, id)?.spot, 'page 3, second paragraph')
+  assert.equal(r.findTask(r.begin(s, T, id, 'x'), id)?.spot, 'page 3, second paragraph', 'it is still there while they go on')
+  assert.equal(r.findTask(r.keepPlace(s, id, 'x'.repeat(200)), id)?.spot.length, 80)
+  assert.equal(r.findTask(r.keepPlace(s, id, '  '), id)?.spot, '')
+  // Days later nothing about it has changed.
+  const later = r.arrive(s, T + 6 * 24 * 60 * MIN)
+  assert.deepEqual([r.findTask(later, id)?.spot, later.back, later.bones], ['page 3, second paragraph', true, 8])
+  assert.equal(r.firstKept(later, T + 6 * 24 * 60 * MIN)?.id, id)
+  assert.equal(r.firstKept(day(), T), null)
+  // Also when it is not among the few for today, but never once it is done.
+  const last = s.tasks[6].id
+  assert.equal(r.firstKept(r.chooseEnergy(r.keepPlace(day(), day().tasks[6].id, 'x'), T, 'low'), T)?.spot ?? null, null, 'another day has other tasks')
+  assert.equal(r.firstKept(r.chooseEnergy(r.keepPlace(r.keepPlace(s, id, ''), last, 'the top drawer'), T, 'low'), T)?.id, last)
+  assert.equal(r.firstKept(r.tick(s, T, id), T), null)
 })
 
 test('ticking and unticking leaves no trace but the truth', () => {

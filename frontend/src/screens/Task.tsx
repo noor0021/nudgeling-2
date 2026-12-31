@@ -17,6 +17,7 @@ export function Task({ arg }: { arg: string | null }) {
   const [note, setNote] = useState(old?.note ?? '')
   const [step, setStep] = useState(old ? r.stepOf(old) : '')
   const [by, setBy] = useState<string | null>(old?.by ?? null)
+  const [spot, setSpot] = useState(old?.spot ?? '')
   const [asking, setAsking] = useState(false)
   // Two lines are enough to begin with. The rest waits behind a button.
   const [more, setMore] = useState(old !== null)
@@ -45,7 +46,7 @@ export function Task({ arg }: { arg: string | null }) {
       if (old) {
         const steps = [...old.steps]
         if (step.trim()) steps[old.at] = step.trim()
-        set((s) => r.editTask(s, old.id, { title, note, steps: step.trim() ? steps : [], by, fine: meant }))
+        set((s) => r.keepPlace(r.editTask(s, old.id, { title, note, steps: step.trim() ? steps : [], by, fine: meant }), old.id, spot))
         back('today')
       } else {
         const rest = suggest(title).slice(1)
@@ -54,7 +55,7 @@ export function Task({ arg }: { arg: string | null }) {
       }
     }
     if (fine) keep()
-    else careFirst(`${title}\n${note}\n${step}`, keep)
+    else careFirst(`${title}\n${note}\n${step}\n${spot}`, keep)
   }
   const remove = () => {
     if (!old) return
@@ -67,6 +68,7 @@ export function Task({ arg }: { arg: string | null }) {
     <Page scene="plain" nav={false} cards home="today" title={old ? 'Change it' : 'One small thing'} name={old ? 'Edit task' : 'Add a task'} sub={old ? 'Nothing here is set in stone.' : 'Only the first line is needed.'} biscuit={{ mood: title && !old ? 'listen' : 'happy' }} action={old && <button type="button" className="head-action" onClick={() => setAsking(true)}>Delete</button>}>
       <section className="form card">
         <Grow label="What is it?" value={title} onText={setTitle} onEnter={save} max={LIMITS.title} placeholder="Read 2 pages" field={field} enterKeyHint="done" />
+        {old?.spot && <Grow label="Where you were" value={spot} onText={setSpot} onEnter={save} max={LIMITS.spot} placeholder="Page 3, second paragraph" enterKeyHint="done" />}
         <Grow label="First tiny step" value={step} onText={setStep} onEnter={save} max={LIMITS.step} placeholder={idea || 'Biscuit finds one for you'} enterKeyHint="done" />
         {more ? (
           <>

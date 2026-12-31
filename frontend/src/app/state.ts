@@ -32,7 +32,16 @@ export type Task = {
   moment: string | null
   /** the person said the words in it mean something ordinary */
   fine: boolean
+  /** how big it looks to the person right now, in books (`BOOKS`). Every start asks again. */
+  looks: number | null
+  /** "Where were you?": their own line from when they stopped */
+  spot: string
 }
+
+/** The highest pile. */
+export const BOOKS = 10
+/** How big something looked before the first step, and once it was begun. */
+export type Size = { id: string; task: string; title: string; day: string; looked: number; now: number }
 
 export type Habit = { id: string; name: string; done: string | null; times: number; fine: boolean }
 export type Thought = { id: string; text: string }
@@ -47,8 +56,8 @@ export type Timer = {
   left: number | null
 }
 
-/** "Just 2 minutes" in progress. */
-export type Start = { task: string; step: string; day: string; over: boolean; bone: boolean; why: Why | null }
+/** "Just 2 minutes" in progress. `looked`: how big it looked just before. `size`: what was written down about that. */
+export type Start = { task: string; step: string; day: string; over: boolean; bone: boolean; why: Why | null; looked: number | null; size: string | null }
 
 export type DayLog = { starts: number; done: number; minutes: number; things: string[] }
 
@@ -71,6 +80,8 @@ export type State = {
   seat: Seat | null
   days: Record<string, DayLog>
   helped: Partial<Record<Why, number>>
+  /** the newest first */
+  sizes: Size[]
   wears: string | null
   sounds: boolean
   /** help from an AI: not asked yet, allowed, or turned down */
@@ -116,6 +127,8 @@ export const task = (title: string, more: Partial<Task> = {}): Task => ({
   rests: null,
   moment: null,
   fine: false,
+  looks: null,
+  spot: '',
   ...more,
 })
 export const habit = (name: string, more: Partial<Habit> = {}): Habit => ({ id: newId(), name, done: null, times: 0, fine: false, ...more })
@@ -140,6 +153,7 @@ export const fresh = (today: string): State => ({
   seat: null,
   days: {},
   helped: {},
+  sizes: [],
   wears: null,
   sounds: true,
   ai: 'new',
@@ -161,13 +175,15 @@ export const fresh = (today: string): State => ({
 /** The day shown in the design: for judges, videos and tests. Never mixed with real use. */
 export function sample(today: string): State {
   const log = (starts: number, done: number, minutes: number, things: string[]): DayLog => ({ starts, done, minutes, things })
+  const size = (ago: number, title: string, looked: number, now: number, of = ''): Size => ({ id: `s${ago}${title}`.slice(0, 40), task: of, title, day: plusDays(today, -ago), looked, now })
+  const read = task('Read 2 pages', { note: 'Biology, chapter 4', steps: ['Open your book to chapter 4', 'Read just the first paragraph', 'Read to the end of page one', 'Say one thing you remember'] })
   return {
     ...fresh(today),
     met: true,
     bones: 7,
     tips: ['today', 'tools', 'bones', 'safe'],
     tasks: [
-      task('Read 2 pages', { note: 'Biology, chapter 4', steps: ['Open your book to chapter 4', 'Read just the first paragraph', 'Read to the end of page one', 'Say one thing you remember'] }),
+      read,
       task('Reply to one message', { note: 'About 2 minutes', steps: ['Open the chat you keep avoiding', 'Type “Hey, sorry, just saw this”', 'Add one plain sentence', 'Send it'] }),
       task('Fill your water bottle', { note: 'A small win counts', steps: ['Pick up the bottle', 'Walk to the tap'] }),
       task('Start the history essay', { note: 'Just the title', steps: ['Open a blank page and type the title', 'Write the worst first sentence you can', 'List three things you already know'] }),
@@ -186,6 +202,7 @@ export function sample(today: string): State {
       [plusDays(today, -4)]: log(2, 1, 4, ['Unpack one bag', 'Reply to Sam']),
     },
     helped: { big: 2, scared: 1 },
+    sizes: [size(1, 'Read 2 pages', 8, 3, read.id), size(2, 'Maths problem 3', 9, 4), size(2, 'Shower', 6, 2), size(4, 'Reply to Sam', 7, 2)],
   }
 }
 
@@ -202,7 +219,10 @@ const list = <T>(v: unknown, max: number, read: (r: Raw) => T | null): T[] =>
 const texts = (v: unknown, max: number, length: number) =>
   Array.isArray(v) ? v.map((t) => text(t, length).trim()).filter(Boolean).slice(0, max) : []
 
-export const LIMITS = { title: 80, note: 80, step: 90, steps: 8, thought: 200, habit: 40, safe: 20_000 }
+/** A pile has one book at least, and never more than `BOOKS`. */
+const books = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= BOOKS ? v : null)
+
+export const LIMITS = { title: 80, note: 80, step: 90, steps: 8, thought: 200, habit: 40, spot: 80, sizes: 60, safe: 20_000 }
 
 export function clean(raw: unknown, today: string): State {
   const s = fresh(today)
@@ -225,6 +245,8 @@ export function clean(raw: unknown, today: string): State {
       rests: day(t.rests),
       moment: text(t.moment, 40) || null,
       fine: t.fine === true,
+      looks: books(t.looks),
+      spot: text(t.spot, LIMITS.spot).trim(),
     }
   })
   return {
@@ -259,6 +281,10 @@ export function clean(raw: unknown, today: string): State {
         )
       : {},
     helped: isObject(raw.helped) ? Object.fromEntries(WHY_IDS.flatMap((w) => (count((raw.helped as Raw)[w]) ? [[w, count((raw.helped as Raw)[w])]] : []))) : {},
+    sizes: list(raw.sizes, LIMITS.sizes, (x) => {
+      const [title, d, looked, now] = [text(x.title, LIMITS.title).trim(), day(x.day), books(x.looked), books(x.now)]
+      return typeof x.id === 'string' && title && d && looked && now ? { id: x.id.slice(0, 40), task: text(x.task, 40), title, day: d, looked, now } : null
+    }),
     wears: text(raw.wears, 20) || null,
     sounds: raw.sounds !== false,
     ai: oneOf(raw.ai, ['new', 'on', 'off'] as const) ?? 'new',
@@ -293,7 +319,7 @@ function readStart(v: unknown, tasks: Task[]): Start | null {
   if (!isObject(v) || !tasks.some((t) => t.id === v.task)) return null
   const step = text(v.step, LIMITS.step)
   const d = day(v.day)
-  return step && d ? { task: v.task as string, step, day: d, over: v.over === true, bone: v.bone === true, why: oneOf(v.why, WHY_IDS) } : null
+  return step && d ? { task: v.task as string, step, day: d, over: v.over === true, bone: v.bone === true, why: oneOf(v.why, WHY_IDS), looked: books(v.looked), size: text(v.size, 40) || null } : null
 }
 
 function readSeat(v: unknown): Seat | null {

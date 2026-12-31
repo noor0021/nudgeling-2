@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import { breath, button, expect, real, saved, test, title } from './app.ts'
+import { breath, button, expect, real, saved, stopHere, test, title } from './app.ts'
 
 const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const, aiBy: 'claude' as const })
-const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }
+const ONE = { id: 'a', title: 'Read chapter 4', note: '', steps: ['Open the book', 'Read a page'], at: 0, done: null, by: null, rests: null, moment: null, fine: false, looks: null, spot: '' }
 
 test('an AI is asked only after a clear yes', async ({ page }) => {
   let sent = 0
@@ -127,7 +127,7 @@ test('a photo of a worksheet goes along, made small first', async ({ page }) => 
 })
 
 test('in your own words: the AI understands what is in the way', async ({ page }) => {
-  await real(page, 'today', (s) => on({ ...s, tasks: [{ id: 'a', title: 'History essay', note: '', steps: ['Open the file'], at: 0, done: null, by: null, rests: null, moment: null, fine: false }] }))
+  await real(page, 'today', (s) => on({ ...s, tasks: [{ id: 'a', title: 'History essay', note: '', steps: ['Open the file'], at: 0, done: null, by: null, rests: null, moment: null, fine: false, looks: null, spot: '' }] }))
   await page.locator('.task-main').click()
   await button(page, 'I’m stuck').click()
   await page.getByLabel('Or in your own words').fill('I keep thinking it will be terrible')
@@ -351,7 +351,7 @@ test('a look at another page does not start the minutes again, but a start does'
   await expect(title(page)).toHaveText('You’re doing it')
   await expect(note).toHaveCount(0)
   await breath(page)
-  await button(page, 'Stop here, that’s fine').click()
+  await stopHere(page)
   await page.getByRole('link', { name: 'Tools' }).click()
   await tiny(page)
   await page.clock.fastForward(4 * MINUTE)

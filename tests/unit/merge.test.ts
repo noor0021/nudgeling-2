@@ -20,7 +20,7 @@ test('the Safe Corner and what is going on right here never leave the device', (
 
 test('only one side changed: then it is exactly as there', () => {
   const base = start()
-  const other = change(base, { bones: 9, tasks: [...base.tasks].reverse(), sky: 'night', tips: ['today'], days: {}, helped: {}, energy: null, away: ['pick'], wears: 'scarf' })
+  const other = change(base, { bones: 9, tasks: [...base.tasks].reverse(), sky: 'night', tips: ['today'], days: {}, helped: {}, sizes: [], energy: null, away: ['pick'], wears: 'scarf' })
   assert.deepEqual(merge(base, other, base), other)
   assert.deepEqual(merge(base, base, other), other)
   assert.deepEqual(merge(base, other, other), other)
@@ -43,6 +43,17 @@ test('one task, changed on both: every change counts', () => {
   const [a, ...rest] = base.tasks
   const m = merge(base, change(base, { tasks: [{ ...a, done: TODAY }, ...rest] }), change(base, { tasks: [{ ...a, title: 'Read 3 pages', at: 2 }, ...rest] }))
   assert.deepEqual([m.tasks[0].done, m.tasks[0].title, m.tasks[0].at], [TODAY, 'Read 3 pages', 2])
+})
+
+test('how big things looked comes along from both, the newest first', () => {
+  const base = start()
+  const size = (id: string) => ({ id, task: '', title: id, day: TODAY, looked: 8, now: 3 })
+  const m = merge(base, change(base, { sizes: [size('phone'), ...base.sizes] }), change(base, { sizes: [size('laptop'), ...base.sizes] }))
+  assert.deepEqual(m.sizes.map((x) => x.title).slice(0, 3).sort(), ['Read 2 pages', 'laptop', 'phone'])
+  assert.equal(m.sizes.length, base.sizes.length + 2)
+  // The line about where they were belongs to the task, so it comes along with it.
+  const [a, ...rest] = base.tasks
+  assert.equal(merge(base, change(base, { tasks: [{ ...a, spot: 'page 3' }, ...rest] }), change(base, { tasks: [{ ...a, looks: 7 }, ...rest] })).tasks[0].spot, 'page 3')
 })
 
 test('new things from both keep their place', () => {
@@ -104,7 +115,7 @@ test('that the AI was on once is known on every device, also after it was turned
 
 test('back in the app: a start whose task is gone ends, and nobody is greeted twice', () => {
   const base = start()
-  const here: State = { ...sample(TODAY), ...base, back: true, note: 'mine', start: { task: base.tasks[0].id, step: 'x', day: TODAY, over: false, bone: true, why: null }, timer: { kind: 'start', minutes: 2, endsAt: 1, left: null } }
+  const here: State = { ...sample(TODAY), ...base, back: true, note: 'mine', start: { task: base.tasks[0].id, step: 'x', day: TODAY, over: false, bone: true, why: null, looked: null, size: null }, timer: { kind: 'start', minutes: 2, endsAt: 1, left: null } }
   const without = change(base, { tasks: base.tasks.slice(1), seen: '2026-12-29' })
   const s = join(here, without, without, TODAY)
   assert.deepEqual([s.start, s.timer, s.back, s.note], [null, null, false, 'mine'])
@@ -119,7 +130,7 @@ test('whatever two devices do, in the end both have the same, and it is a good d
   const act = (s: Shared): Shared => {
     const full = { ...fresh(TODAY), ...s }
     const some = s.tasks[dice(Math.max(1, s.tasks.length))]
-    switch (dice(9)) {
+    switch (dice(11)) {
       case 0: return change(s, { tasks: [...s.tasks, task(`T${dice(1000)}`)] })
       case 1: return change(s, { tasks: s.tasks.filter((x) => x !== some) })
       case 2: return change(s, { tasks: s.tasks.map((x) => (x === some ? { ...x, done: x.done ? null : TODAY } : x)) })
@@ -128,6 +139,8 @@ test('whatever two devices do, in the end both have the same, and it is a good d
       case 5: return change(s, { away: s.away.includes('pick') ? [] : ['pick'], sky: (['day', 'night', 'outside'] as const)[dice(3)] })
       case 6: return change(s, { tasks: [...s.tasks].sort(() => dice(3) - 1) })
       case 7: return share(r.park(full, [`P${dice(1000)}`]))
+      case 8: return share(r.looksNow(r.begin(r.looksLike(full, some?.id ?? 'x', dice(10) + 1), 0, some?.id ?? 'x', 'y'), dice(10) + 1))
+      case 9: return share(r.keepPlace(full, some?.id ?? 'x', `page ${dice(100)}`))
       default: return change(s, { thoughts: s.thoughts.slice(1), helped: { ...s.helped, big: (s.helped.big ?? 0) + 1 } })
     }
   }

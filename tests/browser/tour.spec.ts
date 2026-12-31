@@ -291,7 +291,7 @@ test('a double tap is one step, and who is in a hurry does not have to wait', as
 test('nothing of the day he shows is kept, and what is real is still there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await quickly(page)
-  await real(page, 'today', (s) => ({ ...s, bones: 5, wears: 'bandana', away: ['pick'], round: 50, tasks: [{ id: 'a', title: 'Call the dentist', note: '', steps: ['Find the number'], at: 0, done: null, by: null, rests: null, moment: null, fine: true }] }))
+  await real(page, 'today', (s) => ({ ...s, bones: 5, wears: 'bandana', away: ['pick'], round: 50, tasks: [{ id: 'a', title: 'Call the dentist', note: '', steps: ['Find the number'], at: 0, done: null, by: null, rests: null, moment: null, fine: true, looks: null, spot: '' }] }))
   await expect(title(page)).toHaveText('One bone today')
   const before = await saved(page)
   await page.evaluate(() => (location.hash = '#/hello/around'))

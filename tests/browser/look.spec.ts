@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { breath, button, demo, expect, real, saved, test, title } from './app.ts'
+import { breath, button, demo, expect, real, saved, stopHere, test, title } from './app.ts'
 import { at, calm, faint, MOMENTS, SCREENS, to } from './eyes.ts'
 
 const SIZES = [
@@ -125,7 +125,7 @@ test('@chrome long words and large letters still fit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 360, height: 740 })
   const long = 'Rechtsschutzversicherungsgesellschaften und noch ein ziemlich langer Titel dazu'
-  await demo(page, 'today', (s) => ({ ...s, tips: [], tasks: s.tasks.map((x) => ({ ...x, title: long, note: long, steps: [long, long], moment: 'When I get home', by: s.seen })), thoughts: s.thoughts.map((x) => ({ ...x, text: long.repeat(2) })), habits: s.habits.map((h) => ({ ...h, name: long.slice(0, 40) })) }))
+  await demo(page, 'today', (s) => ({ ...s, tips: [], tasks: s.tasks.map((x) => ({ ...x, title: long, note: long, spot: long, looks: 9, steps: [long, long], moment: 'When I get home', by: s.seen })), thoughts: s.thoughts.map((x) => ({ ...x, text: long.repeat(2) })), habits: s.habits.map((h) => ({ ...h, name: long.slice(0, 40) })) }))
   await page.addStyleTag({ content: 'html { font-size: 20px }' })
   const found: string[] = []
   for (const name of SCREENS.filter((n) => n !== 'door')) {
@@ -224,7 +224,7 @@ test('less motion: nothing travels, everything works', async ({ page }) => {
   await page.waitForTimeout(500)
   await breath(page)
   await button(page, 'Did it').click()
-  await button(page, 'Stop here').click()
+  await stopHere(page, 'Stop here')
   await page.getByRole('link', { name: 'Tools' }).click()
   await expect(title(page)).toHaveText('Toolbox')
   expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([])

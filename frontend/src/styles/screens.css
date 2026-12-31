@@ -95,6 +95,8 @@
 .start-over .step { margin-top: calc(min(26px, 3.1dvh) - var(--over) * 2 / 3) }
 .step h2 { font-size: 1.5rem; line-height: 1.9375rem; max-width: 13em; align-self: center }
 .step p { margin-top: 12px; line-height: 1.375rem }
+/* one line stays one line on a small phone */
+@media (max-width: 374px) { .step p { margin-inline: -12px } }
 .start-later { margin-top: 14px }
 .start .left { font-variant-numeric: tabular-nums }
 .left .fraunces { font-size: 1.375rem }

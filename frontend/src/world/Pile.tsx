@@ -5,13 +5,13 @@ import { memo, type CSSProperties, type RefObject } from 'react'
  * nudges it once, and all that is left is one sheet of paper with one tiny step.
  */
 type Kind = 'spine' | 'pages' | 'sheets' | 'folder'
-type Piece = [kind: Kind, wide: number, high: number, x: number, turn: number, colour?: string]
+export type Piece = [kind: Kind, wide: number, high: number, x: number, turn: number, colour?: string]
 
-const LILAC = '#9c8fc4'
-const ROSE = '#e39a8b'
-const BLUE = '#8fa8c8'
-const GREEN = '#6e9479'
-const SUN = '#f3d98c'
+export const LILAC = '#9c8fc4'
+export const ROSE = '#e39a8b'
+export const BLUE = '#8fa8c8'
+export const GREEN = '#6e9479'
+export const SUN = '#f3d98c'
 
 /** From the ground up. How many of them are there depends on how much sky there is. */
 const PIECES: Piece[] = [
@@ -70,7 +70,7 @@ export const Pile = memo(function Pile({ at, bursts }: { at: RefObject<HTMLDivEl
   )
 })
 
-function Drawn({ kind, w, h, colour, i }: { kind: Kind; w: number; h: number; colour: string; i: number }) {
+export function Drawn({ kind, w, h, colour, i }: { kind: Kind; w: number; h: number; colour: string; i: number }) {
   switch (kind) {
     case 'spine':
       return (

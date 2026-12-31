@@ -26,7 +26,7 @@ function wrong(): string[] {
     return s.visibility !== 'hidden' && s.display !== 'none' && b.width > 1 && b.height > 1 && !el.closest('.sr, [aria-hidden="true"]')
   }
   const say = (el: Element) => `<${el.className || el.tagName}> ${(el.textContent || (el as HTMLInputElement).placeholder || '').trim().slice(0, 30)}`
-  const controls = [...root.querySelectorAll('button, a, input, textarea')].filter(seen)
+  const controls = [...root.querySelectorAll('button, a, input, textarea, [role="slider"]')].filter(seen)
   // The words themselves, not the boxes around them.
   const words = [...root.querySelectorAll('h1, h2, p, b, span, label, li')].filter((el) => seen(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
   const box = (el: Element) => {
@@ -200,7 +200,8 @@ type Moment = {
 
 const inMinutes = (n: number) => Date.now() + n * 60_000
 const first = (s: State) => s.tasks[0]
-const begun = (s: State, over: boolean) => ({ task: first(s).id, step: first(s).steps[0], day: today(), over, bone: true, why: null })
+const begun = (s: State, over: boolean) => ({ task: first(s).id, step: first(s).steps[0], day: today(), over, bone: true, why: null, looked: null, size: null })
+const SPOT = 'Page 3, second paragraph'
 const PILE = 'history essay due friday, call mum, clean my room, I never answered Sam, am I even good at this'
 
 export const MOMENTS: Moment[] = [
@@ -220,6 +221,17 @@ export const MOMENTS: Moment[] = [
       await button(p, 'Turn it on').waitFor()
     },
   },
+  { name: 'it looks big', hash: (s) => `start/${first(s).id}`, change: (s) => ({ tasks: s.tasks.map((x, i) => (i ? x : { ...x, looks: 10 })) }) },
+  { name: 'it looks big, with the AI on offer', hash: (s) => `start/${first(s).id}~tiny`, change: (s) => ({ tasks: s.tasks.map((x, i) => (i ? x : { ...x, looks: 10 })) }), tap: (p) => p.getByRole('switch', { name: /Help from an AI/ }).waitFor() },
+  { name: 'how big is it now?', hash: (s) => `start/${first(s).id}`, change: (s) => ({ start: { ...begun(s, true), looked: 10 } }) },
+  { name: 'it was smaller', hash: (s) => `start/${first(s).id}`, change: (s) => ({ start: { ...begun(s, true), looked: 10, size: 'now' }, sizes: [{ id: 'now', task: first(s).id, title: first(s).title, day: today(), looked: 10, now: 3 }, ...s.sizes] }) },
+  { name: 'where were you?', hash: (s) => `start/${first(s).id}`, change: (s) => ({ timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }), tap: (p) => button(p, 'Stop here, that’s fine').click() },
+  { name: 'a place kept', hash: (s) => `start/${first(s).id}`, change: (s) => ({ tasks: s.tasks.map((x, i) => (i ? x : { ...x, spot: SPOT, looks: 7 })) }) },
+  { name: 'a place kept, two minutes running', hash: (s) => `start/${first(s).id}`, change: (s) => ({ tasks: s.tasks.map((x, i) => (i ? x : { ...x, spot: SPOT })), timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }) },
+  { name: 'a place kept, on Today', hash: 'today', change: (s) => ({ tasks: s.tasks.map((x) => ({ ...x, spot: SPOT })) }) },
+  { name: 'a place kept, days later', hash: 'today', change: (s) => ({ back: true, tasks: s.tasks.map((x, i) => (i ? x : { ...x, spot: SPOT })) }), tap: (p) => p.getByText('Biscuit kept your place').waitFor() },
+  { name: 'a place kept, editing', hash: (s) => `task/${first(s).id}`, change: (s) => ({ tasks: s.tasks.map((x, i) => (i ? x : { ...x, spot: SPOT })) }) },
+  { name: 'too big, and what became of it', hash: (s) => `stuck/${first(s).id}`, tap: (p) => p.getByText('It’s too big').click() },
   { name: 'focus running', hash: 'focus', change: () => ({ timer: { kind: 'focus', minutes: 25, endsAt: inMinutes(17), left: null } }) },
   { name: 'break running', hash: 'focus', change: () => ({ timer: { kind: 'break', minutes: 5, endsAt: inMinutes(3), left: null } }) },
   { name: 'a friend at the desk', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: 'beanie' } }) },

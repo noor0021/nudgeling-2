@@ -31,7 +31,7 @@ for (const [where, field, press] of [
     expect(s.thoughts).toHaveLength(0)
   })
 
-const ONE = { id: 'a', title: 'Kill them with my presentation', note: '', steps: ['Open the slides', 'Read one'], at: 0, done: null, by: null, rests: null, moment: null, fine: true }
+const ONE = { id: 'a', title: 'Kill them with my presentation', note: '', steps: ['Open the slides', 'Read one'], at: 0, done: null, by: null, rests: null, moment: null, fine: true, looks: null, spot: '' }
 
 test('a task that only sounds heavy is helped by the phone, and still never sent', async ({ page }) => {
   await real(page, 'start/a', (s) => ({ ...s, ai: 'on', aiBy: 'claude', tasks: [ONE] }))

@@ -68,6 +68,14 @@ export const inTour = (page: Page, name: string | RegExp) => page.locator('.tour
 /** Nobody reads a new button and taps it within half a second. The app takes that for a double tap (frontend/src/ui/tap.ts). */
 export const breath = (page: Page) => page.waitForTimeout(500)
 
+/** Stopping asks one question, "Where were you?". Nobody has to answer it, and most tests do not. */
+export async function stopHere(page: Page, name = 'Stop here, that’s fine') {
+  await button(page, name).click()
+  await expect(title(page)).toHaveText('Where were you?')
+  await breath(page)
+  await button(page, 'Skip').click()
+}
+
 /** Two taps at the same place, exactly 130 ms apart by their own clock, however slow this computer is just now. */
 export async function twice(page: Page, what: Locator) {
   const b = (await what.boundingBox())!

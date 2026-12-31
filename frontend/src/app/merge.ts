@@ -111,6 +111,7 @@ export function merge(base: Shared | null, mine: Shared, theirs: Shared): Shared
         return n ? [[w, n]] : []
       }),
     ),
+    sizes: things(b?.sizes ?? [], mine.sizes, theirs.sizes),
     wears: b ? pick('wears') : (theirs.wears ?? mine.wears),
     sounds: pick('sounds'),
     ai: wish.ai,

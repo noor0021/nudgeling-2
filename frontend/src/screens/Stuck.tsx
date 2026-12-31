@@ -110,6 +110,8 @@ export function Stuck({ arg }: { arg: string | null }) {
     )
 
   const w = reason(why)!
+  // "It's too big" says as much as a high pile. Then he remembers what became of the last big ones.
+  const past = why === 'big' ? r.shrank(get(), x.id, Math.max(x.looks ?? 0, 7)) : null
   const later = (day: string | null, moment: string | null, text: string) => {
     set((s) => r.tieTo(r.restUntil(s, x.id, day), x.id, moment))
     say(text)
@@ -152,7 +154,7 @@ export function Stuck({ arg }: { arg: string | null }) {
       ) : (
         <div className="step card" aria-live="polite">
           <h2 ref={answer}>{step}</h2>
-          <p>{why === 'boring' && music ? 'With Puppy steps playing. Two minutes.' : why === 'drift' ? 'Then two minutes, with Biscuit watching.' : 'That’s all. Starting earns the bone.'}</p>
+          <p>{past ? r.remembers(past) : why === 'boring' && music ? 'With Puppy steps playing. Two minutes.' : why === 'drift' ? 'Then two minutes, with Biscuit watching.' : 'That’s all. Starting earns the bone.'}</p>
         </div>
       )}
       <Stage>
