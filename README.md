@@ -16,8 +16,6 @@
 
 <h3 align="center"><a href="docs/Nudgeling-deck.pdf">👉 Click here to open all 11 slides (PDF)</a></h3>
 
-<p align="center"><b>Tester feedback videos:</b> <a href="https://drive.google.com/file/d/1sltAGg1LXhztv3qKzt6QSib06NJ8pYbH/view">video 1</a> · <a href="https://drive.google.com/file/d/1x-d1LlplZv9OBjawmo9-A75d7NQmbsbE/view">video 2</a> · <a href="https://drive.google.com/file/d/1Kj5N0aUYHU6gl4BE7uxzvgNHDMXWx1Hm/view">video 3</a></p>
-
 ## Team OOPS
 
 | Who | What they did |
