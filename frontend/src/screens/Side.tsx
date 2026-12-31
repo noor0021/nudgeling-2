@@ -91,7 +91,7 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
         }}
         onClick={(e) => e.target === el.current && closeSide()}
       >
-        <Top answer={answer} />
+        <Top answer={answer} onOut={() => setAsking('out')} />
         <div className="side-list">
           <World reply={reply} />
           <Toolbox />
@@ -146,7 +146,7 @@ const ANSWER = { bark: [230, 130, 230], hop: [620], talk: [1300] }
 type Answer = keyof typeof ANSWER
 
 /** The list runs under the sky, so everything that is scrolled away goes over the hill. */
-function Top({ answer }: { answer: Answer | null }) {
+function Top({ answer, onOut }: { answer: Answer | null; onOut: () => void }) {
   const ai = useAi()
   const { who } = useAccount()
   const wears = useApp((s) => s.wears)
@@ -180,9 +180,18 @@ function Top({ answer }: { answer: Answer | null }) {
       <Biscuit className={`side-dog ${answer === 'hop' ? 'hops' : ''}`} size={winter ? 74 : 88} wears={wears} winter={winter} mood={sky === 'night' ? 'calm' : 'happy'} barking={answer === 'bark'} talking={answer === 'talk'} />
       <div className="side-head">
         <h2 id="side-title">Settings</h2>
-        <button type="button" className="head-action" onClick={closeSide}>
-          Close
-        </button>
+        <div className="side-acts">
+          {/* First, because the keyboard begins here when the settings open. */}
+          <button key="close" type="button" className="head-action" onClick={closeSide}>
+            Close
+          </button>
+          {/* Always in sight, however far somebody has scrolled. It asks before it does anything. */}
+          {who && (
+            <button key="out" type="button" className="head-action" onClick={onOut}>
+              Log out
+            </button>
+          )}
+        </div>
         <p className="note">{who ? 'Saved in your account.' : ai === 'on' ? 'Kept on this device.' : 'Everything stays on this device.'}
           {ai === 'on' && ' The AI sees only what you ask it.'}</p>
       </div>

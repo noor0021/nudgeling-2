@@ -53,7 +53,17 @@
 .side-head { inset: calc(max(18px, env(safe-area-inset-top) + 8px)) 22px auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between }
 .side-head .note { width: 100%; padding-right: 96px }
 .side-head h2 { font-size: 1.625rem; line-height: 2.125rem }
+.side-acts { display: flex; flex-direction: row-reverse; gap: 24px }
 .side-head .head-action { pointer-events: auto }
+/* below the tap areas of the two words above it */
+.side-acts + .note { margin-top: 6px }
+/* the smallest phones: the title and both words stay on one line, also with large letters */
+@media (max-width: 359px) {
+  .side-head h2 { font-size: min(1.625rem, 8vw) }
+  .side-acts { gap: 14px }
+  .side-acts + .note { margin-top: 0 }
+  .side-head .head-action { padding-inline: 7px; margin-inline: -7px }
+}
 
 .side-list {
   height: 100%;
@@ -131,7 +141,7 @@
   .side-dog { display: none }
   .side-head { top: 12px }
   .side-head .note { display: none }
-  .side-sun { width: 34px; height: 34px; right: 104px; bottom: 18px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--halo) 62%, transparent) }
+  .side-sun { width: 34px; height: 34px; right: 168px; bottom: 18px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--halo) 62%, transparent) }
 }
 /* less motion: it fades in where it belongs */
 [data-still] .side { opacity: 0 }

@@ -216,7 +216,12 @@ test('logging out leaves nothing on the device, and logging in brings it back', 
   await tab.goto('/#/today')
   await page.goto('/#/settings')
   await expect(page.locator('#side-account').getByText(who)).toBeVisible()
-  await page.getByRole('button', { name: 'Log out' }).click()
+  // It is at the top of the settings, without any scrolling, and once more beside the account.
+  await expect(page.locator('#side-account').getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(page.locator('.side-top').getByRole('button', { name: 'Log out' })).toBeInViewport({ ratio: 1 })
+  // Enter right after opening must not lead out.
+  await expect(page.locator('.side-top').getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.locator('.side-top').getByRole('button', { name: 'Log out' }).click()
   const sheet = page.getByRole('dialog', { name: 'Log out?' })
   await expect(sheet).toContainText('What you wrote in the Safe Corner is only here')
   // Not without a connection, because something could be lost.
@@ -353,7 +358,7 @@ test('with the keyboard alone, and with a screen reader', async ({ page, browser
   await page.keyboard.press('Enter')
   await atToday(page)
   await page.goto('/#/settings')
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(page.locator('.side-top').getByRole('button', { name: 'Log out' })).toBeVisible()
   await axe('settings')
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await axe('delete')
@@ -495,14 +500,14 @@ test.describe('@chrome it fits, and every word can be read', () => {
       await atToday(page)
       await page.goto('/#/settings')
       await page.reload()
-      for (const [width, height] of [[320, 568], [390, 844], [1280, 720]]) {
+      for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {
         await page.setViewportSize({ width, height })
         await page.locator('#side-account').scrollIntoViewIfNeeded()
         for (const w of [...(await calm(page)), ...(await faint(page))]) found.push(`settings, ${width} by ${height}: ${w}`)
         for (const what of ['Log out', 'Delete my account']) {
           // The list scrolls, so the second button can be where the first one was.
           await breath(page)
-          await page.locator('.side').getByRole('button', { name: what }).click()
+          await page.locator('#side-account').getByRole('button', { name: what }).click()
           for (const w of [...(await calm(page)), ...(await faint(page))]) found.push(`${what}, ${width} by ${height}: ${w}`)
           await page.keyboard.press('Escape')
           await expect(page.locator('.sheet')).toHaveCount(0)
