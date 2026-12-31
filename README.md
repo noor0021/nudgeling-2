@@ -8,6 +8,8 @@
   <b>Try it now: <a href="https://nudgeling-2.vercel.app">nudgeling-2.vercel.app</a></b> on a phone or a computer
 </p>
 
+**Presentation:** [slides (PDF)](docs/Nudgeling-deck.pdf)
+
 <p align="center"><img src="docs/biscuit.gif" alt="Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting"></p>
 
 You know what to do. You even want to do it. And still you can’t begin. That happens to everybody sometimes, and with ADHD more often: putting off the start is one of the six questions of the [ASRS, a screener for adult ADHD](https://nyulangone.org/files/adhd-screener.pdf).
@@ -107,7 +109,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 | Who | What they did |
 |---|---|
 | **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
-| **Mansi Chokker** | Ideation, user research, UI/UX design, the color system, and presentation design |
+| **Mansi Chhoker** | Ideation, user research, the color system, presentation design, and video editing |
 
 ## An account, if you want one
 
