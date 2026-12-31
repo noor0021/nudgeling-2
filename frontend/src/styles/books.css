@@ -121,6 +121,13 @@
 /* the corner stays clear of the field */
 .start-where .step[data-kept] { --ear: 20px }
 .start-where .chips { gap: 6px }
+/* it breaks between the two halves, never inside one */
+.step .free { margin-top: 0 }
+.free span { display: inline-block }
+/* small phones: the short answers stay in one row, so that "Skip" is in sight without scrolling */
+@media (max-width: 389px) { .start-where .btn-chip { padding-inline: 10px } }
+@media (max-width: 374px) { .start-where .step { padding-inline: 16px } }
+@media (max-width: 340px) and (max-height: 620px) { .start-where .sub { display: none } }
 
 /* ---------- "Looking back": what looked how big, and what was left of it ---------- */
 .sizes { margin-top: 12px; padding: 18px 22px 20px; border-radius: 24px }

@@ -261,6 +261,19 @@ test('where were you? One line, and it is there when somebody comes back', async
   await expect(card).not.toContainText('You were here')
 })
 
+for (const [width, height] of [[390, 844], [375, 553], [360, 560], [320, 568]])
+  test(`the box says that it is no must, and the way past it is in sight, ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await button(page, 'Start and fetch a bone').click()
+    await breath(page)
+    await button(page, 'Stop here, that’s fine').click()
+    await expect(title(page)).toHaveText('Where were you?')
+    await expect(step(page)).toContainText('No pressure. You can skip it. Nothing is marked overdue.')
+    await breath(page)
+    expect(await button(page, 'Skip').evaluate((el) => Math.round(el.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(0)
+  })
+
 test('nobody has to say where they were, and skipping changes nothing', async ({ page }) => {
   await open(page, (s) => ({ ...s, tasks: s.tasks.map((x, i) => (i ? x : { ...x, spot: 'Page 2' })) }))
   await button(page, 'Start and fetch a bone').click()

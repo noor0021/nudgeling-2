@@ -301,6 +301,9 @@ function Where({ spot, onText, onEnter }: { spot: string; onText: (words: string
           </Button>
         ))}
       </div>
+      <p className="note center free">
+        <span>No pressure. You can skip it.</span> <span>Nothing is marked overdue.</span>
+      </p>
     </>
   )
 }
