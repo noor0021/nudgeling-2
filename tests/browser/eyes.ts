@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { State } from '../../frontend/src/app/state.ts'
-import { button, play, title, today } from './app.ts'
+import { button, closet, play, title, today } from './app.ts'
 
 /** Looks at a page the way a careful person would: is anything cut off, covered, or hard to read? */
 export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'breathe', 'buddy', 'pick', 'welcome', 'settings', 'hello', 'get']
@@ -263,8 +263,8 @@ export const MOMENTS: Moment[] = [
     },
   },
   { name: 'resting tasks', hash: 'today', tap: (p) => p.getByText('tasks are resting').click() },
-  { name: 'the wardrobe', hash: 'bones', tap: (p) => button(p, 'Dress up').click() },
-  { name: 'a full wardrobe', hash: 'bones', change: () => ({ bones: 60, wears: 'cape' }), tap: (p) => button(p, 'Dress up').click() },
+  { name: 'the wardrobe', hash: 'bones', tap: (p) => closet(p).click() },
+  { name: 'a full wardrobe', hash: 'bones', change: () => ({ bones: 60, wears: 'cape' }), tap: (p) => closet(p).click() },
   { name: 'inviting a friend', hash: 'buddy', tap: (p) => button(p, 'Invite').click() },
   { name: 'the code', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: null } }), tap: (p) => button(p, 'Show code').click() },
   { name: 'asking about the AI', hash: 'settings', tap: (p) => p.getByText('Help from an AI').click() },

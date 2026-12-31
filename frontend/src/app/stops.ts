@@ -81,7 +81,7 @@ const TOOLS: Part[] = [
 ]
 
 const BONES: Part[] = [
-  { on: 'bones', via: tab('bones'), at: chip(1), all: true, mood: 'joy', bone: true, taps: ['shades', 'scarf', 'frog', 'pack', 'cape'].map(wearing), says: 'Starting earns bones, and bones bring me clothes. How do I look?' },
+  { on: 'bones', via: tab('bones'), at: '.closet', paw: '.closet-go', all: true, mood: 'joy', bone: true, taps: ['shades', 'scarf', 'frog', 'pack', 'cape'].map(wearing), says: 'Starting earns bones, and bones bring me clothes. How do I look?' },
 ]
 
 const safe = (met: boolean): Part[] => [

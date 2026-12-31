@@ -76,6 +76,9 @@ export async function stopHere(page: Page, name = 'Stop here, that’s fine') {
   await button(page, 'Skip').click()
 }
 
+/** The big card on the page of the bones. */
+export const closet = (page: Page) => button(page, /^Biscuit’s wardrobe/)
+
 /** Two taps at the same place, exactly 130 ms apart by their own clock, however slow this computer is just now. */
 export async function twice(page: Page, what: Locator) {
   const b = (await what.boundingBox())!

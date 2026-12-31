@@ -94,7 +94,7 @@ await draw('docs/nudgeling.png', [
   }],
   ['night', async (p) => {
     await p.evaluate(() => (location.hash = '#/bones'))
-    await press(p, 'Dress up')
+    await press(p, /^Biscuit’s wardrobe/)
     await press(p, 'Sunglasses Put it on')
     await press(p, 'Close')
     await p.evaluate(() => (location.hash = '#/buddy'))

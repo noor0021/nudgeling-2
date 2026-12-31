@@ -164,21 +164,36 @@
 
 /* ---------- the collection (4) ---------- */
 .s-bones { --top: 55 }
-.box { margin-top: 38px; padding: 22px; border-radius: 28px }
+/* the wardrobe comes first: his things on a rail, and all of it is one button */
+.closet { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; flex: none; margin-top: 20px; padding: 14px 18px 16px; border-radius: 28px; background: var(--blue); text-align: left }
+.rail { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(5, 1fr) }
+.rail::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; border-radius: 3px; background: #a8816b }
+.hung { position: relative; display: grid; justify-items: center; padding-top: 17px; transform-origin: 50% 3px; animation: swings 1.6s ease-in-out calc(.3s + var(--i) * 80ms) }
+.hung::before { content: ''; position: absolute; top: 3px; left: calc(50% - 1px); width: 2px; height: 16px; border-radius: 1px; background: #a8816b }
+.hung .alone { width: min(58px, 92%); height: 46px; overflow: hidden }
+.hung .g-strap { display: none }
+.hung[data-later] .alone { opacity: .36 }
+.closet .fraunces { display: block; font-size: 1.1875rem; line-height: 1.5rem }
+.closet .note { display: block; text-wrap: balance }
+.closet-go { padding: 10px 16px; border-radius: 22px; background: var(--green); color: #fff; font-weight: 700; font-size: .9375rem; line-height: 1.375rem; white-space: nowrap }
+/* once when the page opens, and once more when somebody reaches for them */
+@keyframes swings { 0%, 100% { rotate: 0deg } 16% { rotate: 7deg } 38% { rotate: -5deg } 60% { rotate: 3deg } 80% { rotate: -1.5deg } }
+@keyframes sways { 0%, 100% { rotate: 0deg } 20% { rotate: 6deg } 48% { rotate: -4deg } 74% { rotate: 2deg } }
+@media (hover: hover) and (pointer: fine) { .closet:hover .hung { animation: sways 1.2s ease-in-out calc(var(--i) * 50ms) } }
+.box { margin-top: 12px; padding: 18px 22px 20px; border-radius: 28px }
 .box-count { display: flex; align-items: baseline; gap: 9px; line-height: 1 }
 .box-count .fraunces { font-size: 3.25rem; line-height: 3.625rem; margin-top: -3px }
 .box-kennels { margin-left: auto; font-size: .875rem }
 .box .bar { margin-top: 11px }
 .box .bar i { transition: transform .9s var(--out) .15s }
-.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px }
+.slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px }
 .slots li { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50% }
 .slots li[data-full] { background: #fbf3e4 }
 .slots li svg { width: 67%; height: auto }
 /* while he explains it, everything still fits on the page */
 @media (max-width: 899px) and (min-height: 501px), (max-width: 559px) {
   .s-bones .tip { margin-top: 8px }
-  .s-bones:has(.tip) .box { margin-top: min(26px, 3dvh) }
-  .s-bones:has(.tip) .room { min-height: 104px }
+  .s-bones:has(.tip) .room { min-height: 96px }
 }
 .box-line { margin-top: 14px; text-align: center; font-size: .9375rem; line-height: 1.25rem }
 .mirror { display: grid; place-items: end center; padding-bottom: 7px; height: 172px; border-radius: 24px; background: linear-gradient(#eaf4f8 62%, var(--mint) 62%) }
@@ -549,7 +564,6 @@
   .s-music .stage { flex: 0 0 auto; height: min(202px, 25dvh); min-height: 150px }
   .s-plain .room { min-height: clamp(76px, 100dvh - 594px, 150px) }
   .start .room { min-height: clamp(108px, 100dvh - 540px, 184px) }
-  .slots { grid-template-columns: repeat(4, min((100% - 30px) / 4, max(56px, (100dvh - 604px) / 3))); justify-content: space-between }
   .s-safe .room { min-height: 130px }
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 580px, 220px) }
   .s-empty .room { min-height: clamp(96px, 100dvh - 534px, 130px) }
@@ -571,7 +585,6 @@
   .land { min-height: 8px !important }
   .s-today .stage { min-height: 114px }
   .s-today .stage > .chips { padding: 10px 78px 8px 0 }
-  .s-bones .box { margin-top: 20px; padding: 18px 22px }
   .s-safe .diary { margin-top: 30px }
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 492px, 220px) }
   .form { margin-top: 18px; padding: 16px 18px; gap: 14px }

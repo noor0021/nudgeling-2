@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { WINTER } from '../../frontend/src/app/state.ts'
-import { demo, expect, saved, test, title } from './app.ts'
+import { closet, demo, expect, saved, test, title } from './app.ts'
 import { at, calm, edges, faint, hold, MOMENTS, SCREENS, to } from './eyes.ts'
 
 /** The winter world: snow, a tree with gifts, and warm things for Biscuit. Off until somebody wants it (WINTER in state.ts). */
@@ -167,7 +167,7 @@ test('what he wears on his nose or his back stays on, and the wardrobe says wher
   const him = page.locator('.w-actor:not(.w-pal)')
   await expect(him.locator('.g-santa')).toHaveCount(1)
   await expect(him.locator('[data-wears="shades"]')).toHaveCount(1)
-  await page.locator('.screen:not(.ghost)').getByRole('button', { name: 'Dress up' }).click()
+  await closet(page).click()
   await expect(page.getByText('Out in the snow he wears his warm cap and his muffler.')).toBeVisible()
   // In the mirror are his own things.
   await expect(page.locator('dialog .g-santa')).toHaveCount(0)

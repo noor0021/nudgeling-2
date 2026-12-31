@@ -7,6 +7,7 @@ import { Button, Page, Sheet, Stage } from '../ui/kit.tsx'
 import { Tip } from '../ui/Bubble.tsx'
 import { go } from '../ui/route.ts'
 import { Biscuit, Bone } from '../world/Biscuit.tsx'
+import { Alone } from '../world/Clothes.tsx'
 
 /** Every start is a bone, and bones never go away. Each kennel holds twelve. */
 export function Bones() {
@@ -18,6 +19,7 @@ export function Bones() {
   const toGo = KENNEL - inside
   return (
     <Page scene="bones" cards title="Biscuit’s collection" sub="Every bone is a time you started.">
+      <Closet onOpen={() => setDressing(true)} />
       <section className="box card">
         <p className="box-count">
           <b className="fraunces">{inside}</b> <span>of {KENNEL} bones</span>
@@ -41,9 +43,6 @@ export function Bones() {
       )}
       <Stage at="under">
         <div className="chips">
-          <Button look="chip" onClick={() => setDressing(true)}>
-            Dress up
-          </Button>
           <Button look="chip" onClick={() => go('back')}>
             Looking back
           </Button>
@@ -52,6 +51,37 @@ export function Bones() {
       {dressing && <Wardrobe onClose={() => setDressing(false)} />}
     </Page>
   )
+}
+
+/** So many things have room on the rail. */
+const RAIL = 5
+
+/** The way into the wardrobe, and what the bones are good for: his newest things, and faintly what comes next. */
+function Closet({ onOpen }: { onOpen: () => void }) {
+  const bones = useApp((s) => s.bones)
+  const mine = GIFTS.filter((g) => bones >= g.at).length
+  const from = Math.min(Math.max(mine - RAIL + 1, 0), GIFTS.length - RAIL)
+  return (
+    <button type="button" className="closet card pressable" onClick={onOpen}>
+      <span className="rail" aria-hidden="true">
+        {GIFTS.slice(from, from + RAIL).map((g, i) => (
+          <span key={g.id} className="hung" data-later={bones < g.at || undefined} style={{ '--i': i } as React.CSSProperties}>
+            <Alone id={g.id} />
+          </span>
+        ))}
+      </span>
+      <span className="closet-words">
+        <b className="fraunces">Biscuit’s wardrobe</b> <span className="note">{still(bones)}</span>
+      </span>{' '}
+      <span className="closet-go">Dress up</span>
+    </button>
+  )
+}
+
+/** How long until the next thing to wear. */
+const still = (bones: number) => {
+  const next = nextGift(bones)
+  return next ? `${plural(next.at - bones, 'more bone')} until the ${next.name.toLowerCase()}.` : 'He has everything a puppy could wish for.'
 }
 
 /** Things to wear come with the bones and are never taken away. What is still to come can be tried on in the mirror. */
@@ -64,7 +94,6 @@ function Wardrobe({ onClose }: { onClose: () => void }) {
   const calm = useRef(0)
   /** only what is still to come is just tried on */
   const trying = GIFTS.find((g) => g.id === tries && bones < g.at)
-  const next = nextGift(bones)
   const pick = (id: Gift, mine: boolean) => {
     if (mine) set((s) => ({ ...s, wears: s.wears === id && !trying ? null : id }))
     setTries(mine || tries === id ? null : id)
@@ -81,7 +110,7 @@ function Wardrobe({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <p className="note center" role="status">
-        {trying ? `Just trying it on. Yours in ${plural(trying.at - bones, 'more bone')}.` : next ? `${plural(next.at - bones, 'more bone')} until the ${next.name.toLowerCase()}.` : 'He has everything a puppy could wish for.'}
+        {trying ? `Just trying it on. Yours in ${plural(trying.at - bones, 'more bone')}.` : still(bones)}
       </p>
       {winter && <p className="note center">Out in the snow he wears his warm cap and his muffler.</p>}
       <ul className="wear">

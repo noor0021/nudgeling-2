@@ -314,6 +314,9 @@
 .g-clip { fill: none; stroke: #f8e3a1; stroke-width: 3; stroke-linecap: round }
 [data-wears='jumper'] { .b-body > .b-fur { fill: #fffaf0 } .b-nape { stroke: #fffaf0 } .b-belly { display: none } }
 .g-stripes { fill: #7f97c4 }
+/* without him in it */
+.g-knitted path { fill: #fffaf0; stroke: #fffaf0; stroke-width: 3; stroke-linejoin: round }
+.g-knitted .g-knit-rows { fill: none; stroke: #7f97c4; stroke-width: 7; stroke-linejoin: miter }
 .g-cloth { fill: #d8737a }
 .g-crease { fill: none; stroke: #bd5e66; stroke-width: 2.4; stroke-linecap: round }
 .g-cord { fill: none; stroke: #f8e3a1; stroke-width: 3; stroke-linecap: round }

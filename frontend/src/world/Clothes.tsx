@@ -287,3 +287,58 @@ export const Boot = () => (
     <path className="g-sole" d="M-12 28.6C-9 34.6 9 34.6 12 28.6" />
   </>
 )
+
+/* ---------- in the wardrobe ---------- */
+
+/** Each thing by itself, as it hangs on the rail: the box around it, and what is in there. */
+const ALONE: Record<Gift, [box: string, thing: ReactNode]> = {
+  bow: ['-22 22 44 21', <OnNeck id="bow" />],
+  bandana: ['-24 22 48 31', <OnNeck id="bandana" />],
+  shades: ['-29 -16 58 17', <OnEyes id="shades" />],
+  glasses: ['-31 -18 62 21', <OnEyes id="glasses" />],
+  scarf: ['-26 17 52 46', <OnNeck id="scarf" />],
+  beanie: ['-29 -50 58 34', <OnHead id="beanie" />],
+  headphones: ['-46 -40 92 52', <OnHead id="headphones" />],
+  boots: [
+    '-29 5 58 31',
+    <>
+      <g transform="translate(-14.5 0)">
+        <Boot />
+      </g>
+      <g transform="translate(14.5 0)">
+        <Boot />
+      </g>
+    </>,
+  ],
+  flower: ['-30 -39 60 24', <OnHead id="flower" />],
+  pack: ['1 -15 44 40', <OnBack id="pack" />],
+  frog: ['-34 -51 68 40', <OnHead id="frog" />],
+  jumper: [
+    '-46 16 92 70',
+    <g className="g-knitted">
+      <path d="M-15 18C-7 25 7 25 15 18L30 23L45 57L31 63L25 48V84H-25V48L-31 63L-45 57L-30 23Z" />
+      <path className="g-knit-rows" d="M-25 45H25M-25 58H25M-25 71H25" />
+    </g>,
+  ],
+  cap: [
+    '-38 -48 76 37',
+    <>
+      <BehindHead id="cap" />
+      <OnHead id="cap" />
+    </>,
+  ],
+  crown: ['-28 -55 56 29', <OnHead id="crown" />],
+  cape: [
+    '-57 18 114 77',
+    <>
+      <Behind id="cape" />
+      <OnNeck id="cape" />
+    </>,
+  ],
+}
+
+export const Alone = ({ id }: { id: Gift }) => (
+  <svg className="alone" viewBox={ALONE[id][0]} preserveAspectRatio="xMidYMin meet">
+    {ALONE[id][1]}
+  </svg>
+)

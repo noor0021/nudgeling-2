@@ -1,4 +1,4 @@
-import { breath, button, demo, expect, real, saved, stopHere, test, title, twice } from './app.ts'
+import { breath, button, closet, demo, expect, real, saved, stopHere, test, title, twice } from './app.ts'
 
 const DEMO = 'nudgeling2.demo'
 
@@ -182,7 +182,7 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await demo(page, 'bones', (s) => ({ ...s, bones: 11 }))
   await expect(page.locator('.box-count')).toContainText('11 of 12 bones')
   await expect(page.getByText('1 more for a new kennel. Saved bones stay.')).toBeVisible()
-  await button(page, 'Dress up').click()
+  await closet(page).click()
   await page.getByRole('button', { name: /reading glasses/i }).click()
   expect((await saved(page, DEMO)).wears).toBe('glasses')
   await button(page, 'Close').click()
@@ -197,9 +197,41 @@ test('bones: the collection, the wardrobe, and a new kennel at twelve', async ({
   await expect(page.getByText('A new kennel. All your bones are safe.')).toBeVisible()
 })
 
+for (const [bones, mine, words] of [
+  [0, 0, '1 more bone until the bow tie.'],
+  [8, 4, '3 more bones until the woolly scarf.'],
+  [21, 4, '3 more bones until the flower crown.'],
+  [60, 5, 'He has everything a puppy could wish for.'],
+] as const)
+  test(`with ${bones} bones the wardrobe is the first thing on their page, and shows what they are good for`, async ({ page }) => {
+    await demo(page, 'bones', (s) => ({ ...s, bones }))
+    await expect(closet(page)).toContainText(words)
+    await expect(page.locator('.hung')).toHaveCount(5)
+    await expect(page.locator('.hung:not([data-later])')).toHaveCount(mine)
+    // Right under the title, before the bones, and nobody has to scroll for anything on this phone.
+    const [line, card, box] = await Promise.all(['.sub', '.closet', '.box'].map((q) => page.locator(`.screen:not(.ghost) ${q}`).evaluate((el) => el.getBoundingClientRect())))
+    expect(card.top - line.bottom).toBeLessThan(32)
+    expect(card.bottom).toBeLessThan(box.top)
+    expect(card.height).toBeGreaterThan(120)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+  })
+
+test('the whole card opens the wardrobe, from the keyboard too, and the place is kept', async ({ page }) => {
+  await demo(page, 'bones')
+  await page.locator('.rail').click()
+  const inside = page.getByRole('dialog', { name: 'Biscuit’s wardrobe' })
+  await expect(inside).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(inside).toHaveCount(0)
+  await closet(page).focus()
+  await breath(page)
+  await page.keyboard.press('Enter')
+  await expect(inside).toBeVisible()
+})
+
 test('the wardrobe: what is still to come can be tried on, but only in the mirror', async ({ page, browserName }) => {
   await demo(page, 'bones', (s) => ({ ...s, bones: 12 }))
-  await button(page, 'Dress up').click()
+  await closet(page).click()
   const thing = (name: string) => page.locator('.wear button', { hasText: name })
   const mirror = page.locator('.mirror .biscuit')
   const he = page.locator('.w-actor').nth(1).locator('.biscuit')
