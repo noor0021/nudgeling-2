@@ -1,9 +1,10 @@
 // Draws the icons, the picture for shared links and those in the README: node tools/pictures.mjs
-// `node tools/pictures.mjs readme` draws only the last ones: the idea in one picture (idea.mjs), and four screens.
+// `node tools/pictures.mjs readme` draws only the last ones: the code for the phone (qr.mjs), the idea in one picture (idea.mjs), and four screens.
 // Needs the dev server (npm run dev). URL and CHROME can point somewhere else.
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { idea } from './idea.mjs'
+import { code } from './qr.mjs'
 
 const URL = process.env.URL ?? 'http://localhost:5180/'
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
@@ -78,7 +79,7 @@ const press = async (p, name) => {
 }
 const open = (p) => p.locator('.task-main').first().click()
 
-await idea(browser, URL)
+await Promise.all([code(browser, URL), idea(browser, URL)])
 
 await draw('docs/nudgeling.png', [
   ['day', async (p) => {

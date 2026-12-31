@@ -1,10 +1,14 @@
 # Nudgeling
 
-**The planner for the moment you can’t start. Made for students, with ADHD in mind.**
+**The planner for the moment you can’t start. Made for neurodivergent students, first of all those with ADHD.**
 
-**[Try it now: nudgeling-2.vercel.app](https://nudgeling-2.vercel.app)** · on a phone or a computer, no account needed · [a sample day](https://nudgeling-2.vercel.app/?demo)
+<p align="center">
+  <a href="https://nudgeling-2.vercel.app/#/get"><img src="docs/qr.png" width="240" alt="A QR code, with Biscuit looking over its upper edge. Scan it with a phone to get Nudgeling"></a>
+  <br>
+  <b>Try it now: <a href="https://nudgeling-2.vercel.app">nudgeling-2.vercel.app</a></b> on a phone or a computer
+</p>
 
-![Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting](docs/biscuit.gif)
+<p align="center"><img src="docs/biscuit.gif" alt="Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting"></p>
 
 You know what to do. You even want to do it. And still you can’t begin. That happens to everybody sometimes, and with ADHD more often: putting off the start is one of the six questions of the [ASRS, a screener for adult ADHD](https://nyulangone.org/files/adhd-screener.pdf).
 
@@ -19,16 +23,19 @@ Most planners help you plan. Nudgeling helps you **begin**: it makes the first s
 
 ## What is different here
 
+**It is built around a neurodivergent mind, not adapted to one later.** With ADHD the hard part is often not the plan, but the start.
+
 Tiimo also has an AI that cuts tasks into steps, and Finch also has a pet. Here the point is another one: what happens **right before you start**, and **right after you stop**.
 
-| How it feels | What Nudgeling does |
+| How it can feel with ADHD | What Nudgeling does |
 |---|---|
 | It looks like a wall | You show how big it looks. The bigger it is, the smaller the first step |
 | It looks that big every time | Biscuit remembers your own numbers: “The last 4 like this shrank to about 3.” |
 | Nothing moves | Two minutes with Biscuit beside you, and a bone just for starting |
-| The thread is lost | “Where were you?” One line, and it is there when you come back |
+| The thread is lost | “Where were you?” One line if you like, and it is there when you come back |
 | Everything at once | One step on the screen. With low energy three tasks, and the others rest |
 | Guilt | Nothing is overdue, nothing is red, and there is no streak to lose |
+| Too loud, too bright, too lively | Sounds, movement and hints each have a switch, and the sky can always be night |
 
 None of this needs an AI. You need no diagnosis either, and Nudgeling is not a medical product.
 
@@ -48,7 +55,8 @@ None of this needs an AI. You need no diagnosis either, and Nudgeling is not a m
 - **People before tasks:** “I want to die” never becomes a to-do. Biscuit stays, and shows who can listen right now.
 - **Toolbox:** focus timer, study buddy, music, breathing, tiny habits, a place to park thoughts.
 - **Safe Corner:** a private place to write things out. It never leaves the device.
-- **Yours:** no tracking, works offline. Sounds, movement and hints can each be switched off.
+- **Biscuit’s wardrobe:** every bone is a time you started, and bones bring him 15 things to wear. Nothing is ever taken away.
+- **Yours:** no tracking, works offline, and lives on your home screen like an app.
 
 ![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
 
@@ -98,8 +106,8 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 
 | Who | What they did |
 |---|---|
-| **Jassnoor Singh** | Idea and concept, building the app, testing, the pitch and the demo video |
-| **Mansi Chokker** | Idea and concept, design |
+| **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
+| **Mansi Chokker** | Ideation, user research, UI/UX design, the color system, and presentation design |
 
 ## An account, if you want one
 
