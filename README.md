@@ -2,13 +2,23 @@
 
 **The planner for the moment you can’t start.**
 
+**[Try it now: nudgeling-2.vercel.app](https://nudgeling-2.vercel.app)** · on a phone or a computer, no account needed · [a sample day](https://nudgeling-2.vercel.app/?demo)
+
 ![Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting](docs/biscuit.gif)
 
 Most planners help you plan. For many students the hard part comes after that: beginning. Nudgeling turns “I can’t” into
 one tiny step, sits with you for two minutes, and gives you a bone for **starting**, not for finishing. The one who sits
 with you is a puppy called Biscuit.
 
-## In one minute
+## Try it in two minutes
+
+1. Open the [live site](https://nudgeling-2.vercel.app), call Biscuit and press Start. An account is optional: “Continue without an account” is right there.
+2. Let Biscuit show you around, or skip it. Then write down one thing you keep putting off.
+3. Press “Start and fetch a bone”. That is the whole idea.
+
+Short of time? The [sample day](https://nudgeling-2.vercel.app/?demo) is already filled. On a wide window it also has buttons for “Next morning” and “Come back after 5 days”, to see that nothing scolds you.
+
+## What it does
 
 1. **Empty your head.** Type everything in one messy go, or take a photo of the worksheet. Biscuit makes a short list of it. Worries stay thoughts, they don’t become tasks.
 2. **Just 2 minutes.** Every task shows only its first tiny step, something your hands can do. Too much? “Smaller, please.”
@@ -16,7 +26,7 @@ with you is a puppy called Biscuit.
 
 Can’t begin at all? **“I’m stuck”** asks what is in the way: too big, scared it will be bad, boring, too tired. Each answer has its own way in.
 
-There is also a toolbox: a focus timer with your own minutes, study buddy, music, four ways to breathe, a place to park thoughts, tiny habits, and a private corner to write things out.
+There is also a toolbox: a focus timer with your own minutes, study buddy, music, four ways to breathe, a place to park thoughts, tiny habits, and Biscuit picks a task when you can’t choose. Safe Corner, a private place to write things out, has its own tab.
 
 ![Four screens of Nudgeling: a sorted head, one tiny step, two minutes with Biscuit, and two puppies at one desk at night](docs/nudgeling.png)
 
@@ -26,8 +36,8 @@ There is also a toolbox: a focus timer with your own minutes, study buddy, music
 - **No guilt, by design.** No “overdue”, no red, no streaks to break. Missed days change nothing. After some days away it says “Good to see you”.
 - **People before tasks.** Heavy words (“I want to die”) never become a to-do and are never sent to an AI. Biscuit stays, and shows who can listen right now, with a number for your country where we could check one. The phone knows such words in English and Hindi. For other languages the AI has the same rule: no list, but people to talk to.
 - **Start together, without accounts.** A friend scans a code, two puppies sit at one desk, and both clocks end at the same second. The code itself holds the end time, so nothing goes through a server.
-- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock. Right now it is winter there: snow, a tree with gifts, and Biscuit in a Santa cap and a muffler. One switch in the settings brings the green meadow back.
-- **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. Then he shows you the main things in thirteen short stops, points at each one with his paw and says what it is good for. You can skip it at any moment, and see it again from the settings. Later he says one short thing when you need it, and never twice.
+- **One living world.** The page never reloads. Biscuit walks from screen to screen, the hills move with him, the grass sways, and sometimes a butterfly lands on his nose. Day, evening and night follow your clock. Right now it is winter there: snow, a tree with gifts, and Biscuit in a Santa cap and a muffler. One switch in the settings brings the green meadow back, and the whole picture changes at once.
+- **Biscuit explains it himself.** There is no manual. The first time, he plays it for you: a pile of books up to the sky, one nudge, one tiny step, one bone. Then he shows you the main things in a dozen or so short stops, points at each one with his paw and says what it is good for. You can skip it at any moment, and see it again from the settings. Later he says one short thing when you need it, and never twice.
 - **As quiet or as lively as you like.** One sidebar has every setting: the sky, sounds, movement, hints, larger letters, the winter world, how long a round is, from one minute to three hours. Tools you don’t use can be put away, and what is in them stays safe. Safe Corner has its own tab and is always there.
 - **Yours.** No tracking, works offline, can be installed. Without an account everything stays in your browser, unless you ask the AI. With one, the same day is on every device you log in to. What you write in the Safe Corner never leaves the device.
 
@@ -42,7 +52,7 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 | I’m stuck, in your own words | Understands what is in the way, and answers to that | Eight reasons to tap |
 
 - Who answers depends on the key the server has: an open model at [Groq](https://groq.com) (`openai/gpt-oss-120b`, for photos `qwen/qwen3.8-27b`), or Claude (`claude-opus-5-6`). The app says which one, and a yes for one company is no yes for another.
-- It is **off** until someone who is 18 or older turns it on, after reading what is sent. That works in the settings, and with a switch right at “Make it tiny”. Whoever finds no step there that is small enough for more than four minutes gets a note that offers it, until it was on once. Whoever signs up with an age under 18 never sees it: not on any screen, not in the settings, not in the tour. Safe Corner, habits and the rest of the list are never sent.
+- It is **off** until someone who is 18 or older turns it on, after reading what is sent. That works in the settings, and with a switch right at “Make it tiny”. If you have been looking for a small enough step there for more than four minutes, a note offers the AI too. “Later” closes it, and once the AI was on, the note never comes back. Whoever signs up with an age under 18 never sees it: not on any screen, not in the settings, not in the tour. Safe Corner, habits and the rest of the list are never sent.
 - You can write in your own language, or mix two. The answer comes back the same way. The app itself is in English.
 - It helps to begin. It is told never to do the homework.
 - Every answer is checked before it is shown, and labelled, for example “From an AI at Groq. It can be wrong.” You choose what stays.
@@ -55,8 +65,8 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 - Everything still happens on the device first, so the app is as quick as before and works offline. A moment later it is saved. When two devices changed something at the same time, both are put together: a deleted task does not come back, and no bone gets lost.
 - What is on the device before you sign up or log in comes along. The Safe Corner does not: it is never sent.
 - The database holds no password, only what scrypt makes of it, and no secret of a session, only its fingerprint. Tasks are saved as readable text, so whoever runs the site could read them. Guessing passwords stops after a few tries.
-- Logging out leaves nothing on the device. Deleting the account takes everything from the server at once.
-- Without a database there is no such page, and everything else works.
+- “Log out” is always in sight at the top of the settings, and leaves nothing on the device. Deleting the account takes everything from the server at once.
+- On the live site the database is Postgres at [Neon](https://neon.com). A copy of this project without a database has no such page, and everything else works.
 
 ## Why we chose it this way
 

@@ -11,6 +11,8 @@ const OUT = process.argv[2] ?? 'docs/biscuit.gif'
 const dir = mkdtempSync(join(tmpdir(), 'nudgeling-'))
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
+// The page to sign up is not part of it.
+await page.route('**/api/account*', (r) => r.fulfill({ json: { ready: false, who: null } }))
 await page.goto(`${URL}?light=day`)
 await page.getByRole('button', { name: 'Call Biscuit' }).waitFor({ timeout: 8000 })
 await page.waitForTimeout(900)
