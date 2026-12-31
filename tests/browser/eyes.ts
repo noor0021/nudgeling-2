@@ -3,7 +3,7 @@ import type { State } from '../../frontend/src/app/state.ts'
 import { button, play, title, today } from './app.ts'
 
 /** Looks at a page the way a careful person would: is anything cut off, covered, or hard to read? */
-export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'breathe', 'buddy', 'pick', 'welcome', 'settings', 'hello']
+export const SCREENS = ['door', 'energy', 'today', 'start', 'stuck', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'breathe', 'buddy', 'pick', 'welcome', 'settings', 'hello', 'get']
 
 export async function to(page: Page, name: string) {
   await page.evaluate((n) => {

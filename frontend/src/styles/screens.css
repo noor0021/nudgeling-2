@@ -381,6 +381,30 @@
 }
 .enter-no { margin-bottom: 12px; text-align: center }
 
+/* ---------- get the app: where the code for the phone leads ---------- */
+.get:has(.back) { --top: 56 }
+.get .code { margin: 24px auto 0 }
+.get .code + .note { margin-top: 12px }
+.taps { margin-top: 24px; padding: 18px 20px 6px; border-radius: 24px; animation: found .46s var(--spring) both }
+.taps h2 { font-size: 1.1875rem; line-height: 1.5rem }
+.taps ol { margin-top: 4px }
+.taps li { display: flex; align-items: center; gap: 14px; padding: 12px 0 }
+.taps li + li { border-top: 1px solid rgb(61 64 91 / .08) }
+.taps svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: var(--lavender) }
+.taps path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+.taps [data-dots] path { stroke-width: 4 }
+.taps b, .taps .note { display: block }
+/* a small phone: only the two taps, so that the buttons are there without scrolling */
+@media (max-height: 640px) {
+  .taps { margin-top: 16px; padding-block: 4px }
+  .taps h2 { display: none }
+  .taps ol { margin-top: 0 }
+  .taps li { padding: 9px 0 }
+}
+@media (max-height: 640px) and (max-width: 559px) { .hello.get .room { min-height: 104px } }
+/* held sideways: there is no bar above it that needs room */
+@media (min-width: 560px) and (max-height: 500px) { .get { padding-block: 24px 20px } }
+
 /* ---------- hello: Biscuit shows how it works ---------- */
 /* nothing to go back to: the title is the first line */
 .hello { --top: 71; --end: 40; --clear: 26px }

@@ -29,6 +29,7 @@ import { Tools } from './screens/Tools.tsx'
 import { Music } from './screens/Music.tsx'
 import { Focus } from './screens/Focus.tsx'
 import { Buddy, Join } from './screens/Buddy.tsx'
+import { Get } from './screens/Get.tsx'
 import { Pick } from './screens/Pick.tsx'
 import { Dump } from './screens/Dump.tsx'
 import { Habits } from './screens/Habits.tsx'
@@ -43,7 +44,7 @@ import { Tour } from './screens/Tour.tsx'
 
 const SCREENS: Record<Route, (p: { arg: string | null }) => React.ReactNode> = {
   door: Landing, enter: Enter, hello: Hello, energy: Energy, today: Today, task: Task, start: Start, stuck: Stuck, empty: Empty, bones: Bones, safe: Safe,
-  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, breathe: Breathe, welcome: Welcome, back: Back, join: Join,
+  tools: Tools, music: Music, focus: Focus, buddy: Buddy, pick: Pick, dump: Dump, habits: Habits, breathe: Breathe, welcome: Welcome, back: Back, join: Join, get: Get,
 }
 
 const TABS: { name: Route; label: string; also: Route[] }[] = [
@@ -121,7 +122,7 @@ export function App() {
 }
 
 /** Their first button leads on, and there is nothing to go back to. */
-const FIRST: Route[] = ['door', 'enter', 'hello', 'join']
+const FIRST: Route[] = ['door', 'enter', 'hello', 'join', 'get']
 
 function Nav({ at, page }: { at: Route; page: string }) {
   const on = TABS.findIndex((t) => t.name === at || t.also.includes(at))

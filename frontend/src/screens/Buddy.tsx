@@ -3,8 +3,8 @@ import { get, set, useApp, useNow } from '../app/store.ts'
 import * as r from '../app/rules.ts'
 import { clockFace, now } from '../app/time.ts'
 import { LENGTHS, fromCode, linkTo, wholeSecond, type Seat } from '../app/together.ts'
-import { qr } from '../app/qr.ts'
 import { Button, Choices, Page, Sheet, Stage } from '../ui/kit.tsx'
+import { Code } from '../ui/Code.tsx'
 import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { say } from '../ui/toast.ts'
 import { unlock } from '../ui/sounds.ts'
@@ -83,7 +83,7 @@ function Invite({ seat, onClose }: { seat: Seat | null; onClose: () => void }) {
   return (
     <Sheet title={seat ? 'Your friend scans this' : 'Start with a friend'} onClose={onClose}>
       {seat ? (
-        <Code seat={seat} />
+        <Show seat={seat} />
       ) : (
         <>
           <p className="note">Pick how long. Then your friend scans a code or opens a link, and both clocks end at the same second. No account, nothing to install.</p>
@@ -102,12 +102,9 @@ function Invite({ seat, onClose }: { seat: Seat | null; onClose: () => void }) {
   )
 }
 
-function Code({ seat }: { seat: Seat }) {
+function Show({ seat }: { seat: Seat }) {
   // What is shared is the real moment it ends, without the demo's jump in time.
   const link = useMemo(() => linkTo({ ...seat, endsAt: seat.endsAt - (now() - Date.now()), hat: get().wears }, home()), [seat])
-  const dots = useMemo(() => qr(link), [link])
-  const size = dots.length + 8
-  const path = dots.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${x + 4} ${y + 4}h1v1h-1z`] : []))).join('')
   const share = async () => {
     const text = `${r.plural(seat.minutes, 'minute')}, together? Open this and start with me.`
     if (navigator.share) {
@@ -126,12 +123,7 @@ function Code({ seat }: { seat: Seat }) {
   }
   return (
     <>
-      <div className="code">
-        <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Code to scan with a phone camera" shapeRendering="crispEdges">
-          <path fill="#fff" d={`M0 0h${size}v${size}H0z`} />
-          <path fill="#3d405b" d={path} />
-        </svg>
-      </div>
+      <Code link={link} />
       <p className="note center">Nobody can see who joined, not even you. Say hi to each other.</p>
       <Button className="gap-m" onClick={() => void share()}>
         Send the link

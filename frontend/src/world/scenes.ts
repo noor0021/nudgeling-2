@@ -8,7 +8,7 @@ import type { Side } from './stage.ts'
 type Lot = number | readonly [x: number, on: 'near']
 
 export type SceneId =
-  | 'door' | 'hello' | 'enter' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'breathe' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
+  | 'door' | 'hello' | 'enter' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'breathe' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'get' | 'plain'
 
 export type Prop = 'bones' | 'fetch' | 'treat' | 'kennel' | 'notes' | 'desk'
 
@@ -64,6 +64,8 @@ export const SCENES: Record<SceneId, Scene> = {
   hello: { ...GREETS, star: true },
   /** to sign up or log in */
   enter: GREETS,
+  /** to get the app on a phone */
+  get: GREETS,
   // The introduction: the pile, the tiny step with its bone, and the days that go by.
   pile: { star: true, calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -92, y: -58, k: 1.02 }, foot: 48, sun: null, room: 372, most: 1.25, big: 2, pile: { x: 84, y: -48, half: 62 }, says: 'above', wide: { ground: 0.8, at: 0.54, k: 0.86, sun: [0.56, 0.14] } },
   step: { star: true, calm: true, sky: SKY.cream, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, most: 1.25, big: 2, props: ['treat'], says: 'right', wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.88, 0.24] } },

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { expect, test, type Page } from '@playwright/test'
 
-const SCREENS = ['energy', 'today', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello']
+const SCREENS = ['energy', 'today', 'empty', 'task/new', 'bones', 'back', 'safe', 'tools', 'music', 'focus', 'dump', 'habits', 'buddy', 'pick', 'welcome', 'settings', 'hello', 'get']
 
 const title = (page: Page) => page.locator('.screen:not(.ghost) h1')
 

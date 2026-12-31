@@ -9,7 +9,7 @@ import type { ToolId } from '../app/tools.ts'
  * can walk from one screen to the next.
  */
 const ROUTES = [
-  'door', 'enter', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'breathe', 'welcome', 'back', 'join',
+  'door', 'enter', 'hello', 'energy', 'today', 'task', 'start', 'stuck', 'empty', 'bones', 'safe', 'tools', 'music', 'focus', 'buddy', 'pick', 'dump', 'habits', 'breathe', 'welcome', 'back', 'join', 'get',
 ] as const
 export type Route = (typeof ROUTES)[number]
 /** The settings are no screen. They open over the one that is there. */
@@ -61,7 +61,7 @@ let path = pathOf()
 const andHere = () => [...path, place].slice(-MOST)
 
 /** Over as soon as somebody leaves them. */
-const ONCE: Route[] = ['enter', 'hello', 'join']
+const ONCE: Route[] = ['enter', 'hello', 'join', 'get']
 const idOf = (p: Place) => (p.arg ?? '').split('~')[0]
 const alike = (a: Place, b: Place) => a.name === b.name && idOf(a) === idOf(b)
 

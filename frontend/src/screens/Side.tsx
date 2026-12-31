@@ -12,7 +12,7 @@ import { Toasts } from '../ui/Toasts.tsx'
 import { offerUndo, say } from '../ui/toast.ts'
 import { stop } from '../ui/music.ts'
 import { unlock } from '../ui/sounds.ts'
-import { install, useInstall } from '../ui/install.ts'
+import { install, onComputer, useInstall } from '../ui/install.ts'
 import { askNotify, mayNotify } from '../ui/notify.ts'
 import { Biscuit } from '../world/Biscuit.tsx'
 import { biscuit } from '../world/stage.ts'
@@ -578,20 +578,16 @@ function Things({ onStartOver }: { onStartOver: () => void }) {
         <li>
           <Action label="How it works" hint="Biscuit shows you around" onClick={() => go('hello', 'around')} />
         </li>
-        {phone === 'ask' && (
+        {onComputer ? (
           <li>
-            <Action label="Keep it like an app" hint="On your home screen, and it opens offline" onClick={install} />
+            <Action label="On your phone too" hint="Scan a code. No app store needed" onClick={() => go('get')} />
           </li>
-        )}
-        {phone === 'show' && (
-          <li>
-            <div className="setting">
-              <span>
-                <b>Keep it like an app</b>
-                <span className="note">Tap Share, then “Add to Home Screen”. Safari forgets websites after a week away, but not apps.</span>
-              </span>
-            </div>
-          </li>
+        ) : (
+          phone !== 'inside' && (
+            <li>
+              <Action label="Keep it like an app" hint="On your home screen, and it opens offline" onClick={() => (phone === 'ask' ? install() : go('get'))} />
+            </li>
+          )
         )}
         <li>
           <Action label="Save a copy" hint="A file with everything, to keep or move" onClick={save} />
