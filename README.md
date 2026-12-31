@@ -18,6 +18,13 @@
 
 <p align="center"><b>Tester feedback videos:</b> <a href="https://drive.google.com/file/d/1sltAGg1LXhztv3qKzt6QSib06NJ8pYbH/view">video 1</a> · <a href="https://drive.google.com/file/d/1x-d1LlplZv9OBjawmo9-A75d7NQmbsbE/view">video 2</a> · <a href="https://drive.google.com/file/d/1Kj5N0aUYHU6gl4BE7uxzvgNHDMXWx1Hm/view">video 3</a></p>
 
+## Team OOPS
+
+| Who | What they did |
+|---|---|
+| **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
+| **Mansi Chhoker** | Ideation, user research, the color system, presentation design, and video editing |
+
 <p align="center"><img src="docs/biscuit.gif" alt="Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting"></p>
 
 You know what to do. You even want to do it. And still you can’t begin. That happens to everybody sometimes, and with ADHD more often: putting off the start is one of the six questions of the [ASRS, a screener for adult ADHD](https://nyulangone.org/files/adhd-screener.pdf).
@@ -111,13 +118,6 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 | [Claude Code](https://claude.com/claude-code) by Anthropic | To build it. It wrote most of the code, the tests and the drawings (they are code too), step by step with us. What to build, what to change and what to leave out were our decisions |
 | `openai/gpt-oss-120b` and `qwen/qwen3.8-27b` at [Groq](https://groq.com) | Inside the app, for the three places above, and only for those who switch it on |
 | `claude-opus-5-6` by Anthropic | The same three places, if a server has a key for Claude and none for Groq |
-
-## Team OOPS
-
-| Who | What they did |
-|---|---|
-| **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
-| **Mansi Chhoker** | Ideation, user research, the color system, presentation design, and video editing |
 
 ## An account, if you want one
 
