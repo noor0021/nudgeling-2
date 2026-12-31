@@ -8,7 +8,20 @@
   <b>Try it now: <a href="https://nudgeling-2.vercel.app">nudgeling-2.vercel.app</a></b> on a phone or a computer
 </p>
 
-**Presentation:** [slides (PDF)](docs/Nudgeling-deck.pdf)
+<h1 align="center">📽️ Our presentation</h1>
+
+<p align="center">
+  <a href="docs/Nudgeling-deck.pdf"><img src="docs/deck-cover.png" width="100%" alt="The first slide of the Nudgeling presentation. Click to open all 11 slides"></a>
+</p>
+
+<h3 align="center"><a href="docs/Nudgeling-deck.pdf">👉 Click here to open all 11 slides (PDF)</a></h3>
+
+## Team OOPS
+
+| Who | What they did |
+|---|---|
+| **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
+| **Mansi Chhoker** | Ideation, user research, the color system, presentation design, and video editing |
 
 <p align="center"><img src="docs/biscuit.gif" alt="Biscuit runs in, barks and sits down. He nudges a pile of books as high as the sky until one tiny step is left, and fetches a bone for starting"></p>
 
@@ -103,13 +116,6 @@ An AI helps in three places. Each one also works without it. Only reading a phot
 | [Claude Code](https://claude.com/claude-code) by Anthropic | To build it. It wrote most of the code, the tests and the drawings (they are code too), step by step with us. What to build, what to change and what to leave out were our decisions |
 | `openai/gpt-oss-120b` and `qwen/qwen3.8-27b` at [Groq](https://groq.com) | Inside the app, for the three places above, and only for those who switch it on |
 | `claude-opus-5-6` by Anthropic | The same three places, if a server has a key for Claude and none for Groq |
-
-## Team OOPS
-
-| Who | What they did |
-|---|---|
-| **Jassnoor Singh** | App development, feature and animation engineering, the reward system, and live deployment |
-| **Mansi Chhoker** | Ideation, user research, the color system, presentation design, and video editing |
 
 ## An account, if you want one
 
