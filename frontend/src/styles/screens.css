@@ -364,6 +364,11 @@
   .enter .sub { margin-top: 8px }
   .enter form { margin-top: 10px }
   .hello.enter .room { min-height: 84px }
+  /* his bubble needs more lines here */
+  [data-large] .hello.enter .room { min-height: 104px }
+}
+@media (max-height: 600px) and (max-width: 359px) {
+  .hello.enter .room { min-height: 104px }
 }
 /* held sideways: both fields next to each other */
 @media (min-width: 560px) and (max-height: 500px) {
