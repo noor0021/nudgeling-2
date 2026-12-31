@@ -100,11 +100,20 @@ function measure(): Plan {
   const land = part(' [data-land]')
   const column = Math.min(W, 520)
   const sides = (roomy?.most ?? scene.most ?? 1.4) * (W < 600 ? Math.min(1.1, W / 390) : W / 390)
-  // More space than in the design makes the picture grow. With less, he only shrinks once his ears would touch what is above.
-  const tall = Math.min(room, hasDog ? 12 - hasDog.y + 126 * hasDog.k : room)
-  const fits = box.height >= room ? box.height / room : Math.min(1, box.height / tall)
-  const scale = clamp(0.5, fits, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
-  const base = box.bottom
+  // More space than in the design makes the picture grow. With less, the free space gets less first, above him and in front of
+  // his feet, each by its share in the design. He only shrinks once his ears would touch what is above. On a phone he never takes
+  // more of the height than at his largest in the design (18 of 100), and a little more only where the page is about him.
+  const ground = hasDog ? (scene.foot ?? -hasDog.y) : 0
+  const tall = hasDog ? (isWinter(get()) ? 150 : 126) * hasDog.k - hasDog.y - ground : room
+  const least = Math.min(ground, 14)
+  const fits = box.height >= room ? box.height / room : Math.min(1, box.height / (tall + (hasDog ? 12 + least : 0)))
+  const wish = clamp(0.5, fits, Math.min(sides, (scene.big ?? 1.87) / (hasDog?.k ?? 1)))
+  const share = H <= 500 ? 0.36 : scene.star ? 0.24 : 0.18
+  const scale = hasDog && (W < 600 || H <= 500) ? Math.min(wish, (H * share) / (126 * hasDog.k)) : wish
+  const free = box.height - tall * scale
+  const front = hasDog && (scale < wish || box.height < room) ? Math.max(least * scale, Math.min((free * ground) / Math.max(1, room - tall), free - 12 * scale)) : ground * scale
+  // The whole picture comes down, so the hills stay where they belong: under his feet.
+  const base = box.bottom + ground * scale - front
   const landBase = land ? land.bottom : base
   const anchor = { x: box.left + box.width / 2, y: base }
   // On the first page the sun stays above the name, however short the window is.

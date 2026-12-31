@@ -6,7 +6,8 @@
   height: 100svh;
   min-height: 0;
   margin: 0 auto;
-  padding-block: min(15.5svh, 132px) max(calc(env(safe-area-inset-bottom) + 20px), min(72px, 8svh));
+  --low: max(env(safe-area-inset-bottom) + 20px, min(72px, 8svh) - var(--short));
+  padding-block: min(15.5svh, 132px) var(--low);
   align-items: center;
   text-align: center;
   overflow: visible;
@@ -20,8 +21,8 @@
 }
 /* a short word stays above the buttons, so that nobody has to wait for it */
 @media not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px))) {
-  .door ~ .toasts { bottom: calc(max(env(safe-area-inset-bottom) + 20px, min(72px, 8svh)) + 70px) }
-  .enter ~ .toasts { bottom: 152px }
+  .door ~ .toasts { bottom: calc(max(env(safe-area-inset-bottom) + 20px, min(72px, 8svh) - var(--short)) + 70px) }
+  .enter ~ .toasts { bottom: calc(max(8px, 24px - var(--short)) + 128px) }
 }
 
 /* ---------- colours of tiles ---------- */
@@ -79,14 +80,19 @@
 .head + .today-go { margin-top: 36px }
 
 /* ---------- just two minutes (3) ---------- */
-.start { --top: 56; --end: 62 }
+/* a text button is the last thing here: it has free space of its own */
+.start { --top: 56; --end: 62; --low: 8px; --line: max(71px, 112px - var(--short)) }
 .back { margin-top: 0; margin-bottom: 12px }
-/* the three moments of it: only the words change, the page stands still */
-.start-on { --top: 112 }
-.start-over { --top: 77 }
+/* the three moments of it: only the words change, the page stands still. --line is where the title is */
+.start .back { margin-bottom: calc(var(--line) - 44px - max(4px, 56px - var(--short))) }
+.start-on { --top: 112; --clear: 71px }
+/* one more line under the title, so it is higher, but never as high as the arrow */
+.start-over { --top: 77; --clear: 48px; --low: 20px; --over: max(0px, 83px - var(--line)) }
+.start-over .sub { margin-top: calc(13px - var(--over) / 3) }
 .start .head-row h1, .step h2, .step p { animation: words .34s var(--out) both }
 @keyframes words { from { opacity: 0; transform: translateY(8px) } }
 .step { position: relative; flex: none; min-height: 156px; margin-top: min(26px, 3.1dvh); padding: 30px 24px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; justify-content: center }
+.start-over .step { margin-top: calc(min(26px, 3.1dvh) - var(--over) * 2 / 3) }
 .step h2 { font-size: 1.5rem; line-height: 1.9375rem; max-width: 13em; align-self: center }
 .step p { margin-top: 12px; line-height: 1.375rem }
 .start-later { margin-top: 14px }
@@ -109,7 +115,7 @@
   .ai-offer .setting { min-height: 50px; padding-block: 8px }
   .ai-offer [aria-checked='false'] .note { display: none }
 }
-@media (max-height: 600px) and (max-width: 559px) { .start:has(.ai-offer) .room { min-height: 118px } }
+@media (max-height: 750px) and (max-width: 559px) { .start:has(.ai-offer) .room { min-height: 104px } }
 /* the same offer as a note from above, after minutes without a step that fits. It covers the title, never the step */
 .ai-note {
   position: fixed;
@@ -256,6 +262,8 @@
 .dial > .nudge:last-of-type { left: calc(75.15% + 46.8px) }
 .dial-note { position: absolute; inset: auto 0 22.5%; text-align: center; color: var(--ink); pointer-events: none }
 @container (max-width: 199px) { .dial-note { display: none } }
+/* buttons right above the navigation */
+:is(.s-focus, .s-buddy, .s-welcome):not(.no-nav) { --low: calc(74px + var(--float)) }
 .s-focus { --end: 108 }
 
 /* ---------- brain dump (9) ---------- */
@@ -334,7 +342,7 @@
 .stuck { --end: 32 }
 
 /* ---------- sign up and log in ---------- */
-.enter { --end: 24 }
+.hello.enter { --top: 56; --end: 24; --low: 8px }
 .enter form { margin-top: 20px }
 .enter .enter-other, .enter .enter-other.head-action:hover { background: var(--paper); color: var(--ink); padding-inline: 16px; margin-right: 0 }
 .enter .field + .field { margin-top: 16px }
@@ -343,13 +351,19 @@
 .enter .with-age .field:nth-child(2) { margin-top: 0 }
 .enter .with-age .field:nth-child(3) { grid-column: 1 / -1 }
 .enter-no:empty { display: none }
-/* a small phone: he gets smaller, so that both buttons are there without scrolling */
-@media (max-height: 720px) and (max-width: 559px) {
-  .enter { --top: 44; --end: 12 }
-  .enter .back { margin-bottom: 8px }
+/* a small phone: everything moves closer, so that both buttons are there without scrolling */
+@media (max-height: 640px) and (max-width: 559px) {
+  .enter .back { margin-bottom: 4px }
   .enter form { margin-top: 14px }
   .enter .field + .field { margin-top: 12px }
   .hello.enter .room { min-height: 104px }
+}
+/* the smallest phone with all bars of its browser */
+@media (max-height: 600px) and (max-width: 559px) {
+  .hello.enter { --low: 4px }
+  .enter .sub { margin-top: 8px }
+  .enter form { margin-top: 10px }
+  .hello.enter .room { min-height: 84px }
 }
 /* held sideways: both fields next to each other */
 @media (min-width: 560px) and (max-height: 500px) {
@@ -361,7 +375,8 @@
 .enter-no { margin-bottom: 12px; text-align: center }
 
 /* ---------- hello: Biscuit shows how it works ---------- */
-.hello { --top: 71; --end: 40 }
+/* nothing to go back to: the title is the first line */
+.hello { --top: 71; --end: 40; --clear: 26px }
 /* days go by: the words change colour at once, halfway, when they are easy to read on both skies */
 .s-nights { transition: color 0s .22s }
 [data-light='night'] .s-nights { transition-delay: .13s }
@@ -502,7 +517,7 @@
   .s-today .stage { min-height: 132px }
   .s-music .stage { flex: 0 0 auto; height: min(202px, 25dvh); min-height: 150px }
   .s-plain .room { min-height: clamp(76px, 100dvh - 594px, 150px) }
-  .start .room { min-height: clamp(136px, 100dvh - 510px, 184px) }
+  .start .room { min-height: clamp(108px, 100dvh - 540px, 184px) }
   .slots { grid-template-columns: repeat(4, min((100% - 30px) / 4, max(56px, (100dvh - 604px) / 3))); justify-content: space-between }
   .s-safe .room { min-height: 130px }
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 580px, 220px) }
@@ -514,18 +529,23 @@
 }
 /* a phone with the bars of its browser: a little less of everything, so that all of it stays in view */
 @media (max-height: 750px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
-  .start { --end: 30 }
-  .s-today { --top: 44 }
-  .task, .tick, .task-main { min-height: 64px }
-  .task-main { padding-block: 10px }
+  /* a day of five tasks and its button, above the navigation */
+  .tasks { gap: 8px; margin-top: 22px }
+  .task, .tick, .task-main { min-height: clamp(54px, (100dvh - 362px) / 5, 72px) }
+  .task-main { padding-block: 6px }
   .resting { margin-top: 0 }
+  /* and the whole toolbox */
+  .s-tools .tiles { margin-top: 22px }
+  .s-tools :is(.tile, .tile-dog) { min-height: clamp(76px, (100dvh - 263px) / 5, 92px) }
+  .land { min-height: 8px !important }
   .s-today .stage { min-height: 114px }
   .s-today .stage > .chips { padding: 10px 78px 8px 0 }
   .s-bones .box { margin-top: 20px; padding: 18px 22px }
-  .s-safe { --top: 71 }
   .s-safe .diary { margin-top: 30px }
   .s-safe .diary textarea { height: clamp(110px, 100dvh - 492px, 220px) }
-  .s-music .stage { height: clamp(132px, 20.6dvh, 202px); min-height: 0 }
+  .form { margin-top: 18px; padding: 16px 18px; gap: 14px }
+  .form + .gap-m { margin-top: 12px }
+  .s-music .stage { flex-grow: 1; height: clamp(132px, 20.6dvh, 202px); min-height: 0 }
   .playlist { margin: 6px 0 }
   .tracks { gap: 8px; margin-bottom: 8px }
   .track { min-height: 46px }
@@ -539,6 +559,7 @@
   .with-friend .room { min-height: clamp(150px, 100dvh - 420px, 280px) }
 }
 @media (max-height: 620px) and (not ((min-width: 900px) or ((min-width: 560px) and (max-height: 500px)))) {
+  .start .room { min-height: 88px }
   .dial { width: 124px; margin-top: 16px }
   .s-focus .room { min-height: 84px }
 }

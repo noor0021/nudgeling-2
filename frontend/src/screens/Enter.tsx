@@ -80,7 +80,7 @@ export function Enter({ arg }: { arg: string | null }) {
   // The field for the age is too narrow for a sentence, so that one stands above the button too.
   const all = no && (NO[no].at === 'all' || NO[no].at === 'age') ? NO[no].says : null
   return (
-    <Page scene="hello" nav={false} title={w.title} sub={w.sub} home="door" biscuit={{ mood }} className="hello enter" action={<button type="button" className="head-action enter-other" onClick={turn}>{w.other}</button>}>
+    <Page scene="enter" nav={false} title={w.title} sub={w.sub} home="door" biscuit={{ mood }} className="hello enter" action={<button type="button" className="head-action enter-other" onClick={turn}>{w.other}</button>}>
       <form
         id="enter"
         className={how === 'signup' ? 'with-age' : undefined}

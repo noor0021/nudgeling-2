@@ -1,9 +1,24 @@
 /* ---------- the frame ---------- */
-.app { position: relative; min-height: 100vh; min-height: 100dvh; isolation: isolate; overflow-x: clip }
+.app {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overflow-x: clip;
+  /*
+   * How much shorter the window is than the design. The design is a whole phone, 844 high, with the
+   * bar of the clock in it. In a browser that bar and a few more lie outside of the page.
+   */
+  --short: max(0px, 844px - 100svh);
+  /* what is free under the navigation */
+  --float: max(12px, 20px - var(--short));
+}
 
 /*
- * A screen. On a phone it is exactly the design: 390 by 844. --top and --bottom are the numbers
- * measured there; on shorter phones they shrink with the window.
+ * A screen. On a phone it is exactly the design: 390 by 844. --top and --end are the numbers
+ * measured there. What a window is shorter comes off these two empty strips first, down to --clear
+ * and --low: the words begin right under the bar, the buttons lie at the thumb, and all the room
+ * between them goes to Biscuit.
  */
 .screen {
   --side: 24px;
@@ -17,22 +32,24 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    calc(max(env(safe-area-inset-top) + var(--clear), min(var(--top) * 1px, var(--top) / 844 * 100dvh)) + var(--strip, 0px))
+    calc(max(env(safe-area-inset-top) + var(--clear), var(--top) * 1px - var(--short)) + var(--strip, 0px))
     max(var(--side), env(safe-area-inset-right))
     calc(var(--foot) + env(safe-area-inset-bottom) * .4)
     max(var(--side), env(safe-area-inset-left));
   /* room for the arrow and the button of the settings, above the title */
   --clear: 48px;
-  --foot: calc(var(--end) * 1px);
+  /* the navigation, and what is free under it */
+  --low: calc(60px + var(--float));
+  --foot: max(var(--low), var(--end) * 1px - var(--short));
   display: flex;
   flex-direction: column;
   pointer-events: none;
 }
 .screen > * { pointer-events: auto }
 .screen.wide-side { --side: 20px }
-/* these have the word "Back" in it, or nothing to go back to */
-.screen:is(:has(.back), .hello) { --clear: 14px }
-.no-nav { --end: 72; --foot: min(var(--end) * 1px, var(--end) / 844 * 100dvh) }
+.no-nav { --end: 72; --low: 20px }
+/* the word "Back" is the first line, and has free space of its own */
+.no-nav:has(.back) { --clear: 4px }
 
 .screen > .stage { pointer-events: none }
 .stage { flex: 1 0 auto; position: relative; display: flex; flex-direction: column }
@@ -161,7 +178,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   position: fixed;
   z-index: 5;
   left: 50%;
-  bottom: max(20px, calc(env(safe-area-inset-bottom) * .4 + 20px));
+  bottom: calc(var(--float) + env(safe-area-inset-bottom) * .4);
   width: min(100% - 32px, 440px);
   height: 60px;
   padding: 6px;
@@ -183,7 +200,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
   position: fixed;
   z-index: 4;
   inset: auto 0 0;
-  height: calc(82px + env(safe-area-inset-bottom) * .4);
+  height: calc(62px + var(--float) + env(safe-area-inset-bottom) * .4);
   -webkit-backdrop-filter: blur(9px);
   backdrop-filter: blur(9px);
   -webkit-mask-image: linear-gradient(transparent, #000 22px);
@@ -236,7 +253,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 }
 
 /* ---------- a word at the edge ---------- */
-.toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom) * .4); display: grid; justify-items: center; pointer-events: none; padding: 0 16px }
+.toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(76px + var(--float) + env(safe-area-inset-bottom) * .4); display: grid; justify-items: center; pointer-events: none; padding: 0 16px }
 .toast {
   pointer-events: auto;
   display: flex;
@@ -274,6 +291,8 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 @media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
   /* where the words begin */
   :root { --col: clamp(28px, 9vw - 20px, 190px) }
+  /* this layout has its own distances, for every height */
+  .app { --short: 0px }
   .screen {
     --side: 0px;
     width: 420px;

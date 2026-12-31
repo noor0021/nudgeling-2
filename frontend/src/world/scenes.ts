@@ -8,7 +8,7 @@ import type { Side } from './stage.ts'
 type Lot = number | readonly [x: number, on: 'near']
 
 export type SceneId =
-  | 'door' | 'hello' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'breathe' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
+  | 'door' | 'hello' | 'enter' | 'pile' | 'step' | 'nights' | 'energy' | 'today' | 'done' | 'start' | 'bones' | 'safe' | 'tools' | 'music' | 'focus' | 'dump' | 'habits' | 'breathe' | 'buddy' | 'pick' | 'empty' | 'welcome' | 'plain'
 
 export type Prop = 'bones' | 'fetch' | 'treat' | 'kennel' | 'notes' | 'desk'
 
@@ -24,6 +24,10 @@ export type Scene = {
   sun: [number, number, number?] | null
   /** how high the free space is in the design. More or less of it makes the picture grow or shrink. */
   room: number
+  /** the page is about him, so on a phone he may be a little larger than everywhere else */
+  star?: true
+  /** how far above the lower edge the lowest thing around him ends, when that is not his own feet */
+  foot?: number
   /** the picture never grows beyond this on a phone, so that nothing is cut at the sides */
   most?: number
   /** the largest he gets on tablets, next to the drawing of the design */
@@ -50,14 +54,19 @@ const SKY = { sky: '#eaf4f8', meadow: '#f3f7ef', cream: '#fbf6e9', linen: '#f6f4
 /** Two at one desk are a little smaller, and so are their laptops. */
 export const PAIR = 0.86
 
+/** He greets somebody, or sits by while they sign up. */
+const GREETS: Scene = { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, big: 2.3, says: 'right', roomy: { from: 390, room: 372, most: 1.65, hills: [-128, -62], dog: { x: 0, y: -68, k: 1.4 }, says: 'above', tree: 130 }, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } }
+
 export const SCENES: Record<SceneId, Scene> = {
-  door: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.6 }, sun: [62, 90], room: 366, big: 2.6, tree: -132, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
-  hello: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, big: 2.3, says: 'right', roomy: { from: 390, room: 372, most: 1.65, hills: [-128, -62], dog: { x: 0, y: -68, k: 1.4 }, says: 'above', tree: 130 }, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.87, 0.18] } },
+  door: { star: true, sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1.6 }, sun: [62, 90], room: 366, big: 2.6, tree: -132, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
+  hello: { ...GREETS, star: true },
+  /** to sign up or log in */
+  enter: GREETS,
   // The introduction: the pile, the tiny step with its bone, and the days that go by.
-  pile: { calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -92, y: -58, k: 1.02 }, sun: null, room: 372, most: 1.25, big: 2, pile: { x: 84, y: -48, half: 62 }, says: 'above', wide: { ground: 0.8, at: 0.54, k: 0.86, sun: [0.56, 0.14] } },
-  step: { calm: true, sky: SKY.cream, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, most: 1.25, big: 2, props: ['treat'], says: 'right', wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.88, 0.24] } },
-  nights: { calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -62, k: 1.2 }, sun: [58, 196, 158], room: 372, says: 'above', tree: -128, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.86, 0.2] } },
-  energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196, 158], room: 378, most: 1.3, props: ['bones'], tree: -126, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
+  pile: { star: true, calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: -92, y: -58, k: 1.02 }, foot: 48, sun: null, room: 372, most: 1.25, big: 2, pile: { x: 84, y: -48, half: 62 }, says: 'above', wide: { ground: 0.8, at: 0.54, k: 0.86, sun: [0.56, 0.14] } },
+  step: { star: true, calm: true, sky: SKY.cream, land: GRASS, hills: [-116, -50], dog: { x: -86, y: -66, k: 1.05 }, sun: null, room: 260, most: 1.25, big: 2, props: ['treat'], says: 'right', wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.88, 0.24] } },
+  nights: { star: true, calm: true, sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -62, k: 1.2 }, sun: [58, 196, 158], room: 372, says: 'above', tree: -128, wide: { ground: 0.76, at: 0.5, k: 1, sun: [0.86, 0.2] } },
+  energy: { sky: SKY.sky, land: GRASS, hills: [-172, -106], dog: { x: 0, y: -86, k: 1 }, sun: [62, 196, 138], room: 378, most: 1.3, props: ['bones'], tree: -126, wide: { ground: 0.74, at: 0.5, k: 1, sun: [0.86, 0.2] } },
   today: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, says: 'left', roomy: { from: 168, room: 262, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.15 }, says: 'left', aside: 90, tree: -132 }, tree: -40, wide: { ground: 0.78, at: 0.55, k: 0.92, sun: [0.9, 0.16] } },
   done: { sky: SKY.meadow, land: GRASS, hills: [-130, -64], dog: { x: 135, y: -69, k: 0.6 }, sun: [44, 62, 50], room: 241, props: ['bones'], roomy: { from: 150, room: 262, most: 1.16, hills: [-104, -38], dog: { x: 0, y: -16, k: 1.25 }, cast: 70, tree: [-134, 'near'] }, tree: -40, wide: { ground: 0.76, at: 0.5, k: 1.08, sun: [0.9, 0.16] } },
   start: { calm: true, sky: SKY.cream, land: GRASS, hills: [-154, -88], dog: { x: -45, y: -117, k: 1.1 }, sun: null, room: 280, most: 1.25, props: ['fetch'], tree: 150, wide: { ground: 0.72, at: 0.42, k: 1.06, sun: [0.88, 0.24] } },
@@ -68,10 +77,10 @@ export const SCENES: Record<SceneId, Scene> = {
   focus: { calm: true, sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -31, k: 0.75 }, sun: null, room: 185, wide: { ground: 0.8, at: 0.52, k: 0.9, sun: [0.89, 0.2] } },
   dump: { calm: true, sky: SKY.meadow, land: GRASS, hills: [130, null], dog: null, sun: null, room: 160, wide: { ground: 0.8, at: 0.5, k: 0.9, sun: [0.87, 0.16] } },
   habits: { sky: SKY.sky, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -64, k: 0.65 }, sun: null, room: 260, tree: -122, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
-  breathe: { calm: true, sky: SKY.down, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -64, k: 0.65 }, sun: null, room: 260, tree: -122, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
-  buddy: { calm: true, sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -136, k: 1 }, sun: null, room: 367, most: 1.2, props: ['desk'], wide: { ground: 0.84, at: 0.5, k: 1.1, sun: [0.88, 0.18] } },
+  breathe: { calm: true, sky: SKY.down, land: [GRASS[0], GRASS[0]], hills: [-70, null], dog: { x: 0, y: -60, k: 1 }, sun: null, room: 260, tree: -122, wide: { ground: 0.8, at: 0.48, k: 0.92, sun: [0.86, 0.22] } },
+  buddy: { calm: true, sky: SKY.cream, land: [GRASS[0], GRASS[0]], hills: [54, null], dog: { x: 0, y: -136, k: 1 }, foot: 64, sun: null, room: 367, most: 1.2, props: ['desk'], wide: { ground: 0.84, at: 0.5, k: 1.1, sun: [0.88, 0.18] } },
   pick: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-90, null], dog: { x: 0, y: -85, k: 0.75 }, sun: null, room: 326, tree: -122, wide: { ground: 0.76, at: 0.5, k: 0.96, sun: [0.87, 0.2] } },
   empty: { sky: SKY.meadow, land: [GRASS[0], GRASS[0]], hills: [-84, null], dog: { x: 0, y: -80, k: 0.75 }, sun: null, room: 200, tree: -124, wide: { ground: 0.77, at: 0.5, k: 0.98, sun: [0.88, 0.17] } },
   welcome: { sky: SKY.sky, land: GRASS, hills: [-116, -50], dog: { x: 0, y: -90, k: 1.2 }, sun: null, room: 448, tree: -130, wide: { ground: 0.74, at: 0.5, k: 1.06, sun: [0.86, 0.18] } },
-  plain: { calm: true, sky: SKY.linen, land: GRASS, hills: [-60, null], dog: { x: 120, y: -52, k: 0.6 }, sun: null, room: 150, wide: { ground: 0.8, at: 0.55, k: 0.9, sun: [0.88, 0.18] } },
+  plain: { calm: true, sky: SKY.linen, land: GRASS, hills: [-60, null], dog: { x: 104, y: -40, k: 0.9 }, sun: null, room: 176, wide: { ground: 0.8, at: 0.55, k: 0.9, sun: [0.88, 0.18] } },
 }
