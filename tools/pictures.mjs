@@ -1,8 +1,9 @@
-// Draws the icons, the picture for shared links and the two in the README: node tools/pictures.mjs
-// `node tools/pictures.mjs readme` draws only the last two.
+// Draws the icons, the picture for shared links and those in the README: node tools/pictures.mjs
+// `node tools/pictures.mjs readme` draws only the last ones: the idea in one picture (idea.mjs), and four screens.
 // Needs the dev server (npm run dev). URL and CHROME can point somewhere else.
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
+import { idea } from './idea.mjs'
 
 const URL = process.env.URL ?? 'http://localhost:5180/'
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
@@ -76,44 +77,8 @@ const press = async (p, name) => {
   await p.locator('.screen:not(.ghost), dialog[open]').getByRole('button', { name, exact: true }).click()
 }
 const open = (p) => p.locator('.task-main').first().click()
-/** The pile of books beside Biscuit, pulled to this height with the keys. */
-const pile = async (p, books) => {
-  const it = p.locator('.screen:not(.ghost)').getByRole('slider')
-  await it.press('Home')
-  for (let i = 1; i < books; i++) await it.press('ArrowUp')
-  await p.evaluate(() => document.activeElement.blur())
-}
 
-await draw('docs/pile.png', [
-  ['day', async (p) => {
-    await open(p)
-    await pile(p, 9)
-  }],
-  ['day', async (p) => {
-    await open(p)
-    await pile(p, 9)
-    await press(p, 'Start and fetch a bone')
-    await press(p, 'Did it')
-    await pile(p, 3)
-  }],
-  ['day', async (p) => {
-    await open(p)
-    await press(p, 'Start and fetch a bone')
-    await press(p, 'Stop here, that’s fine')
-    await p.getByLabel('Where were you?').fill('Page 3, second paragraph')
-    await p.evaluate(() => document.activeElement.blur())
-  }],
-  ['day', async (p) => {
-    // Days later, as another tab would tell it.
-    await p.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem('nudgeling2.demo'))
-      s.tasks[0].spot = 'Page 3, second paragraph'
-      const newValue = JSON.stringify({ ...s, back: true })
-      localStorage.setItem('nudgeling2.demo', newValue)
-      dispatchEvent(new StorageEvent('storage', { key: 'nudgeling2.demo', newValue }))
-    })
-  }],
-])
+await idea(browser, URL)
 
 await draw('docs/nudgeling.png', [
   ['day', async (p) => {
