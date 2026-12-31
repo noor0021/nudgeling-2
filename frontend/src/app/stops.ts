@@ -1,8 +1,7 @@
 import type { Mood } from '../world/Biscuit.tsx'
 import type { Route } from '../ui/route.ts'
 import { SKIES, isWinter, sample, type Sky, type State } from './state.ts'
-import { stepOf } from './rules.ts'
-import { smaller } from './steps.ts'
+import { looksLike } from './rules.ts'
 
 /**
  * Where Biscuit stops when he shows somebody around: only the main things, and each part of the
@@ -32,8 +31,8 @@ export type Stop = {
   bone?: true
 }
 
-/** One tap of his paw, and what comes of it. `on`: what he taps, if it is not what he points at. Every tap finds the day untouched. */
-type Tap = { on?: string; then: (s: State, t: number) => State }
+/** One tap of his paw, and what comes of it. `on`: what he taps, if it is not what he points at. `pulls`: he holds on to it, and goes where it goes. Every tap finds the day untouched. */
+type Tap = { on?: string; pulls?: true; then: (s: State, t: number) => State }
 
 /** `tip`: the hint on this screen, which nobody needs any more after this. */
 export const CHAPTERS = [
@@ -49,17 +48,14 @@ const tile = (id: string) => `.tile[href="#/${id}"]`
 const tab = (id: string) => `.nav a[href="#/${id}"]`
 const chip = (n: number) => `.stage .chips > :nth-child(${n})`
 const as = (s: State): State => s
-/** The first step of the first task, `n` sizes smaller. */
-const less = (n: number) => (s: State): State => ({
-  ...s,
-  tasks: s.tasks.map((x, i) => (i ? x : { ...x, steps: x.steps.map((step, k) => (k === x.at ? smaller(stepOf(x), n) : step)) })),
-})
+/** The first task looks like so many books. Its step gets smaller by itself. */
+const looks = (books: number): Tap => ({ on: '.books-grip', pulls: true, then: (s) => looksLike(s, s.tasks[0].id, books) })
 const wearing = (id: string): Tap => ({ then: (s) => ({ ...s, wears: id }) })
 
 const TODAY: Part[] = [
   { on: 'energy', at: '.levels', paw: '.level:first-child', all: true, mood: 'joy', says: 'Come along! I made up a day. It begins with your energy: low shows 3 tasks, high 8.' },
   { on: 'today', via: '.level:first-child', at: '.task:first-child', paw: '.task:first-child .task-bone', says: 'Tap a task, and we start with just two minutes. Tap its circle when it’s done.' },
-  { on: 'start', via: '.task:first-child .task-main', at: '.stage .chips > *', paw: chip(1), also: '.step', taps: [{ then: less(0) }, { then: less(1) }], says: 'Still too big? I make it smaller. And if you’re stuck, we find a way in together.' },
+  { on: 'start', via: '.task:first-child .task-main', at: '.books > :is(.books-words, .books-hold)', also: '.step', taps: [looks(6), looks(9)], says: 'How big does it look? Pull the pile. The bigger it is, the smaller our first step.' },
   { on: 'today', via: '.back', at: chip(2), mood: 'listen', says: 'Is it all too much? Empty your head here, and I make a short list of it.' },
 ]
 

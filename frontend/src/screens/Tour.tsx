@@ -49,15 +49,20 @@ export function Tour() {
   const told = useRef(false)
   const tapped = useRef(-MOMENT)
   const where = useRef<Spot | null>(null)
+  /** what is lit */
+  const shows = useRef<Box[]>([])
   const seen = useRef(0)
   const stop = stops[n]
 
   /* ---------- light and paw ---------- */
 
-  const shine = (holes: Box[], dim: boolean) => setGlow((g) => (g.on === 'a' ? { ...g, b: { holes, dim }, on: 'b' } : { ...g, a: { holes, dim }, on: 'a' }))
+  const shine = (holes: Box[], dim: boolean) => {
+    shows.current = holes
+    setGlow((g) => (g.on === 'a' ? { ...g, b: { holes, dim }, on: 'b' } : { ...g, a: { holes, dim }, on: 'a' }))
+  }
 
-  /** His paw goes there, in a soft curve. Done when it has arrived. */
-  const reach = (to: Spot | null) => {
+  /** His paw goes there, in a soft curve. Done when it has arrived. `pull`: this long, because something comes with it. */
+  const reach = (to: Spot | null, pull?: number) => {
     const x = paw.current
     const y = x?.firstElementChild as HTMLElement | null
     if (!x || !y) return Promise.resolve()
@@ -79,7 +84,7 @@ export function Tour() {
       void x.offsetWidth
     }
     const way = from ? Math.hypot(to.x - from.x, to.y - from.y) : 0
-    const ms = !from ? 640 : way < 40 ? way * 5 : clamp(260, way * 1.15, 560)
+    const ms = pull ?? (!from ? 640 : way < 40 ? way * 5 : clamp(260, way * 1.15, 560))
     put(to, ms)
     // The last bit of the way is so slow that it can go on from there.
     return wait(ms * 0.8)
@@ -107,33 +112,57 @@ export function Tour() {
     return { left: 8, right: el.clientWidth - 8, top: Math.max(top, bar ? bar.getBoundingClientRect().height + rest(bar).top + 10 : 0), bottom: low, round: 0 }
   }
 
+  /** How far the page has to come so that what he shows can be seen, and where all of it is then. `q`: what his paw goes to, if it is only a part of that. */
+  const aim = (s: Stop, q: string | undefined) => {
+    const target = place(s.at)
+    if (!target) return null
+    const free = room()
+    const bar = root.current!.querySelector('.t-bar')!.getBoundingClientRect()
+    // On wide windows his buttons are beside the page. Only where they reach over it, it has to come higher.
+    const around = (b: Box): Box => (wide.matches && b.right < bar.left ? { ...free, bottom: innerHeight - 24 } : free)
+    const scroller = getView()?.side ? document.querySelector('.side-list')! : document.scrollingElement!
+    const other = s.also ? place(s.also) : null
+    // On wide windows the pile stands in the picture, and that does not scroll with the page.
+    const stays = find(s.at)[0].closest('[data-fixed]') !== null
+    const all = other ? (stays ? other : withOther(target, other, around(target))) : target
+    const by = stays && !other ? 0 : need(scroller, all, around(all))
+    const goes = stays ? 0 : by
+    const box = cut(move(target, -goes), around(target))
+    return { by, scroller, boxes: other ? [box, cut(move(other, -by), around(other))] : [box], tip: tipOn(q, box, goes) }
+  }
+
   /** Something is on the screen now. He goes there with his paw, and the page comes along. */
   const come = async (s: Stop, on: () => boolean, quick: boolean) => {
-    const first = s.taps?.[0]?.on
-    const target = place(s.at)
-    if (!target) {
+    const to = aim(s, s.taps?.[0]?.on ?? s.paw)
+    if (!to) {
       setGlow((g) => ({ ...g, on: s.all ? 'none' : 'dark' }))
       void reach(null)
       setGaze(null)
       await wait(quick || still() ? 0 : 200)
       return
     }
-    const free = room()
-    // On wide windows his buttons are beside the page. Only where they reach over it, it has to come higher.
-    if (wide.matches && target.right < root.current!.querySelector('.t-bar')!.getBoundingClientRect().left) free.bottom = innerHeight - 24
-    const scroller = getView()?.side ? document.querySelector('.side-list')! : document.scrollingElement!
-    const by = need(scroller, target, free)
-    const box = cut(move(target, -by), free)
-    const other = s.also && place(s.also)
-    const spot = tipOn(first ?? s.paw, box, by)
-    const far = Math.abs(by) > 1
+    const far = Math.abs(to.by) > 1
     if (far) setGlow((g) => ({ ...g, on: g.on === 'none' ? 'none' : 'dark' }))
-    const rolled = far ? roll(scroller, by, quick || still() ? 0 : 440, on) : null
-    const arrived = reach(spot)
+    const rolled = far ? roll(to.scroller, to.by, quick || still() ? 0 : 440, on) : null
+    const arrived = reach(to.tip)
     if (!quick && !still()) await wait(far ? 260 : 70)
     if (!on()) return
-    shine(other ? [box, cut(move(other, -by), free)] : [box], !s.all)
+    shine(to.boxes, !s.all)
     return Promise.all([rolled, arrived])
+  }
+
+  /** He pulls something, and it comes with him. The words above it may need a line more or less now: then all that is below them moves, and light, paw and page go along. */
+  const pull = async (s: Stop, q: string, on: () => boolean) => {
+    const goes = place(q)
+    if (goes) void reach(tipOn(undefined, goes, 0), PULL)
+    // Only after that the picture knows its new places.
+    for (let i = 0; i < 3; i++) await frame()
+    const to = on() && aim(s, q)
+    if (!to) return
+    const tip = where.current
+    if (!tip || Math.hypot(to.tip.x - tip.x, to.tip.y - tip.y) > 1) void reach(to.tip, PULL)
+    if (Math.abs(to.by) > 1) void roll(to.scroller, to.by, still() ? 0 : PULL, on)
+    if (Math.abs(to.by) > 1 || !to.boxes.every((b, i) => same(b, shows.current[i]))) shine(to.boxes, !s.all)
   }
 
   /* ---------- from one stop to the next ---------- */
@@ -180,7 +209,7 @@ export function Tour() {
 
     const view = viewOf(s, day.tasks[0].id)
     const before = getView()
-    const changes = !same(view, before)
+    const changes = !isThere(view, before)
     // The settings lie over the page. It stays where it is.
     if (view.on !== before?.on || view.arg !== before.arg) turn(how === 'back' || (how === 'jump' && to < stops.indexOf(was)) ? -1 : 1)
     flushSync(() => {
@@ -218,7 +247,10 @@ export function Tour() {
       press(tap.on ?? s.paw ?? s.at)
       if (!calm) await wait(230)
       if (!on()) return
-      pretend(tap.then(day, now()))
+      // Drawn at once: his paw has to know where the thing it holds is going.
+      flushSync(() => pretend(tap.then(day, now())))
+      if (tap.pulls && tap.on) await pull(s, tap.on, on)
+      if (!on()) return
     }
   }
 
@@ -383,14 +415,17 @@ export function Tour() {
 /* ---------- where things are ---------- */
 
 const viewOf = (s: Stop, first: string): View => ({ on: s.on, arg: s.on === 'start' ? first : null, side: s.side === true, tabs: false })
-const same = (a: View, b: View | null) => b !== null && a.on === b.on && a.arg === b.arg && a.side === b.side && a.tabs === b.tabs
+const isThere = (a: View, b: View | null) => b !== null && a.on === b.on && a.arg === b.arg && a.side === b.side && a.tabs === b.tabs
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
 
 type Box = { left: number; top: number; right: number; bottom: number; round: number }
 const move = (b: Box, by: number): Box => ({ ...b, top: b.top + by, bottom: b.bottom + by })
 const cut = (b: Box, to: Box): Box => ({ ...b, top: Math.max(b.top, to.top), bottom: Math.min(b.bottom, to.bottom) })
+const same = (a: Box, b: Box | undefined) => b !== undefined && Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right), Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom)) <= 1
 /** how much larger than the thing itself its light is */
 const AIR = 7
+/** How long he pulls. The books take as long to come with him (styles/tour.css). */
+const PULL = 460
 
 const find = (q: string) => [...document.querySelectorAll<HTMLElement>(`.app ${q}`)].filter((el) => el.getClientRects().length > 0)
 
@@ -404,10 +439,14 @@ function rest(el: Element): Box {
   }
   let { left, top } = box
   for (let e: Element | null = el; e; e = e.parentElement) {
-    if (!e.getAnimations().length) continue
+    const moves = e.getAnimations().filter((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => 'transform' in k))
+    if (!moves.length) continue
     const m = new DOMMatrixReadOnly(getComputedStyle(e).transform)
-    left -= m.e
-    top -= m.f
+    // It may be on its way to another place of its own, like the grip on the pile.
+    const last = moves.find((a) => a instanceof CSSTransition)?.effect as KeyframeEffect | undefined
+    const end = new DOMMatrixReadOnly(String(last?.getKeyframes().at(-1)?.transform ?? 'none'))
+    left += end.e - m.e
+    top += end.f - m.f
   }
   const round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || (el instanceof SVGElement ? 99 : 0)
   return { left, top, right: left + box.width, bottom: top + box.height, round }
@@ -426,6 +465,9 @@ function place(q: string): Box | null {
     round: boxes.length === 1 ? boxes[0].round : 16,
   }
 }
+
+/** This, and as much as there is room for of what changes with it, above it. */
+const withOther = (b: Box, other: Box, free: Box): Box => ({ ...b, top: Math.min(b.top, Math.max(other.top, b.bottom - (free.bottom - free.top - 2 * AIR))) })
 
 /** How far the page has to scroll so that all of this is in the free part, or its beginning if it is too large for that. */
 function need(scroller: Element, b: Box, free: Box) {

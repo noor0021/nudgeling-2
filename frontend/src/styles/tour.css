@@ -20,6 +20,11 @@
 /* there is only one of him */
 .app[data-tour] .side-dog { display: none }
 .app[data-tour] .s-energy .room { min-height: 78px }
+/* his paw pulls the pile up: the grip goes with it, and the books come one after the other */
+.app[data-tour] .books:not([data-part='wait']) :is(.books-grip, .books-pile) { transition: transform .46s cubic-bezier(.6, 0, .25, 1), opacity .25s }
+.app[data-tour] .books[data-part='there'] .book:nth-child(3n + 1) > svg:first-child { transition-delay: .06s }
+.app[data-tour] .books[data-part='there'] .book:nth-child(3n + 2) > svg:first-child { transition-delay: .17s }
+.app[data-tour] .books[data-part='there'] .book:nth-child(3n) > svg:first-child { transition-delay: .28s }
 
 .tour {
   --shade: #3d405b;

@@ -181,6 +181,8 @@ test.describe('behind the clock and the bar of a phone the colours go on, light 
         if (i) await on(page, stop.says)
         const was = list[i - 1]
         if (was && was.on === stop.on && was.side === stop.side && was.all === stop.all) continue
+        // What he taps may move something, and then one light goes while the next one comes.
+        if (stop.taps) await page.waitForTimeout(400)
         for (const end of ['top', 'bottom'] as const) {
           const e = await edges(page, end)
           if (e.off > 3) found.push(`${i + 1}, ${end}: goes on with ${e.says}, but the picture ends with ${e.paint}`)
@@ -206,11 +208,35 @@ for (const [width, height] of [[390, 844], [1280, 760]] as const)
     await breath(page)
     // A tap beside the buttons is as good as "Next".
     await page.mouse.click(width / 2, 30)
-    await expect(says(page)).toContainText('Still too big?')
+    await expect(says(page)).toContainText('How big does it look?')
     await expect(title(page)).toHaveText('Just 2 minutes')
-    // He taps "Smaller, please" twice, and each time the step gets smaller.
+    // He pulls the pile up twice, and each time the step gets smaller.
     const first = stepOf(sample(today()).tasks[0])
-    for (const n of [0, 1]) await expect(page.locator('.screen:not(.ghost) .step h2')).toHaveText(smaller(first, n))
+    const books = page.locator('.screen:not(.ghost) .books-words')
+    const step = page.locator('.screen:not(.ghost) .step h2')
+    await expect(books).toHaveText('6 books')
+    await expect(step).toHaveText(smaller(first, 0))
+    // His paw never lets go of the grip, all the way up. How far beside it the tip of it is, at most:
+    const off = await page.evaluate(async () => {
+      const at = (q: string) => new DOMMatrixReadOnly(getComputedStyle(document.querySelector(q)!).transform)
+      let [most, moved, was, still] = [0, 0, NaN, 0]
+      const n = () => document.querySelector('.screen:not(.ghost) .books-words')!.textContent
+      for (let i = 0; i < 400 && still < 12; i++) {
+        await new Promise(requestAnimationFrame)
+        const g = document.querySelector('.screen:not(.ghost) .books-grip')!.getBoundingClientRect()
+        if (n() !== '9 books') continue
+        const [x, y] = [at('.t-paw').e, at('.t-paw > div').f]
+        most = Math.max(most, g.left - x, x - g.right, g.top - y, y - g.bottom)
+        moved += Math.abs(g.top - (was || g.top))
+        still = g.top === was ? still + 1 : 0
+        was = g.top
+      }
+      return { most: Math.round(most), moved: moved > 30 }
+    })
+    expect(off.moved).toBe(true)
+    expect(off.most).toBeLessThan(10)
+    await expect(books).toHaveText('9 books')
+    await expect(step).toHaveText(smaller(first, 2))
     await next(page).click()
     await expect(says(page)).toContainText('Empty your head here')
     await expect(title(page)).toHaveText('Three bones today')
@@ -284,8 +310,8 @@ test('a double tap is one step, and who is in a hurry does not have to wait', as
   await next(page).click()
   await page.waitForTimeout(480)
   await next(page).click()
-  await expect(says(page)).toContainText('Still too big?', { timeout: 700 })
-  expect(await look(page, '.stage .chips > *')).toEqual([])
+  await expect(says(page)).toContainText('How big does it look?', { timeout: 700 })
+  expect(await look(page, stops()[2].at)).toEqual([])
 })
 
 test('nothing of the day he shows is kept, and what is real is still there', async ({ page }) => {
