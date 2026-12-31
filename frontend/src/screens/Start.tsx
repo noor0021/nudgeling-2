@@ -14,6 +14,7 @@ import { biscuit } from '../world/stage.ts'
 import { Bone } from '../world/Biscuit.tsx'
 import { helper, openConsent, useAi } from './Ai.tsx'
 import { openCare } from './Care.tsx'
+import { AiNote, endSearch, useLong } from './AiNote.tsx'
 
 /** "Just 2 minutes": one task, one tiny step. Before, during and after those two minutes. */
 export function Start({ arg }: { arg: string | null }) {
@@ -30,6 +31,8 @@ export function Start({ arg }: { arg: string | null }) {
   const missing = how === 'tiny' && (ai === 'new' || ai === 'off')
   const [offer, setOffer] = useState(missing)
   if (missing && !offer) setOffer(true)
+  /** Whoever finds no step that is small enough for minutes gets it offered by a note, too. Once it was on, never again. */
+  const [long, answered] = useLong(missing && !mine && s.hints && !s.aiTried)
   const running = mine !== null && !mine.over
   const t = useNow(running)
   const card = useRef<HTMLDivElement>(null)
@@ -65,6 +68,7 @@ export function Start({ arg }: { arg: string | null }) {
 
   const begin = () => {
     unlock()
+    endSearch()
     const first = !r.hasBone(get(), now(), x.id)
     // The steps that were there wait behind the new ones.
     if (found) set((y) => r.setSteps(y, x.id, [...found, ...x.steps.slice(x.at)]))
@@ -91,6 +95,12 @@ export function Start({ arg }: { arg: string | null }) {
     if (on) return void ((await openConsent()) && alive.current && less())
     setFound(null)
     set((y) => ({ ...y, ai: 'off' }))
+  }
+  const yes = () => {
+    answered()
+    // The switch says the same and stays, so the keyboard goes on from there.
+    document.querySelector<HTMLElement>('.screen:not(.ghost) .ai-offer button')?.focus({ preventScroll: true })
+    void flip(true)
   }
   const finish = () => {
     set((y) => r.tick(y, now(), x.id))
@@ -194,6 +204,7 @@ export function Start({ arg }: { arg: string | null }) {
       <Button key="later" look="text" className="start-later" onClick={() => back('today')}>
         Not now, that is okay
       </Button>
+      <div role="status">{long && <AiNote onYes={yes} onLater={answered} />}</div>
     </Page>
   )
 }

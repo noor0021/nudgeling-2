@@ -1,6 +1,6 @@
 import type { Mood } from '../world/Biscuit.tsx'
 import type { Route } from '../ui/route.ts'
-import { SKIES, sample, type Sky, type State } from './state.ts'
+import { SKIES, isWinter, sample, type Sky, type State } from './state.ts'
 import { stepOf } from './rules.ts'
 import { smaller } from './steps.ts'
 
@@ -73,7 +73,7 @@ const group = (id: 'world' | 'day' | 'things') => `#side-${id} .settings`
 /** Every part of them, in pieces that fit on a small phone. */
 const settings = (own: Sky, ai: boolean): Part[] => [
   { on: 'today', side: true, via: '.menu', at: '.skies', taps: skies(own), says: 'This little bone opens the settings. Which sky do you like best?' },
-  { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, taps: [{ then: (s) => ({ ...s, winter: !s.winter }) }, { then: as }], says: 'Snow or meadow? And you can switch off my sounds, my movement or my hints.' },
+  { on: 'today', side: true, at: `${group('world')} > :nth-child(n + 2)`, paw: `${group('world')} > :nth-child(2) .switch`, taps: [{ then: (s) => ({ ...s, winter: !isWinter(s) }) }, { then: as }], says: 'Snow or meadow? And you can switch off my sounds, my movement or my hints.' },
   { on: 'today', side: true, at: '.shelf', paw: '.slot:nth-child(4) svg', taps: [{ then: (s) => ({ ...s, away: ['pick'] }) }, { then: as }], says: 'Tap away the tools you don’t use. What’s in them stays safe.' },
   { on: 'today', side: true, at: `${group('day')} > :nth-child(-n + 2)`, paw: `${group('day')} > :first-child .switch`, says: 'Should I ask about your energy each day? And how long is a focus round?' },
   ...(ai ? [{ on: 'today', side: true, at: `${group('day')} > :last-child`, paw: `${group('day')} > :last-child .switch`, says: 'An AI may help me sort and shrink things, but only if you say yes.' } as const] : []),

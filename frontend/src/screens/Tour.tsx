@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { isWinter } from '../app/state.ts'
 import { get, pretend, set, useApp } from '../app/store.ts'
 import { CHAPTERS, madeUp, stopsFor, type Stop } from '../app/stops.ts'
 import { isYoung } from '../app/account.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button } from '../ui/kit.tsx'
 import { Bubble, talkTime } from '../ui/Bubble.tsx'
-import { clamp, still, wait } from '../ui/motion.ts'
+import { clamp, onePicture, still, wait } from '../ui/motion.ts'
 import { go, turn } from '../ui/route.ts'
 import { MOMENT } from '../ui/tap.ts'
 import { getView, setView, type View } from '../ui/tour.ts'
@@ -34,7 +35,7 @@ export function Tour() {
   const [gaze, setGaze] = useState<Gaze | null>(null)
   const isWide = useWide()
   const light = useLight()
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const root = useRef<HTMLDivElement>(null)
   const paw = useRef<HTMLDivElement>(null)
   /** Where he talks: on phones the one on the hill, and else the one in the picture. */
@@ -151,6 +152,8 @@ export function Tour() {
     if (how === 'first') await frame()
     // His last words go first, and whatever his paw did there is undone.
     if (how !== 'first' && how !== 'again') pretend(day)
+    // Was it another world? Then this one is back before anything moves.
+    await onePicture()
     if (!calm && !quick && how !== 'first') await wait(110)
     if (!on()) return
 

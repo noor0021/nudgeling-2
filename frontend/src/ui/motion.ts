@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isWinter } from '../app/state.ts'
 import { get, onChange } from '../app/store.ts'
 
 /** Shared rules for everything that moves. */
@@ -24,10 +25,71 @@ export function dress() {
   const put = () => {
     document.documentElement.toggleAttribute('data-still', still())
     document.documentElement.toggleAttribute('data-large', get().large)
-    document.documentElement.toggleAttribute('data-winter', get().winter)
+    document.documentElement.toggleAttribute('data-winter', isWinter(get()))
   }
   put()
   listen(put)
+}
+
+/* ---------- another world, or another sky ---------- */
+
+/** What grows and falls into the picture when it is new. In a new world it is there already. */
+const ARRIVES = ['w-tree-in', 'w-snow-in', 'w-appear']
+/** On an iPhone it changes at once, without the fading: nobody could try that there yet. */
+const iphone = CSS.supports('-webkit-touch-callout', 'none')
+let fading: Promise<unknown> = Promise.resolve()
+/** Done when only one picture is left. */
+export const onePicture = () => fading
+
+/**
+ * The world changes as a whole: the old picture fades, and the new one under it is complete from its
+ * first moment. Without this one half of the things was there at once and the other half still on its
+ * way: firs on a green meadow, light words on a light sky.
+ */
+export function newPicture(change: () => void) {
+  const root = document.documentElement
+  let done = false
+  const now = async () => {
+    if (done) return
+    done = true
+    root.toggleAttribute('data-cut', true)
+    try {
+      change()
+      // React has drawn it after this.
+      await null
+      for (const a of document.getAnimations()) if (ARRIVES.includes((a as CSSAnimation).animationName)) a.finish()
+      void root.offsetWidth
+    } finally {
+      root.toggleAttribute('data-cut', false)
+    }
+  }
+  if (still() || iphone || document.hidden || !document.startViewTransition) return void now()
+  // A browser that is too busy to take a picture does not keep anybody waiting.
+  setTimeout(now, 300)
+  const both = document.startViewTransition(now)
+  both.ready.catch(() => {})
+  // The browser lets nobody tap through the old picture. So a tap ends it, and counts for what is under it.
+  const tap = (e: MouseEvent) => {
+    if (e.target !== root) return
+    both.skipTransition()
+    const { clientX, clientY, detail } = e
+    const under = document.elementFromPoint(clientX, clientY)
+    if (e.type !== 'click' || !under || under === root) return
+    e.stopImmediatePropagation()
+    under.closest<HTMLElement>('button, a, input, textarea, select')?.focus({ preventScroll: true })
+    under.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX, clientY, detail }))
+  }
+  addEventListener('pointerdown', tap, true)
+  addEventListener('click', tap, true)
+  fading = both.finished
+    .catch(() => {})
+    // The second half of a tap that ended it is still to come.
+    .then(() => {
+      setTimeout(() => {
+        removeEventListener('pointerdown', tap, true)
+        removeEventListener('click', tap, true)
+      }, 700)
+    })
 }
 
 export const EASE = {

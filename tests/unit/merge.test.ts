@@ -94,6 +94,14 @@ test('a yes to an AI and whom it was for stay together', () => {
   assert.deepEqual([merge(null, change(base, { ai: 'on', aiBy: 'groq' }), base).ai, merge(null, base, change(base, { ai: 'off' })).ai], ['on', 'off'])
 })
 
+test('that the AI was on once is known on every device, also after it was turned off', () => {
+  const base = start()
+  const tried = change(base, { ai: 'off', aiTried: true })
+  assert.deepEqual([merge(base, tried, base), merge(base, base, tried), merge(null, tried, base), merge(null, base, tried)].map((s) => s.aiTried), [true, true, true, true])
+  // Somebody had it on before this was remembered.
+  assert.deepEqual([{ ai: 'on' }, { ai: 'off' }, { ai: 'off', aiTried: true }, { aiTried: 'yes' }].map((s) => clean(s, TODAY).aiTried), [true, false, true, false])
+})
+
 test('back in the app: a start whose task is gone ends, and nobody is greeted twice', () => {
   const base = start()
   const here: State = { ...sample(TODAY), ...base, back: true, note: 'mine', start: { task: base.tasks[0].id, step: 'x', day: TODAY, over: false, bone: true, why: null }, timer: { kind: 'start', minutes: 2, endsAt: 1, left: null } }

@@ -262,7 +262,7 @@ test('@chrome leaving the first page, the butterfly does not end up in the words
   // It lives on the meadow. Always from the left, where the words of the next page will be.
   await page.addInitScript(() => {
     Math.random = () => 0.3
-    localStorage.setItem('nudgeling2', '{"winter":false}')
+    localStorage.setItem('nudgeling2', '{"winter":false,"aiTried":false}')
   })
   await page.goto('/?light=day')
   await page.waitForFunction(() => {

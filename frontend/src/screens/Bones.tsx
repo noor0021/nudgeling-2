@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { isWinter } from '../app/state.ts'
 import { set, useApp } from '../app/store.ts'
 import { KENNEL, plural } from '../app/rules.ts'
 import { GIFTS, nextGift, type Gift } from '../app/gifts.ts'
@@ -71,7 +72,7 @@ function Wardrobe({ onClose }: { onClose: () => void }) {
     clearTimeout(calm.current)
     calm.current = window.setTimeout(() => setGlad((x) => ({ ...x, now: false })), 1200)
   }
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   return (
     <Sheet title="Biscuit’s wardrobe" onClose={onClose}>
       <div className="mirror-top">

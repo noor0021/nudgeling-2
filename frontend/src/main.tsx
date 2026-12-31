@@ -9,11 +9,13 @@ import './world/biscuit.css'
 import './world/winter.css'
 import { App } from './App.tsx'
 import { moveIn } from './ui/install.ts'
-import { dress } from './ui/motion.ts'
+import { dress, newPicture } from './ui/motion.ts'
+import { drawWith } from './app/store.ts'
 import { warmUp } from './ui/sounds.ts'
 import { oneTap } from './ui/tap.ts'
 
 dress()
+drawWith(newPicture)
 moveIn()
 warmUp()
 oneTap()

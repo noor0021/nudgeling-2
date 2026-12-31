@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
+import { isWinter } from '../app/state.ts'
 import { useApp } from '../app/store.ts'
 import { talkTime } from '../ui/Bubble.tsx'
 import { clamp, onPage, still, wait } from '../ui/motion.ts'
@@ -41,7 +42,7 @@ const Plants = memo(({ winter }: { winter: boolean }) =>
  */
 export function Hill({ chapter, mood, bone, says, gaze, onMouth }: { chapter: number; mood: Mood; bone: boolean; says: string | null; gaze: { lx: number; ly: number } | null; onMouth: (m: Mouth) => void }) {
   const wears = useApp((s) => s.wears)
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const light = useLight()
   const near = useRef<HTMLDivElement>(null)
   const far = useRef<HTMLDivElement>(null)

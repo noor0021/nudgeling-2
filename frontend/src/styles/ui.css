@@ -334,7 +334,7 @@ h1, h2, .sub, .note, .card b, .thought > span, .week p, .days span { overflow-wr
 }
 
 /* ---------- at night the words on the sky are light, the ones on paper stay dark ---------- */
-.card, .ring, .tile, .tip, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
+.card, .ring, .tile, .tip, .ai-note, .btn-paper, .btn-line, .btn-chip, .nav, .field textarea, .field input, .diary textarea { color: var(--ink) }
 [data-light='night'] :is(.screen, .brand, .menu, .arrow) { color: #fffdf8 }
 [data-light='night'] { --paper: #fbf7f1 }
 @media (hover: hover) and (pointer: fine) {

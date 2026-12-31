@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
+import { isWinter } from '../app/state.ts'
 import { get, useApp } from '../app/store.ts'
 import { clamp, EASE, onPage, still, useStill, wait } from '../ui/motion.ts'
 import { bark, pling } from '../ui/sounds.ts'
@@ -70,7 +71,7 @@ function measure(): Plan {
       wide: true,
       scale: spread,
       // Clear of the navigation, whatever the height of the window. In winter the tree is on the right, so it shines from the other side.
-      sun: { x: get().winter ? left + free * 0.27 : W * scene.wide.sun[0], y: Math.max(H * (scene.wide.sun[1] + 0.06), H > 500 ? 192 : 130), on: true },
+      sun: { x: isWinter(get()) ? left + free * 0.27 : W * scene.wide.sun[0], y: Math.max(H * (scene.wide.sun[1] + 0.06), H > 500 ? 192 : 130), on: true },
       far: ground - 74 * scale,
       near,
       anchor: { x: anchor.x, y: anchor.y + (scene.roomy?.cast ?? 0) * spread },
@@ -112,7 +113,7 @@ function measure(): Plan {
   const side = (column / 390) * (Math.abs(hasDog?.x ?? 0) > 100 ? 1 : scale)
   const feet = hasDog ? base + hasDog.y * scale : base
   // With his winter cap on he is 150 high instead of 126. Where that would reach the words above, he is drawn a little smaller.
-  const k = hasDog ? Math.min(hasDog.k * scale, get().winter ? (feet - all.top - 4) / 150 : Infinity) : 0
+  const k = hasDog ? Math.min(hasDog.k * scale, isWinter(get()) ? (feet - all.top - 4) / 150 : Infinity) : 0
   // His ears and his tail stay on the page, also when he steps aside.
   const dog = hasDog ? { x: clamp(8 + 48 * k, anchor.x + (friend ? -66 * scale : hasDog.x * side), W - 6 - 58 * k), y: feet } : null
   const size = DRAWN * k * (friend ? PAIR : 1)
@@ -152,7 +153,7 @@ export function World() {
   const look = useLook()
   const scene = SCENES[look.scene]
   const wears = useApp((s) => s.wears)
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const light = useLight()
   const passing = usePassing()
   const now = useRef<Light>(light)

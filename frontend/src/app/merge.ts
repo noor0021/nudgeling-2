@@ -115,6 +115,7 @@ export function merge(base: Shared | null, mine: Shared, theirs: Shared): Shared
     sounds: pick('sounds'),
     ai: wish.ai,
     aiBy: wish.aiBy,
+    aiTried: b ? pick('aiTried') : mine.aiTried || theirs.aiTried,
     tips: words(b?.tips ?? [], mine.tips, theirs.tips),
     hints: pick('hints'),
     moves: pick('moves'),

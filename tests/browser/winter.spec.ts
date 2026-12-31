@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
+import { WINTER } from '../../frontend/src/app/state.ts'
 import { demo, expect, saved, test, title } from './app.ts'
 import { at, calm, edges, faint, hold, MOMENTS, SCREENS, to } from './eyes.ts'
 
-/** The winter world: snow, a tree with gifts, and warm things for Biscuit. Off until somebody wants it (WINTER in state.ts). */
+/** The winter world: snow, a tree with gifts, and warm things for Biscuit. For now it is what somebody new sees (WINTER in state.ts). */
 const DEMO = 'nudgeling2.demo'
 const side = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
 const snow = (page: Page) => side(page).getByRole('switch', { name: /Winter world/ })
@@ -21,27 +22,29 @@ const look = (page: Page) =>
 const OFF = { winter: false, snow: 0, tree: 0, petals: 1, warm: 0 }
 const ON = { winter: true, snow: 2, tree: 3, petals: 0, warm: 3 }
 
-test('somebody new comes to the green meadow, and what they choose stays', async ({ page }) => {
+test('somebody new comes into the snow, and what they choose stays', async ({ page }) => {
   await page.goto('/?demo#/tools')
   await expect(title(page)).toHaveText('Toolbox')
-  expect(await look(page)).toMatchObject({ winter: false })
+  expect(await look(page)).toMatchObject({ winter: WINTER })
   await page.goto('/#/tools')
   await page.reload()
   await expect(title(page)).toHaveText('Toolbox')
-  expect(await look(page)).toMatchObject({ winter: false })
-  // A day that was saved before there was a winter.
-  await page.evaluate(() => {
-    const { winter: _, ...old } = JSON.parse(localStorage.getItem('nudgeling2')!)
-    localStorage.setItem('nudgeling2', JSON.stringify(old))
-  })
-  await page.reload()
-  await expect(title(page)).toHaveText('Toolbox')
-  expect(await look(page)).toMatchObject({ winter: false })
+  expect(await look(page)).toMatchObject({ winter: WINTER })
+  // A day that was saved before there was a winter, and one from when it said "false" for everybody.
+  for (const before of [{}, { winter: false }]) {
+    await page.evaluate((before) => {
+      const { winter: _, aiTried: __, ...old } = JSON.parse(localStorage.getItem('nudgeling2')!)
+      localStorage.setItem('nudgeling2', JSON.stringify({ ...old, ...before }))
+    }, before)
+    await page.reload()
+    await expect(title(page)).toHaveText('Toolbox')
+    expect(await look(page)).toMatchObject({ winter: WINTER })
+  }
   await page.locator('.menu').click()
   await snow(page).click()
   await page.reload()
   await expect(title(page)).toHaveText('Toolbox')
-  expect(await look(page)).toMatchObject({ winter: true })
+  expect(await look(page)).toMatchObject({ winter: !WINTER })
 })
 
 test('it comes with one switch, and stays until it is switched off', async ({ page }) => {
@@ -66,8 +69,97 @@ test('it comes with one switch, and stays until it is switched off', async ({ pa
   expect([now.winter, now.wears]).toEqual([true, 'beanie'])
   await page.locator('.menu').click()
   await snow(page).click()
-  expect(await look(page)).toEqual(OFF)
+  await expect.poll(() => look(page)).toEqual(OFF)
   await expect(page.locator('.w-actor:not(.w-pal) [data-wears="beanie"]')).toHaveCount(1)
+})
+
+/**
+ * Every picture on the way to another world, as somebody would see it: is each thing in it from the
+ * same world? `kind`: what the things say about it.
+ */
+const film = (page: Page, tap: string) =>
+  page.evaluate(async (tap) => {
+    const css = (q: string, what: string, before?: string) => getComputedStyle(document.querySelector(q)!, before).getPropertyValue(what)
+    const now = () => ({
+      sky: css('.w-sky', 'background-color'),
+      veil: css('.w-sky', 'opacity', '::before'),
+      stars: css('.w-night', 'opacity'),
+      far: css('.w-far .w-land path', 'fill'),
+      near: css('.w-near .w-land path', 'fill'),
+      sun: css('.w-sun i', 'background-color'),
+      side: css('.side', 'background-color'),
+      air: css('.side-air', 'fill'),
+      words: css('.side', 'color'),
+      cap: String(document.querySelectorAll('.w-actor:not(.w-pal) .g-santa').length),
+      firs: String(document.querySelectorAll('.w-hill .w-is-fir').length > 0),
+      tree: document.querySelector('.w-tree') ? css('.w-tree', 'opacity') + css('.w-fir-in', 'opacity') : 'none',
+      snow: document.querySelector('.w-snow') ? css('.w-snow', 'opacity') : 'none',
+      at: String(Math.round(document.querySelector('.w-sun')!.getBoundingClientRect().x)),
+    })
+    const seen = [now()]
+    document.querySelector<HTMLElement>(tap)!.click()
+    const until = performance.now() + 1500
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      const next = now()
+      if (JSON.stringify(next) !== JSON.stringify(seen.at(-1))) seen.push(next)
+    }
+    return seen
+  }, tap)
+
+test('another world or another sky comes in one piece: nothing of the old one is left in the new picture', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await demo(page, 'today', (s) => ({ ...s, winter: false }))
+  await page.locator('.menu').click()
+  await expect(snow(page)).toBeVisible()
+  await page.waitForTimeout(700)
+  for (const tap of ['#side-world li:nth-child(2) button', '.sky:nth-child(4)', '#side-world li:nth-child(2) button', '.sky:nth-child(3)', '.sky:nth-child(1)']) {
+    const seen = await film(page, tap)
+    // The old picture, the new one, and none between them.
+    expect(seen.length, `${tap} ${JSON.stringify(seen, null, 1)}`).toBe(2)
+  }
+})
+
+test('the settings stand still, whatever sky is chosen', async ({ page }) => {
+  await demo(page, 'settings', (s) => ({ ...s, winter: true }))
+  for (const [width, height, large] of [[390, 844, false], [390, 844, true], [1280, 760, false], [1280, 760, true]] as const) {
+    await page.setViewportSize({ width, height })
+    const letters = side(page).getByRole('switch', { name: /Larger letters/ })
+    if ((await letters.getAttribute('aria-checked')) !== String(large)) await letters.click()
+    await page.waitForTimeout(600)
+    const at: number[] = []
+    for (const sky of ['Auto', 'Day', 'Evening', 'Night']) {
+      await side(page).getByRole('radio', { name: sky }).click()
+      await expect(side(page).getByRole('radio', { name: sky })).toBeChecked()
+      at.push(await snow(page).evaluate((el) => Math.round(el.getBoundingClientRect().top + el.closest('.side-list')!.scrollTop)))
+    }
+    expect(new Set(at).size, `${width}${large ? ', large letters' : ''}: the next line is at ${at}`).toBe(1)
+  }
+})
+
+test('while the old picture fades, everything can be tapped', async ({ page }) => {
+  await demo(page, 'today', (s) => ({ ...s, winter: false }))
+  await page.locator('.menu').click()
+  await expect(snow(page)).toBeVisible()
+  // From here on it is tapped by place, so the drawer has to be at rest.
+  await page.waitForTimeout(700)
+  const boxes = await Promise.all([snow(page), side(page).getByRole('switch', { name: /Larger letters/ }), side(page).getByRole('radio', { name: 'Night' })].map((x) => x.boundingBox()))
+  for (const b of boxes) await page.mouse.click(b!.x + b!.width / 2, b!.y + b!.height / 2)
+  await expect.poll(async () => (({ winter, large, sky }) => ({ winter, large, sky }))(await saved(page, DEMO))).toEqual({ winter: true, large: true, sky: 'night' })
+  await expect(page.locator('html')).toHaveAttribute('data-light', 'night')
+})
+
+test('with less movement the world changes at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await demo(page, 'today', (s) => ({ ...s, winter: false }))
+  await page.evaluate(() => {
+    const { startViewTransition } = document
+    document.startViewTransition = ((...a: []) => ((document.documentElement.dataset.faded = ''), startViewTransition.apply(document, a))) as typeof startViewTransition
+  })
+  await page.locator('.menu').click()
+  await snow(page).click()
+  expect(await look(page)).toEqual(ON)
+  await expect(page.locator('html')).not.toHaveAttribute('data-faded')
 })
 
 test('what he wears on his nose or his back stays on, and the wardrobe says where the rest is', async ({ page }) => {

@@ -60,7 +60,7 @@ export function AskFirst() {
   const { adult } = useAccount()
   if (!open || adult === false) return null
   const answer = (ai: 'on' | 'off' | null) => {
-    if (ai) set((s) => ({ ...s, ai, aiBy: aiKnown() }))
+    if (ai) set((s) => ({ ...s, ai, aiBy: aiKnown(), aiTried: s.aiTried || ai === 'on' }))
     if (asking === open) asking = null
     tell()
     open(ai === 'on')

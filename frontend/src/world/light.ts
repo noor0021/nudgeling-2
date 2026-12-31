@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import type { Sky } from '../app/state.ts'
-import { DEMO, useApp } from '../app/store.ts'
+import { DEMO, get, useApp } from '../app/store.ts'
 import { now } from '../app/time.ts'
+import { newPicture } from '../ui/motion.ts'
 
 export type Light = 'day' | 'evening' | 'night'
 
-/** The sky somebody chose, or else the one outside. The sample day is daytime, unless the address asks for another. */
-function lightNow(sky: Sky): Light {
-  if (sky !== 'outside') return sky
+/** The light outside. The sample day is daytime, unless the address asks for another. */
+function lightOutside(): Light {
   const asked = new URLSearchParams(location.search).get('light')
   if (asked === 'night' || asked === 'evening' || asked === 'day') return asked
   if (DEMO) return 'day'
@@ -61,21 +61,39 @@ export function passTo(next: Passing) {
 }
 export const usePassing = () => useSyncExternalStore((f) => (watching.add(f), () => void watching.delete(f)), () => passing)
 
-export function useLight(): Light {
-  const sky = useApp((s) => s.sky)
-  // The hour moves on by itself.
-  const [, look] = useState(0)
-  useEffect(() => {
-    const again = () => look((n) => n + 1)
-    const t = setInterval(again, 30_000)
+/** The hour moves on by itself, and everything that shows it changes in the same moment. */
+let hour = lightOutside()
+let clock = 0
+const waiting = new Set<() => void>()
+function again() {
+  const next = lightOutside()
+  if (next === hour) return
+  hour = next
+  const all = () => waiting.forEach((f) => f())
+  if (get().sky === 'outside' && !passing) newPicture(all)
+  else all()
+}
+function onHour(f: () => void) {
+  if (!waiting.size) {
+    again()
+    clock = window.setInterval(again, 30_000)
     // Somebody who comes back to an open tab in the evening finds the evening at once.
     document.addEventListener('visibilitychange', again)
-    return () => {
-      clearInterval(t)
-      document.removeEventListener('visibilitychange', again)
-    }
-  }, [])
-  const light = usePassing()?.light ?? lightNow(sky)
+  }
+  waiting.add(f)
+  return () => {
+    waiting.delete(f)
+    if (waiting.size) return
+    clearInterval(clock)
+    document.removeEventListener('visibilitychange', again)
+  }
+}
+
+/** The sky somebody chose, or else the one outside. */
+export function useLight(): Light {
+  const sky: Sky = useApp((s) => s.sky)
+  const outside = useSyncExternalStore(onHour, () => hour)
+  const light = usePassing()?.light ?? (sky === 'outside' ? outside : sky)
   // The words on the sky have to know it too: they are light at night.
   useLayoutEffect(() => {
     document.documentElement.dataset.light = light

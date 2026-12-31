@@ -381,7 +381,7 @@ test('the sky goes with the real time by itself, while the app is open', async (
   await expect(light).toHaveAttribute('data-light', 'day')
   // Whoever wants it always dark can have that, and finds the way back.
   await page.getByRole('radio', { name: 'Night' }).click()
-  await expect(page.getByText('Always night. Auto goes with the real time.')).toBeVisible()
+  await expect(page.getByText('Always night. Auto follows the clock.')).toBeVisible()
   await expect(light).toHaveAttribute('data-light', 'night')
   await page.getByRole('radio', { name: 'Auto' }).click()
   await expect(light).toHaveAttribute('data-light', 'day')

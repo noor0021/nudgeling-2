@@ -83,3 +83,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; user-select: 
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- another world or another sky (newPicture in ui/motion.ts): nothing in the new picture is still on its way, and the old one fades over it ---------- */
+[data-cut], [data-cut] *, [data-cut] *::before, [data-cut] *::after { transition: none !important }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s }

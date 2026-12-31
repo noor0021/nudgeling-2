@@ -82,7 +82,10 @@
 [aria-checked='true'] > .switch::after { transform: translateX(20px) }
 
 .skies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 14px 14px 4px }
-.skies-note { padding: 0 18px 12px }
+/* as high as the longest thing it says */
+.skies-note { display: grid; padding: 0 18px 12px }
+.skies-note::before { content: attr(data-longest); visibility: hidden }
+.skies-note::before, .skies-note > span { grid-area: 1 / 1 }
 .sky { display: grid; justify-items: center; gap: 6px; padding-bottom: 4px; border-radius: 14px; font-size: .8125rem; line-height: 1.125rem; font-weight: 700; transition: transform .16s var(--out) }
 .sky:active { transform: scale(.96) }
 .sky svg { width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 0 var(--paper), 0 0 0 0 var(--green); transition: box-shadow .2s var(--out) }

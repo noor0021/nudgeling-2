@@ -48,6 +48,8 @@ function wrong(): string[] {
       if (all[i].contains(all[j]) || all[j].contains(all[i])) continue
       // "Show" stands inside its field, which keeps that place free.
       if (all[j].className === 'field-eye' && all[i].parentElement === all[j].parentElement) continue
+      // A note from above may cover the title until it is answered, and nothing else.
+      if (!all[i].closest('.ai-note') !== !all[j].closest('.ai-note') && [all[i], all[j]].some((el) => el.closest('.head'))) continue
       const a = box(all[i])
       const b = box(all[j])
       const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
@@ -123,8 +125,8 @@ export async function faint(page: Page): Promise<string[]> {
       // Scrolled under the navigation, another layer, or an edge of the settings: nobody reads it there.
       const hill = el.closest('.side-list') && document.querySelector('.side-top')!.getBoundingClientRect().bottom
       if (hill && (b.top < hill || b.bottom > sheet!.getBoundingClientRect().bottom)) return
-      const over = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((x) => x.closest('.nav, .demo, .toast, dialog'))
-      if (over && !over.closest('.nav, .demo, .toast, dialog')!.contains(el)) return
+      const over = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((x) => x.closest('.nav, .demo, .toast, .ai-note, dialog'))
+      if (over && !over.closest('.nav, .demo, .toast, .ai-note, dialog')!.contains(el)) return
       let alpha = 1
       for (let p: Element | null = el; p; p = p.parentElement) alpha *= Number(getComputedStyle(p).opacity)
       const size = parseFloat(s.fontSize)
@@ -205,6 +207,19 @@ export const MOMENTS: Moment[] = [
   { name: 'two minutes running', hash: (s) => `start/${first(s).id}`, change: (s) => ({ bones: 40, timer: { kind: 'start', minutes: 2, endsAt: inMinutes(1.9), left: null }, start: begun(s, false) }) },
   { name: 'two minutes over', hash: (s) => `start/${first(s).id}`, change: (s) => ({ start: begun(s, true) }) },
   { name: 'make it tiny, with the AI on offer', hash: (s) => `start/${first(s).id}~tiny`, tap: (p) => p.getByRole('switch', { name: /Help from an AI/ }).waitFor() },
+  {
+    name: 'make it tiny, minutes later',
+    hash: (s) => `start/${first(s).id}~tiny`,
+    tap: async (p) => {
+      await p.getByRole('switch', { name: /Help from an AI/ }).waitFor()
+      await p.evaluate(() => {
+        const real = Date.now
+        Date.now = () => real() + 5 * 60_000
+        setTimeout(() => (Date.now = real), 1500)
+      })
+      await button(p, 'Turn it on').waitFor()
+    },
+  },
   { name: 'focus running', hash: 'focus', change: () => ({ timer: { kind: 'focus', minutes: 25, endsAt: inMinutes(17), left: null } }) },
   { name: 'break running', hash: 'focus', change: () => ({ timer: { kind: 'break', minutes: 5, endsAt: inMinutes(3), left: null } }) },
   { name: 'a friend at the desk', hash: 'buddy', change: () => ({ timer: { kind: 'buddy', minutes: 25, endsAt: inMinutes(20), left: null }, seat: { endsAt: inMinutes(20), minutes: 25, hat: 'beanie' } }) },
@@ -269,7 +284,8 @@ export async function at(page: Page, m: Moment, base: State) {
   }
   await page.evaluate(
     ([hash, value]) => {
-      if (location.hash === `#/${hash}`) location.hash = '#/energy'
+      // What stands behind the ~ makes no new page (`alike` in route.ts).
+      if (location.hash.split('~')[0] === `#/${hash}`.split('~')[0]) location.hash = '#/energy'
       localStorage.setItem('nudgeling2.demo', value)
       dispatchEvent(new StorageEvent('storage', { key: 'nudgeling2.demo', newValue: value }))
     },

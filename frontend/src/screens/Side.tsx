@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { DEMO, get, isSaving, set, startOver, useApp } from '../app/store.ts'
 import * as r from '../app/rules.ts'
-import { ROUNDS, SKIES, clean, type Sky } from '../app/state.ts'
+import { ROUNDS, SKIES, clean, isWinter, type Sky } from '../app/state.ts'
 import { TOOLS } from '../app/tools.ts'
 import { dayOf, now } from '../app/time.ts'
 import { Button, Choices, Sheet, Switch, arrows } from '../ui/kit.tsx'
 import { Minutes, Typed } from '../ui/Minutes.tsx'
 import { closeSide, go, sidePart, useSide } from '../ui/route.ts'
-import { useQuiet, wait } from '../ui/motion.ts'
+import { useQuiet, wait, onePicture } from '../ui/motion.ts'
 import { Toasts } from '../ui/Toasts.tsx'
 import { offerUndo, say } from '../ui/toast.ts'
 import { stop } from '../ui/music.ts'
@@ -47,7 +47,7 @@ function Panel({ open, tour, onGone }: { open: boolean; tour: boolean; onGone: (
   const [answer, setAnswer] = useState<Answer | null>(null)
   const turn = useRef(0)
   const light = useLight()
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const again = `${light}${winter}`
   useSwipe(el)
 
@@ -150,7 +150,7 @@ function Top({ answer }: { answer: Answer | null }) {
   const ai = useAi()
   const { who } = useAccount()
   const wears = useApp((s) => s.wears)
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const sky = useApp((s) => s.sky)
   return (
     <header className="side-top">
@@ -194,13 +194,16 @@ function Top({ answer }: { answer: Answer | null }) {
 
 const SKY: Record<Sky, string> = { outside: 'Auto', day: 'Day', evening: 'Evening', night: 'Night' }
 
+/** The longest thing the line under the skies says. It always has the room for that, so that nothing below it moves. */
+const AUTO = 'Goes with the real time: day, evening, night.'
+
 function World({ reply }: { reply: (a: Answer) => void }) {
   const sounds = useApp((s) => s.sounds)
   const moves = useApp((s) => s.moves)
   const hints = useApp((s) => s.hints)
   const large = useApp((s) => s.large)
   const sky = useApp((s) => s.sky)
-  const winter = useApp((s) => s.winter)
+  const winter = useApp(isWinter)
   const quiet = useQuiet()
   const pick = (to: Sky) => set((s) => ({ ...s, sky: to }))
   return (
@@ -215,7 +218,9 @@ function World({ reply }: { reply: (a: Answer) => void }) {
               </button>
             ))}
           </div>
-          <p className="note skies-note">{sky === 'outside' ? 'Goes with the real time: day, evening, night.' : `Always ${SKY[sky].toLowerCase()}. Auto goes with the real time.`}</p>
+          <p className="note skies-note" data-longest={AUTO}>
+            <span>{sky === 'outside' ? AUTO : `Always ${SKY[sky].toLowerCase()}. Auto follows the clock.`}</span>
+          </p>
         </li>
         <li>
           <Switch
@@ -224,9 +229,12 @@ function World({ reply }: { reply: (a: Answer) => void }) {
             hint="Snow, a tree and a Santa cap"
             onChange={(on) => {
               set((s) => ({ ...s, winter: on }))
-              if (!on) return
-              void biscuit('hop')
-              reply('hop')
+              // First the snow, and then he is happy about it.
+              if (on)
+                void onePicture().then(() => {
+                  void biscuit('hop')
+                  reply('hop')
+                })
             }}
           />
         </li>

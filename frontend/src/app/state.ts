@@ -77,6 +77,8 @@ export type State = {
   ai: 'new' | 'on' | 'off'
   /** whom the yes was for */
   aiBy: 'groq' | 'claude' | null
+  /** it was on once. From then on no note offers it any more. */
+  aiTried: boolean
   /** hints already shown */
   tips: string[]
   /** Biscuit explains things along the way */
@@ -86,8 +88,8 @@ export type State = {
   large: boolean
   /** the light in his world: like outside, or always the same */
   sky: Sky
-  /** snow, a tree with gifts and warm things for him */
-  winter: boolean
+  /** snow, a tree with gifts and warm things for him. null: nobody chose, so it is as for everybody (`isWinter`) */
+  winter: boolean | null
   /** ask about the energy each day */
   asks: boolean
   /** how many minutes one round of focus has */
@@ -118,8 +120,9 @@ export const task = (title: string, more: Partial<Task> = {}): Task => ({
 })
 export const habit = (name: string, more: Partial<Habit> = {}): Habit => ({ id: newId(), name, done: null, times: 0, fine: false, ...more })
 
-/** What somebody sees who has not chosen yet. `false` is the green meadow, `true` is the snow. */
-export const WINTER = false
+/** What everybody sees who has not chosen. For now it is winter. `false` brings the green meadow back for all of them. */
+export const WINTER = true
+export const isWinter = (s: Pick<State, 'winter'>) => s.winter ?? WINTER
 
 export const fresh = (today: string): State => ({
   met: false,
@@ -141,12 +144,13 @@ export const fresh = (today: string): State => ({
   sounds: true,
   ai: 'new',
   aiBy: null,
+  aiTried: false,
   tips: [],
   hints: true,
   moves: true,
   large: false,
   sky: 'outside',
-  winter: WINTER,
+  winter: null,
   asks: true,
   round: 25,
   tells: false,
@@ -259,12 +263,14 @@ export function clean(raw: unknown, today: string): State {
     sounds: raw.sounds !== false,
     ai: oneOf(raw.ai, ['new', 'on', 'off'] as const) ?? 'new',
     aiBy: oneOf(raw.aiBy, ['groq', 'claude'] as const) ?? null,
+    aiTried: raw.aiTried === true || raw.ai === 'on',
     tips: texts(raw.tips, 40, 20),
     hints: raw.hints !== false,
     moves: raw.moves !== false,
     large: raw.large === true,
     sky: oneOf(raw.sky, SKIES) ?? 'outside',
-    winter: typeof raw.winter === 'boolean' ? raw.winter : WINTER,
+    // A day saved before there was `aiTried` has a value here even if nobody chose, so it does not count.
+    winter: typeof raw.winter === 'boolean' && 'aiTried' in raw ? raw.winter : null,
     asks: raw.asks !== false,
     round: isRound(raw.round) ? raw.round : 25,
     tells: raw.tells === true,

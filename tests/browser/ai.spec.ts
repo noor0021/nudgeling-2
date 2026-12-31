@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { breath, button, expect, real, saved, test, title } from './app.ts'
 
 const on = <T extends object>(s: T) => ({ ...s, ai: 'on' as const, aiBy: 'claude' as const })
@@ -250,6 +251,126 @@ test('whoever has the AI already, or no way to reach it, sees no switch at “Ma
   await page.waitForTimeout(1500)
   await expect(page.getByRole('switch')).toHaveCount(0)
 })
+
+/* The note after minutes at “Make it tiny”. The clock jumps, as after some time in a pocket. */
+const MINUTE = 60_000
+const tiny = async (page: Page) => {
+  await page.locator('.tile', { hasText: 'Make it tiny' }).click()
+  await expect(button(page, 'Smaller, please')).toBeVisible()
+}
+
+for (const before of ['new', 'off'] as const)
+  test(`after more than four minutes at “Make it tiny” a note offers the AI, until it was on once (${before})`, async ({ page }) => {
+    let sent = 0
+    page.on('request', (r) => r.method() === 'POST' && r.url().includes('/api/') && sent++)
+    await page.clock.install()
+    await real(page, 'tools', (s) => ({ ...s, ai: before, tasks: [ONE] }))
+    const note = page.locator('.ai-note')
+    const step = page.locator('.step h2')
+    const help = page.getByRole('switch', { name: /Help from an AI/ })
+    await tiny(page)
+    await expect(help).toBeVisible()
+    await page.clock.fastForward(4 * MINUTE)
+    await expect(note).toHaveCount(0)
+    await page.clock.fastForward(35_000)
+    await expect(note).toContainText('Claude can find a tiny step for exactly this task.')
+    // "Later": then it is quiet for this time, and the keyboard is not lost.
+    await button(page, 'Later').focus()
+    await page.keyboard.press('Enter')
+    await expect(note).toHaveCount(0)
+    await expect(title(page)).toBeFocused()
+    await page.clock.fastForward(15 * MINUTE)
+    await expect(note).toHaveCount(0)
+    expect([(await saved(page)).ai, sent]).toEqual([before, 0])
+
+    // The next time it is hard, it comes again.
+    await button(page, 'Not now, that is okay').click()
+    await expect(title(page)).toHaveText('Toolbox')
+    await page.clock.fastForward(5 * MINUTE)
+    await tiny(page)
+    await page.clock.fastForward(4 * MINUTE)
+    await expect(note).toHaveCount(0)
+    await page.clock.fastForward(35_000)
+    await button(page, 'Turn it on').click()
+    // Before anything is sent, everybody is told what. A look at that changes nothing.
+    const ask = page.getByRole('dialog', { name: 'Shall Claude help?' })
+    await expect(ask).toContainText('sent to Anthropic')
+    await expect(note).toHaveCount(0)
+    expect(sent).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(ask).toHaveCount(0)
+    await expect(help).toBeFocused()
+    await help.click()
+    await ask.getByRole('button', { name: 'I’m 18 or older, turn it on' }).click()
+    await expect(step).toHaveText('Put the book on the desk')
+    expect([(await saved(page)).ai, (await saved(page)).aiTried, sent]).toEqual(['on', true, 1])
+
+    // It was on once. Even when it is off again, no note comes any more.
+    await breath(page)
+    await help.click()
+    await expect(help).toHaveAttribute('aria-checked', 'false')
+    await page.clock.fastForward(15 * MINUTE)
+    await expect(note).toHaveCount(0)
+    await page.reload()
+    await expect(help).toBeVisible()
+    await page.clock.fastForward(15 * MINUTE)
+    await expect(note).toHaveCount(0)
+  })
+
+test('a yes to the note helps at once', async ({ page }) => {
+  await page.clock.install()
+  await real(page, 'start/a~tiny', (s) => ({ ...s, tasks: [ONE] }))
+  await expect(page.getByRole('switch', { name: /Help from an AI/ })).toBeVisible()
+  await page.clock.runFor(4 * MINUTE + 35_000)
+  await button(page, 'Turn it on').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'I’m 18 or older, turn it on' }).click()
+  await expect(page.locator('.step h2')).toHaveText('Put the book on the desk')
+  await expect(page.locator('.ai-note')).toHaveCount(0)
+  await expect(page).toHaveURL(/#\/start\/a~tiny$/)
+})
+
+test('a look at another page does not start the minutes again, but a start does', async ({ page }) => {
+  await page.clock.install()
+  await real(page, 'tools', (s) => ({ ...s, tasks: [ONE] }))
+  const note = page.locator('.ai-note')
+  await tiny(page)
+  await expect(page.getByRole('switch', { name: /Help from an AI/ })).toBeVisible()
+  await page.clock.fastForward(3 * MINUTE)
+  await button(page, 'I’m stuck').click()
+  await expect(title(page)).toHaveText('What’s in the way?')
+  await page.clock.fastForward(3 * MINUTE)
+  await expect(note).toHaveCount(0)
+  await page.goBack()
+  await expect(button(page, 'Smaller, please')).toBeVisible()
+  await page.clock.fastForward(MINUTE)
+  await expect(note).toHaveCount(0)
+  await page.clock.fastForward(35_000)
+  await expect(note).toBeVisible()
+  // Not answered, and it does not have to be: whoever starts needs no help with starting.
+  await button(page, 'Start and fetch a bone').click()
+  await expect(title(page)).toHaveText('You’re doing it')
+  await expect(note).toHaveCount(0)
+  await breath(page)
+  await button(page, 'Stop here, that’s fine').click()
+  await page.getByRole('link', { name: 'Tools' }).click()
+  await tiny(page)
+  await page.clock.fastForward(4 * MINUTE)
+  await expect(note).toHaveCount(0)
+})
+
+for (const [who, how] of [
+  ['has the AI on', on],
+  ['had it on before', <T extends object>(s: T) => ({ ...s, ai: 'off' as const, aiTried: true })],
+  ['wants no hints', <T extends object>(s: T) => ({ ...s, hints: false })],
+] as const)
+  test(`no note for somebody who ${who}`, async ({ page }) => {
+    await page.clock.install()
+    await real(page, 'start/a~tiny', (s) => how({ ...s, tasks: [ONE] }))
+    await expect(button(page, 'Smaller, please')).toBeVisible()
+    await page.waitForTimeout(600)
+    await page.clock.fastForward(12 * MINUTE)
+    await expect(page.locator('.ai-note')).toHaveCount(0)
+  })
 
 test('it can be turned off again in the settings', async ({ page }) => {
   await real(page, 'settings', on)

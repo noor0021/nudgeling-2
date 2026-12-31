@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { clean, fresh, sample, type State, type Timer } from './state.ts'
+import { clean, fresh, isWinter, sample, type State, type Timer } from './state.ts'
 import { arrive, timeUp } from './rules.ts'
 import { dayOf, now, setAhead } from './time.ts'
 
@@ -58,13 +58,35 @@ export const get = () => state
 /** For what is not a component: runs after every change. */
 export const onChange = subscribe
 
+/** What makes the whole picture another one: then every screen has to change in the same moment. */
+const worldOf = (s: State) => `${isWinter(s)} ${s.sky}`
+let drawn = worldOf(state)
+let bring = (tell: () => void) => tell()
+/** How another world comes to the screens (newPicture in ui/motion.ts). It is saved at once in any case. */
+export const drawWith = (how: typeof bring) => void (bring = how)
+
+let coming = false
+
+function tell() {
+  // Another world is on its way: they hear of this together with it.
+  if (coming) return
+  const all = () => {
+    coming = false
+    drawn = worldOf(state)
+    for (const f of listeners) f()
+  }
+  if (worldOf(state) === drawn) return all()
+  coming = true
+  bring(all)
+}
+
 export function set(change: (s: State) => State) {
   const next = change(state)
   if (next === state) return
   state = next
   clock = now()
   if (!own) write(state)
-  for (const f of listeners) f()
+  tell()
 }
 
 /** Shows a day that is not real: nothing that happens in it is kept. Null: back to the real one. */
@@ -73,7 +95,7 @@ export function pretend(day: State | null) {
   const real = own ?? state
   own = day && real
   state = day ?? real
-  for (const f of listeners) f()
+  tell()
   if (!day) newDay()
 }
 
@@ -96,7 +118,7 @@ function follow(words: string) {
     known = words
     if (own) return void (own = next)
     state = next
-    for (const f of listeners) f()
+    tell()
   } catch {
     // half written: the next one will be whole
   }

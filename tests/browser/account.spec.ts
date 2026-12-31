@@ -398,6 +398,13 @@ test('under 18 there is no AI in the app, on no screen and on no device', async 
   await fill(other, who)
   await atToday(other)
   await nowhere(other)
+  // Not after many minutes there either.
+  await other.clock.install()
+  await other.goto('/#/tools')
+  await other.locator('.tile', { hasText: 'Make it tiny' }).click()
+  await expect(button(other, 'Smaller, please')).toBeVisible()
+  await other.clock.fastForward(12 * 60_000)
+  await expect(other.locator('.ai-note')).toHaveCount(0)
   // Starting over empties the day, but nobody gets older by it.
   await other.evaluate(() => {
     const words = JSON.stringify({ met: true })
